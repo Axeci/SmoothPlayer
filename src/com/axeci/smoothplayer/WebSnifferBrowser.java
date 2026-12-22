@@ -12,6 +12,7 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.*;
 import android.widget.*;
+import java.io.ByteArrayInputStream;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -105,7 +106,15 @@ public class WebSnifferBrowser extends FrameLayout {
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
+        ws.setSupportMultipleWindows(false);
+        ws.setJavaScriptCanOpenWindowsAutomatically(false);
         ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                return false;
+            }
+        });
 
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface
@@ -147,9 +156,28 @@ public class WebSnifferBrowser extends FrameLayout {
             }
 
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                String u = req.getUrl().toString();
+                String low = u.toLowerCase();
+                if (!low.startsWith("http://") && !low.startsWith("https://")) return true;
+                if (isAdUrl(low)) {
+                    Toast.makeText(getContext(), "🛡️ Anuncio bloqueado", Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                if (req.isForMainFrame() && !currentPageUrl.isEmpty() && !isSameBaseDomain(currentPageUrl, u)) {
+                    Toast.makeText(getContext(), "🛡️ Redirección bloqueada", Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 String u = req.getUrl().toString();
                 String low = u.toLowerCase();
+                if (isAdUrl(low)) {
+                    return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
+                }
                 if (low.contains(".m3u8") || low.contains(".mp4") || low.contains(".mpd") || low.contains(".webm") || low.contains(".ts?") || low.contains("mime=video") || low.contains("videoplayback") || low.contains("/hls/") || low.contains("/playlist")) {
                     addStream(u);
                 }
@@ -178,7 +206,14 @@ public class WebSnifferBrowser extends FrameLayout {
             "var oFetch=window.fetch;window.fetch=function(){try{var a=arguments[0];chk(typeof a==='string'?a:(a&&a.url));}catch(e){}return oFetch.apply(this,arguments);};" +
             "var oOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){try{chk(u);}catch(e){}return oOpen.apply(this,arguments);};" +
             "try{new MutationObserver(function(){scan(document);}).observe(document.documentElement||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});}catch(e){}" +
-            "setInterval(function(){scan(document);},1500);}" +
+            "window.open=function(){return null;};" +
+            "function cleanAds(){try{" +
+            "var sel='[id*="ad-"],[id^="ad_"],[class*="ad-"],[class*="ads-"],[class*="popup"],[class*="popunder"],[class*="overlay-ad"],ins.adsbygoogle,iframe[src*="doubleclick"],iframe[src*="exoclick"],iframe[src*="adsterra"],iframe[src*="popads"]';" +
+            "document.querySelectorAll(sel).forEach(function(e){if(!e.querySelector('video,iframe[src*="embed"],iframe[src*="player"]'))e.remove();});" +
+            "document.querySelectorAll('div,a,section').forEach(function(e){var s=getComputedStyle(e);var z=parseInt(s.zIndex)||0;if((s.position==='fixed'||s.position==='absolute')&&z>=999&&e.offsetWidth>=window.innerWidth*0.65&&e.offsetHeight>=window.innerHeight*0.5&&!e.querySelector('video,iframe,input')){e.style.pointerEvents='none';e.style.display='none';}});" +
+            "}catch(err){}}" +
+            "cleanAds();" +
+            "setInterval(function(){scan(document);cleanAds();},1200);}" +
             "})();";
         view.evaluateJavascript(js, null);
     }
@@ -205,6 +240,7 @@ public class WebSnifferBrowser extends FrameLayout {
         if (!input.startsWith("http://") && !input.startsWith("https://")) {
             input = "https://" + input;
         }
+        currentPageUrl = input;
         emptyHint.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
         webView.loadUrl(input);
@@ -332,6 +368,42 @@ public class WebSnifferBrowser extends FrameLayout {
         b.setPadding(dp(c, 12), 0, dp(c, 12), 0);
         b.setBackground(boxBg(c, 18, bg, 0));
         return b;
+    }
+
+    private static final String[] AD_PATTERNS = {
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google",
+        "popads.net", "popcash.net", "propellerads.com", "exoclick.com", "exosrv.com",
+        "juicyads.com", "trafficjunky.com", "adsterra.com", "highperformanceformat.com",
+        "hilltopads.net", "clickadu.com", "admaven.com", "monetag.com", "mgid.com",
+        "outbrain.com", "taboola.com", "pubmatic.com", "criteo.com", "rubiconproject.com",
+        "openx.net", "adnxs.com", "amazon-adsystem.com", "bidswitch.net", "smartadserver.com",
+        "revcontent.com", "zedo.com", "ero-advertising.com", "plugrush.com", "realsrv.com",
+        "tsyndicate.com", "acscdn.com", "onclkds.com", "dolohen.com", "pushame.com",
+        "notifpush.com", "adtng.com", "bidgear.com", "cpmstar.com", "adskeeper.com",
+        "/popunder", "/popads", "/ads/", "/adserver", "pagead/js/adsbygoogle"
+    };
+
+    private boolean isAdUrl(String lowUrl) {
+        if (lowUrl == null) return false;
+        for (String p : AD_PATTERNS) {
+            if (lowUrl.contains(p)) return true;
+        }
+        return false;
+    }
+
+    private boolean isSameBaseDomain(String u1, String u2) {
+        try {
+            String h1 = android.net.Uri.parse(u1).getHost();
+            String h2 = android.net.Uri.parse(u2).getHost();
+            if (h1 == null || h2 == null) return true;
+            if (h1.equalsIgnoreCase(h2)) return true;
+            String[] p1 = h1.toLowerCase().split("\\.");
+            String[] p2 = h2.toLowerCase().split("\\.");
+            if (p1.length >= 2 && p2.length >= 2) {
+                return p1[p1.length - 2].equals(p2[p2.length - 2]) && p1[p1.length - 1].equals(p2[p2.length - 1]);
+            }
+        } catch (Exception ignored) {}
+        return true;
     }
 
     public boolean goBackInPage() {
