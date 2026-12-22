@@ -424,8 +424,7 @@ public class WebSnifferBrowser extends FrameLayout {
             tb.addView(db, bLp); row.addView(tb, new LinearLayout.LayoutParams(dp(ctx, 112), dp(ctx, 63)));
             String low = item.url.toLowerCase(), fmt = low.contains(".m3u8") ? "HLS" : low.contains(".mpd") ? "DASH" : "MP4";
             String su = item.url.length() > 36 ? item.url.substring(0, 36) + "..." : item.url;
-            TextView info = new TextView(ctx); info.setText(fmt + " • ⏱ " + (item.durationText != null ? item.durationText : "00:00") + (cur ? " • ACTUAL" : " • HISTORIAL") + "
-" + su);
+            TextView info = new TextView(ctx); info.setText(fmt + " • ⏱ " + (item.durationText != null ? item.durationText : "00:00") + (cur ? " • ACTUAL" : " • HISTORIAL") + "\\n" + su);
             info.setTextColor(Color.WHITE); info.setTextSize(11.5f); info.setMaxLines(3);
             LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(0, -2, 1f); iLp.setMargins(dp(ctx, 10), 0, 0, 0); row.addView(info, iLp);
             row.setOnClickListener(new OnClickListener() { public void onClick(View v) { d.dismiss(); if (callback != null) callback.onPick(item.url, item.referer != null && !item.referer.isEmpty() ? item.referer : currentPageUrl); } });
