@@ -23,6 +23,8 @@ public class HomeDashboard extends FrameLayout {
     private final LinearLayout contentCol;
     private final TextView appTitle, appSub;
     private final HomeActions actions;
+    private String cachedWallUri = "";
+    private Bitmap cachedWallBmp = null;
 
     public HomeDashboard(final Context ctx, final HomeActions act) {
         super(ctx);
@@ -74,16 +76,28 @@ public class HomeDashboard extends FrameLayout {
         String wallUri = sp.getString("home_wallpaper", "");
         float vis = sp.getInt("home_wall_alpha", 55) / 100f;
         if (!wallUri.isEmpty()) {
-            try {
-                InputStream is = ctx.getContentResolver().openInputStream(Uri.parse(wallUri));
-                Bitmap bmp = BitmapFactory.decodeStream(is);
-                if (is != null) is.close();
-                if (bmp != null) {
-                    bgImage.setImageBitmap(bmp);
-                    bgImage.setAlpha(vis);
-                }
-            } catch (Exception ignored) { bgImage.setImageDrawable(null); }
+            if (!wallUri.equals(cachedWallUri) || cachedWallBmp == null) {
+                try {
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inJustDecodeBounds = true;
+                    InputStream is1 = ctx.getContentResolver().openInputStream(Uri.parse(wallUri));
+                    BitmapFactory.decodeStream(is1, null, opts);
+                    if (is1 != null) is1.close();
+                    int sample = 1;
+                    while ((opts.outWidth / sample) > 1080 || (opts.outHeight / sample) > 1080) sample *= 2;
+                    BitmapFactory.Options opts2 = new BitmapFactory.Options();
+                    opts2.inSampleSize = sample;
+                    opts2.inPreferredConfig = Bitmap.Config.RGB_565;
+                    InputStream is2 = ctx.getContentResolver().openInputStream(Uri.parse(wallUri));
+                    cachedWallBmp = BitmapFactory.decodeStream(is2, null, opts2);
+                    if (is2 != null) is2.close();
+                    cachedWallUri = wallUri;
+                } catch (Exception ignored) { cachedWallBmp = null; }
+            }
+            if (cachedWallBmp != null) { bgImage.setImageBitmap(cachedWallBmp); bgImage.setAlpha(vis); }
+            else { bgImage.setImageDrawable(null); }
         } else {
+            cachedWallUri = ""; cachedWallBmp = null;
             bgImage.setImageDrawable(null);
         }
         bgDimmer.setBackgroundColor(light ? Color.argb((int)((1f - vis) * 140), 245, 246, 250) : Color.argb((int)((1f - vis) * 180), 14, 14, 18));

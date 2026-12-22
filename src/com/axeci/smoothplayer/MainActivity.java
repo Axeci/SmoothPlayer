@@ -553,7 +553,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override protected void onNewIntent(Intent in) { super.onNewIntent(in); handleIntent(in); }
+    @Override protected void onNewIntent(Intent in) { super.onNewIntent(in); if (in != null && (in.getData() != null || in.getStringExtra(Intent.EXTRA_TEXT) != null)) handleIntent(in); }
     @Override protected void onPause() { super.onPause(); if (engine != null) engine.pause(); glView.onPause(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); glView.postDelayed(new Runnable(){public void run(){applyScreenScale(scaleMode);}}, 100); }
     @Override protected void onResume() { super.onResume(); glView.onResume(); }
