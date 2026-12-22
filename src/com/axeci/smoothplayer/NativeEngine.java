@@ -36,18 +36,38 @@ public class NativeEngine {
         "            float th = (uMode == 2) ? 0.14 : 0.16;\n" +
         "            float mask = 1.0 - smoothstep(0.02, th, length(curr.rgb - prev.rgb));\n" +
         "            gl_FragColor = mix(curr, mix(prev, curr, uBlendFactor), mask);\n" +
-        "        } else if (uMode == 3) {\n" +
-        "            float diff = length(curr.rgb - prev.rgb);\n" +
-        "            float motionMask = 1.0 - smoothstep(0.06, 0.22, diff);\n" +
-        "            vec2 ePx = vec2(1.0 / 960.0, 1.0 / 540.0);\n" +
-        "            vec3 cR = texture2D(uCurrTex, clamp(vTexCoord + vec2(ePx.x, 0.0), 0.001, 0.999)).rgb;\n" +
-        "            vec3 cD = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0, ePx.y), 0.001, 0.999)).rgb;\n" +
-        "            float edge = length(cR - curr.rgb) + length(cD - curr.rgb);\n" +
-        "            float staticArea = 1.0 - smoothstep(0.03, 0.12, edge);\n" +
-        "            float t = smoothstep(0.15, 0.85, uBlendFactor);\n" +
-        "            gl_FragColor = mix(curr, mix(prev, curr, t), motionMask * (0.15 + 0.85 * staticArea));\n" +
+                "        } else if (uMode == 3) {\n" +
+        "            vec3 W = vec3(0.299, 0.587, 0.114);\n" +
+        "            float dC = abs(dot(curr.rgb, W) - dot(prev.rgb, W));\n" +
+        "            vec2 px = vec2(1.0 / 640.0, 1.0 / 360.0) * 7.5;\n" +
+        "            vec2 mv = vec2(0.0);\n" +
+        "            float best = dC * 0.94;\n" +
+        "            for (int i = 0; i < 8; i++) {\n" +
+        "                float a = float(i) * 0.785398;\n" +
+        "                vec2 d = vec2(cos(a), sin(a)) * px;\n" +
+        "                float e = abs(dot(samplePrev(vTexCoord - d * 0.5).rgb, W) - dot(texture2D(uCurrTex, clamp(vTexCoord + d * 0.5, 0.002, 0.998)).rgb, W)) + 0.003;\n" +
+        "                if (e < best) { best = e; mv = d; }\n" +
+        "            }\n" +
+        "            vec2 sub = px * 0.35;\n" +
+        "            for (int j = 0; j < 4; j++) {\n" +
+        "                vec2 d = mv + ((j==0)?vec2(sub.x,0.0):(j==1)?vec2(-sub.x,0.0):(j==2)?vec2(0.0,sub.y):vec2(0.0,-sub.y));\n" +
+        "                float e = abs(dot(samplePrev(vTexCoord - d * 0.5).rgb, W) - dot(texture2D(uCurrTex, clamp(vTexCoord + d * 0.5, 0.002, 0.998)).rgb, W)) + 0.002;\n" +
+        "                if (e < best) { best = e; mv = d; }\n" +
+        "            }\n" +
+        "            float t = uBlendFactor;\n" +
+        "            float t1 = clamp(t - 0.14, 0.0, 1.0);\n" +
+        "            float t2 = clamp(t + 0.14, 0.0, 1.0);\n" +
+        "            vec4 fW1 = samplePrev(vTexCoord - mv * t1);\n" +
+        "            vec4 bW1 = texture2D(uCurrTex, clamp(vTexCoord + mv * (1.0 - t1), 0.001, 0.999));\n" +
+        "            vec4 fW2 = samplePrev(vTexCoord - mv * t2);\n" +
+        "            vec4 bW2 = texture2D(uCurrTex, clamp(vTexCoord + mv * (1.0 - t2), 0.001, 0.999));\n" +
+        "            vec4 subFrame = mix(mix(fW1, bW1, t1), mix(fW2, bW2, t2), 0.5);\n" +
+        "            float match = 1.0 - smoothstep(0.025, 0.11, length(fW1.rgb - bW1.rgb));\n" +
+        "            float sceneCut = 1.0 - smoothstep(0.28, 0.48, dC);\n" +
+        "            vec4 smoothFallback = mix(prev, curr, smoothstep(0.1, 0.9, t));\n" +
+        "            gl_FragColor = mix(curr, mix(smoothFallback, subFrame, match), sceneCut);\n" +
         "        }\n" +
-        "    }\n" +
+"    }\n" +
         "    int scaler = (uFsrMode > 0) ? uFsrMode : (uEnhance == 1 ? 1 : 0);\n" +
         "    if (scaler > 0) {\n" +
         "        vec2 t = vec2(1.0 / 1280.0, 1.0 / 720.0);\n" +
