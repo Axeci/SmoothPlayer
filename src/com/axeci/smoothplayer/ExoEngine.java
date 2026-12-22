@@ -81,15 +81,19 @@ public class ExoEngine {
         player.setVideoSurface(s);
     }
 
-    public void playLocalOrUrl(Uri uri) {
+    public void playLocalOrUrl(Uri uri) { playUrlWithHeaders(uri, null); }
+    public void playUrlWithHeaders(Uri uri, String referer) {
         String u = uri.toString();
         if (u.startsWith("http")) {
+            String ref = (referer != null && referer.startsWith("http")) ? referer : "https://youtube.com";
+            String orig = ref;
+            try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
-            h.put("Referer", "https://youtube.com");
-            h.put("Origin", "https://youtube.com");
+            h.put("Referer", ref);
+            h.put("Origin", orig);
             try {
-                String ck = CookieManager.getInstance().getCookie("https://youtube.com");
+                String ck = CookieManager.getInstance().getCookie(ref);
                 if (ck != null && !ck.isEmpty()) h.put("Cookie", ck);
             } catch (Exception ignored) {}
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()

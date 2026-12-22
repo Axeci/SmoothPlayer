@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
             public void onPick(String url, String referer) {
                 webSniffer.setVisibility(View.GONE);
                 qLabels.clear(); btnQuality.setVisibility(View.GONE);
-                engine.playLocalOrUrl(Uri.parse(url));
+                engine.playUrlWithHeaders(Uri.parse(url), referer);
             }
             public void onClose() { webSniffer.setVisibility(View.GONE); }
         });

@@ -122,11 +122,12 @@ public class WebSnifferBrowser extends FrameLayout {
             public void onPageFinished(WebView view, String url) {
                 if ("about:blank".equals(url)) return;
                 String js = "(function(){" +
-                "function scan(d){if(!d)return;var v=d.querySelectorAll('video,source,iframe');for(var i=0;i<v.length;i++){var el=v[i];if(el.tagName==='IFRAME'){try{scan(el.contentDocument);}catch(e){}if(el.src&&el.src.startsWith('http'))VideoSniffer.onDomVideo(el.src);}else{var s=el.currentSrc||el.src;if(s&&s.startsWith('http'))VideoSniffer.onDomVideo(s);}}}" +
-                "scan(document);" +
+                "function scan(d){if(!d)return;var v=d.querySelectorAll('video,source');for(var i=0;i<v.length;i++){var s=v[i].currentSrc||v[i].src;if(s&&s.startsWith('http'))VideoSniffer.onDomVideo(s);}var f=d.querySelectorAll('iframe');for(var j=0;j<f.length;j++){try{scan(f[j].contentDocument);}catch(e){}}}" +
+                "scan(document);setTimeout(function(){scan(document);},1800);" +
                 "if(!window._snifferHooked){window._snifferHooked=true;" +
-                "var oFetch=window.fetch;window.fetch=function(){var u=arguments[0];if(typeof u==='string'&&u.startsWith('http'))VideoSniffer.onDomVideo(u);return oFetch.apply(this,arguments);};" +
-                "var oOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){if(typeof u==='string'&&u.startsWith('http'))VideoSniffer.onDomVideo(u);return oOpen.apply(this,arguments);};}" +
+                "function chk(u){if(typeof u==='string'&&u.startsWith('http')&&(u.indexOf('.m3u8')!==-1||u.indexOf('.mp4')!==-1||u.indexOf('.mpd')!==-1||u.indexOf('.webm')!==-1||u.indexOf('mime=video')!==-1))VideoSniffer.onDomVideo(u);}" +
+                "var oFetch=window.fetch;window.fetch=function(){chk(arguments[0]);return oFetch.apply(this,arguments);};" +
+                "var oOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){chk(u);return oOpen.apply(this,arguments);};}" +
                 "})();";
                 view.evaluateJavascript(js, null);
             }
@@ -181,7 +182,8 @@ public class WebSnifferBrowser extends FrameLayout {
     }
 
     private void addStream(final String url) {
-        if (url == null || !url.startsWith("http") || url.contains("googlevideo.com")) return;
+        String lchk = url == null ? "" : url.toLowerCase();
+        if (url == null || !url.startsWith("http") || url.contains("googlevideo.com") || lchk.contains(".html") || lchk.contains(".js") || lchk.contains(".css")) return;
         main.post(new Runnable() {
             public void run() {
                 if (detectedUrls.contains(url)) return;
