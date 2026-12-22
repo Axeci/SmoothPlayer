@@ -21,7 +21,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private long lastFrameTimeNs = 0, frameIntervalNs = 41666666L, lastFpsCalcTime = 0;
     private int viewWidth = 1280, viewHeight = 720, videoWidth = 16, videoHeight = 9;
     private int mode = 0, frameCounter = 0, srcCounter = 0;
-    private long lastSrcCalcTime = 0;
+    private long lastSrcCalcTime = 0, lastPtsNs = 0;
     private int scaleMode = 0;
     private boolean enhance = false;
     private volatile float sourceFps = 24.0f, outputFps = 60.0f;
@@ -88,7 +88,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         viewWidth = width; viewHeight = height; updateQuad();
         GLES20.glViewport(0, 0, width, height);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, prevTexId);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, Math.max(320, width / 2), Math.max(180, height / 2), 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
@@ -98,6 +98,14 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public synchronized void onFrameAvailable(SurfaceTexture st) {
         frameAvailable = true;
         long now = System.nanoTime();
+        long pts = st.getTimestamp();
+        if (pts > 0 && lastPtsNs > 0 && pts > lastPtsNs) {
+            long dPts = pts - lastPtsNs;
+            if (dPts > 10000000L && dPts < 250000000L) {
+                frameIntervalNs = (frameIntervalNs * 3 + dPts) / 4;
+            }
+        }
+        if (pts > 0) lastPtsNs = pts;
         srcCounter++;
         if (lastSrcCalcTime == 0) lastSrcCalcTime = now;
         else if (now - lastSrcCalcTime >= 500000000L) {
@@ -172,7 +180,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private void saveCurrentToPrevFBO() {
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
         GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, prevTexId, 0);
-        GLES20.glViewport(0, 0, viewWidth, viewHeight);
+        GLES20.glViewport(0, 0, Math.max(320, viewWidth / 2), Math.max(180, viewHeight / 2));
         GLES20.glUseProgram(copyProgram);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
