@@ -515,18 +515,42 @@ public class MainActivity extends Activity {
         }
     }
 
-        @Override
+        private long lastBackPress = 0;
+    @Override
     public void onBackPressed() {
+        boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) {
-            ytBrowser.setVisibility(View.GONE); if (homeDashboard != null) homeDashboard.setVisibility(View.VISIBLE);
+            ytBrowser.setVisibility(View.GONE);
+            if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); }
             return;
         }
-        if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) { webSniffer.setVisibility(View.GONE); if (homeDashboard != null) homeDashboard.setVisibility(View.VISIBLE); return; }
+        if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) {
+            webSniffer.setVisibility(View.GONE);
+            if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); }
+            return;
+        }
         if (gallery != null && gallery.getVisibility() == View.VISIBLE) {
-            gallery.setVisibility(View.GONE); if (homeDashboard != null) homeDashboard.setVisibility(View.VISIBLE);
+            gallery.setVisibility(View.GONE);
+            if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); }
             return;
         }
-        super.onBackPressed();
+        if (homeDashboard != null && homeDashboard.getVisibility() != View.VISIBLE) {
+            if (engine != null) engine.pause();
+            if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            homeDashboard.refreshUI();
+            homeDashboard.setVisibility(View.VISIBLE);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastBackPress < 2000) {
+            super.onBackPressed();
+        } else {
+            lastBackPress = now;
+            Toast.makeText(this, "Presiona atrás de nuevo para salir", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override protected void onNewIntent(Intent in) { super.onNewIntent(in); handleIntent(in); }
