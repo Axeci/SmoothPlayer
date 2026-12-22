@@ -131,7 +131,7 @@ public class RealYtExtractor {
                     for (int i = 0; i < ad.length(); i++) {
                         JSONObject f = ad.getJSONObject(i); String u = f.optString("url", ""); String m = f.optString("mimeType", "").toLowerCase();
                         if (u.isEmpty() || !m.startsWith("video/") || (!hwAv1 && m.contains("av01"))) continue;
-                        String q = f.optString("qualityLabel", ""); if (q.isEmpty()) continue;
+                        String q = f.optString("qualityLabel", ""); if (q.isEmpty()) { int h = f.optInt("height", 0); int fps = f.optInt("fps", 30); if (h > 0) q = h + "p" + (fps >= 50 ? fps : ""); } if (q.isEmpty()) continue;
                         String ql = q + " (HQ)"; int idx = labels.indexOf(ql);
                         if (idx == -1) { labels.add(ql); vUrls.add(u); } else if (m.contains("avc1")) vUrls.set(idx, u);
                     }
