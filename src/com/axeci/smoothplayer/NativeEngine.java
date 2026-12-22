@@ -54,33 +54,38 @@ public class NativeEngine {
         "            gl_FragColor = mix(curr, mix(prev, curr, t), weight);\n" +
         "        }\n" +
 "    }\n" +
-        "    int scaler = (uFsrMode > 0) ? uFsrMode : (uEnhance == 1 ? 1 : 0);\n" +
+                "    int scaler = (uFsrMode > 0) ? uFsrMode : (uEnhance == 1 ? 1 : 0);\n" +
         "    if (scaler > 0) {\n" +
-        "        vec2 t = vec2(1.0 / 854.0, 1.0 / 480.0);\n" +
+        "        vec2 t = vec2(1.0 / 1280.0, 1.0 / 720.0);\n" +
         "        vec3 c = gl_FragColor.rgb;\n" +
-        "        vec3 d1 = texture2D(uCurrTex, clamp(vTexCoord + vec2(-t.x, -t.y), 0.001, 0.999)).rgb;\n" +
-        "        vec3 d2 = texture2D(uCurrTex, clamp(vTexCoord + vec2( t.x,  t.y), 0.001, 0.999)).rgb;\n" +
-        "        vec3 blur = (d1 + d2) * 0.5;\n" +
-        "        vec3 minN = min(c, min(d1, d2));\n" +
-        "        vec3 maxN = max(c, max(d1, d2));\n" +
+        "        vec3 n = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0, -t.y), 0.001, 0.999)).rgb;\n" +
+        "        vec3 s = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0,  t.y), 0.001, 0.999)).rgb;\n" +
+        "        vec3 e = texture2D(uCurrTex, clamp(vTexCoord + vec2( t.x, 0.0), 0.001, 0.999)).rgb;\n" +
+        "        vec3 w = texture2D(uCurrTex, clamp(vTexCoord + vec2(-t.x, 0.0), 0.001, 0.999)).rgb;\n" +
+        "        vec3 blur = (n + s + e + w) * 0.25;\n" +
+        "        vec3 minN = min(c, min(min(n, s), min(e, w)));\n" +
+        "        vec3 maxN = max(c, max(max(n, s), max(e, w)));\n" +
         "        vec3 outRgb = c;\n" +
         "        if (scaler == 1) {\n" +
-        "            outRgb = clamp(c + (c - blur) * 1.35, minN * 0.94, min(vec3(1.0), maxN * 1.06));\n" +
-        "            outRgb = clamp((outRgb - 0.5) * 1.12 + 0.5, 0.0, 1.0);\n" +
+        "            outRgb = clamp(c + (c - blur) * 1.15, minN, maxN);\n" +
+        "            outRgb = clamp((outRgb - 0.5) * 1.08 + 0.5, 0.0, 1.0);\n" +
         "            float l = dot(outRgb, vec3(0.299, 0.587, 0.114));\n" +
-        "            outRgb = clamp(mix(vec3(l), outRgb, 1.12), 0.0, 1.0);\n" +
+        "            outRgb = clamp(mix(vec3(l), outRgb, 1.08), 0.0, 1.0);\n" +
         "        } else if (scaler == 2) {\n" +
         "            vec3 W = vec3(0.299, 0.587, 0.114);\n" +
-        "            float lC = dot(c, W);\n" +
-        "            float lMin = min(lC, min(dot(d1, W), dot(d2, W)));\n" +
-        "            float lineDark = smoothstep(0.02, 0.15, lC - lMin);\n" +
-        "            vec3 cleanFlat = mix(blur, c, smoothstep(0.02, 0.08, length(c - blur)));\n" +
-        "            outRgb = mix(cleanFlat, minN * 0.85, lineDark * 0.80);\n" +
+        "            vec2 grad = vec2(dot(e - w, W), dot(s - n, W));\n" +
+        "            float gLen = length(grad);\n" +
+        "            vec2 dir = (gLen > 0.01) ? (vec2(-grad.y, grad.x) / gLen) * t * 0.85 : vec2(0.0);\n" +
+        "            vec3 a1 = texture2D(uCurrTex, clamp(vTexCoord + dir, 0.001, 0.999)).rgb;\n" +
+        "            vec3 a2 = texture2D(uCurrTex, clamp(vTexCoord - dir, 0.001, 0.999)).rgb;\n" +
+        "            vec3 aa = (c * 0.50) + (a1 + a2) * 0.25;\n" +
+        "            vec3 clean = mix(blur, aa, smoothstep(0.015, 0.07, gLen));\n" +
+        "            outRgb = clamp(clean + (clean - blur) * 0.65, minN, maxN);\n" +
         "        } else if (scaler == 3) {\n" +
-        "            outRgb = clamp(c + (c - blur) * 1.85, minN * 0.92, min(vec3(1.0), maxN * 1.08));\n" +
+        "            outRgb = clamp(c + (c - blur) * 1.45, minN * 0.96, min(vec3(1.0), maxN * 1.04));\n" +
         "        } else if (scaler == 4) {\n" +
-        "            outRgb = mix(blur, c, 0.65);\n" +
-        "            outRgb = clamp(outRgb + (outRgb - blur) * 0.60, minN, maxN);\n" +
+        "            outRgb = mix(blur, c, 0.72);\n" +
+        "            outRgb = clamp(outRgb + (outRgb - blur) * 0.45, minN, maxN);\n" +
         "        }\n" +
         "        gl_FragColor = vec4(clamp(outRgb, 0.0, 1.0), 1.0);\n" +
         "    }\n" +
