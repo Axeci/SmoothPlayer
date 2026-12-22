@@ -47,7 +47,7 @@ public class RealYtExtractor {
                     String d = String.valueOf((char)46);
                     String ck = CookieManager.getInstance().getCookie("https://www" + d + "youtube" + d + "com");
                     if (ck != null && !ck.isEmpty()) rb.addHeader("Cookie", ck);
-                } catch (Throwable ignored) {}
+                } catch (Throwable e) { lastErr = e.getClass().getSimpleName() + ": " + e.getMessage(); }
                 for (Map.Entry<String, List<String>> e : request.headers().entrySet()) {
                     for (String val : e.getValue()) rb.addHeader(e.getKey(), val);
                 }
@@ -73,7 +73,68 @@ public class RealYtExtractor {
                     if ("video/av01".equalsIgnoreCase(type)) return true;
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable e) { lastErr = e.getClass().getSimpleName() + ": " + e.getMessage(); }
+        return false;
+    }
+
+    
+    private static String lastErr = "";
+    private static boolean tryInnerTube(String vid, boolean hwAv1, final Handler main, final Callback cb, String d, String s) {
+        String apiUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "youtubei" + s + "v1" + s + "player?prettyPrint=false";
+        String[][] clients = new String[][]{
+            {"ANDROID_VR", "1.56.21", "com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12; Quest 3) gzip"},
+            {"IOS", "19.29.1", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"}
+        };
+        for (String[] c : clients) {
+            try {
+                JSONObject cl = new JSONObject();
+                cl.put("clientName", c[0]); cl.put("clientVersion", c[1]); cl.put("hl", "es"); cl.put("gl", "US");
+                if ("IOS".equals(c[0])) { cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2"); cl.put("osName", "iPhone"); cl.put("osVersion", "17.5.1.21F90"); }
+                else { cl.put("androidSdkVersion", 32); cl.put("osName", "Android"); cl.put("osVersion", "12"); }
+                JSONObject ctx = new JSONObject(); ctx.put("client", cl);
+                JSONObject pay = new JSONObject(); pay.put("videoId", vid); pay.put("context", ctx); pay.put("contentCheckOk", true); pay.put("racyCheckOk", true);
+                okhttp3.Request req = new okhttp3.Request.Builder().url(apiUrl).header("User-Agent", c[2]).header("Content-Type", "application/json")
+                    .post(RequestBody.create(pay.toString().getBytes("UTF-8"))).build();
+                okhttp3.Response resp = client.newCall(req).execute();
+                if (!resp.isSuccessful() || resp.body() == null) { lastErr = "IT HTTP " + resp.code(); continue; }
+                JSONObject root = new JSONObject(resp.body().string());
+                JSONObject sd = root.optJSONObject("streamingData");
+                if (sd == null) { lastErr = "IT sin stream"; continue; }
+                final String title = root.optJSONObject("videoDetails") != null ? root.getJSONObject("videoDetails").optString("title", "YouTube Video") : "YouTube Video";
+                final List<String> labels = new ArrayList<>(), vUrls = new ArrayList<>();
+                String bestAudio = ""; int bestBr = 0;
+                JSONArray ad = sd.optJSONArray("adaptiveFormats");
+                if (ad != null) {
+                    for (int i = 0; i < ad.length(); i++) {
+                        JSONObject f = ad.getJSONObject(i); String u = f.optString("url", ""); String m = f.optString("mimeType", "").toLowerCase();
+                        if (!u.isEmpty() && m.startsWith("audio/")) {
+                            int br = f.optInt("bitrate", 0);
+                            if (m.contains("mp4a") && br >= bestBr) { bestAudio = u; bestBr = br; }
+                            else if (bestAudio.isEmpty()) bestAudio = u;
+                        }
+                    }
+                    for (int i = 0; i < ad.length(); i++) {
+                        JSONObject f = ad.getJSONObject(i); String u = f.optString("url", ""); String m = f.optString("mimeType", "").toLowerCase();
+                        if (u.isEmpty() || !m.startsWith("video/") || (!hwAv1 && m.contains("av01"))) continue;
+                        String q = f.optString("qualityLabel", ""); if (q.isEmpty()) continue;
+                        String ql = q + " (HQ)"; int idx = labels.indexOf(ql);
+                        if (idx == -1) { labels.add(ql); vUrls.add(u); } else if (m.contains("avc1")) vUrls.set(idx, u);
+                    }
+                }
+                JSONArray fm = sd.optJSONArray("formats");
+                if (fm != null) {
+                    for (int i = 0; i < fm.length(); i++) {
+                        JSONObject f = fm.getJSONObject(i); String u = f.optString("url", ""); String q = f.optString("qualityLabel", "");
+                        if (!u.isEmpty() && !q.isEmpty() && !labels.contains(q)) { labels.add(q); vUrls.add(u); }
+                    }
+                }
+                if (!vUrls.isEmpty()) {
+                    final String fa = bestAudio;
+                    main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, vUrls, fa); } });
+                    return true;
+                }
+            } catch (Throwable e) { lastErr = "IT: " + e.getClass().getSimpleName(); }
+        }
         return false;
     }
 
@@ -88,6 +149,7 @@ public class RealYtExtractor {
                 String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
                 String fullUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid;
 
+                if (tryInnerTube(vid, hasHardwareAv1(), main, cb, d, s)) return;
                 // Intento 1: NewPipeExtractor oficial
                 try {
                     init();
@@ -124,7 +186,7 @@ final String t = info.getName(), a = bestAudio;
                         return;
 }
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable e) { lastErr = e.getClass().getSimpleName() + ": " + e.getMessage(); }
 
                 // Intento 2 (Respaldo automatico): Invidious / Piped JSON API via OkHttp
                 String[] apis = new String[]{
@@ -190,12 +252,12 @@ final String t = info.getName(), a = bestAudio;
                                 main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, vUrls, fAudio); } });
                                 return;
                             }
-                        } catch (Throwable ignored) {}
+                        } catch (Throwable e) { lastErr = e.getClass().getSimpleName() + ": " + e.getMessage(); }
                 }
 
                 initialized = false; client.connectionPool().evictAll();
                 if (canRetry) { extractInternal(videoIdOrUrl, cb, false); return; }
-                main.post(new Runnable() { public void run() { cb.onError("No se pudo cargar este video"); } });
+                main.post(new Runnable() { public void run() { cb.onError("No se pudo cargar (" + lastErr + ")"); } });
             }
         }).start();
     }
