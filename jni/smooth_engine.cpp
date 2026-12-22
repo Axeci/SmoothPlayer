@@ -168,27 +168,42 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
     }
 
     const int BW = 8, BH = 8, GX = 16, GY = 9, R = 6;
+    static const int stepDx[9] = {0, -2, 2, 0, 0, -2, 2, -2, 2};
+    static const int stepDy[9] = {0, 0, 0, -2, 2, -2, -2, 2, 2};
     long totalBestSad = 0;
+
     for (int by = 0; by < GY; by++) {
         for (int bx = 0; bx < GX; bx++) {
             int x0 = bx * BW, y0 = by * BH;
-            int bestSad = 1 << 30, zeroSad = 0, bdx = 0, bdy = 0;
-            for (int y = 0; y < BH; y++) {
-                int row = (y0 + y) * W + x0;
-                for (int x = 0; x < BW; x++) {
-                    int d = (int)g_luma_curr[row + x] - (int)g_luma_prev[row + x];
-                    zeroSad += (d < 0 ? -d : d);
+            int bestSad = 1 << 30, bdx = 0, bdy = 0;
+
+            for (int k = 0; k < 9; k++) {
+                int dx = stepDx[k], dy = stepDy[k];
+                int sx0 = x0 + dx, sy0 = y0 + dy;
+                if (sx0 < 0 || sx0 + BW > W || sy0 < 0 || sy0 + BH > H) continue;
+                int sad = ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy)) * 2;
+                for (int y = 0; y < BH; y += 2) {
+                    int rC = (y0 + y) * W + x0;
+                    int rP = (sy0 + y) * W + sx0;
+                    for (int x = 0; x < BW; x++) {
+                        int d = (int)g_luma_curr[rC + x] - (int)g_luma_prev[rP + x];
+                        sad += (d < 0 ? -d : d);
+                    }
+                    if (sad >= bestSad) break;
                 }
+                if (sad < bestSad) { bestSad = sad; bdx = dx; bdy = dy; }
             }
-            bestSad = zeroSad;
-            for (int dy = -R; dy <= R; dy += 2) {
+
+            int cx = bdx, cy = bdy;
+            for (int dy = cy - 2; dy <= cy + 2; dy++) {
+                if (dy < -R || dy > R) continue;
                 int sy0 = y0 + dy;
                 if (sy0 < 0 || sy0 + BH > H) continue;
-                for (int dx = -R; dx <= R; dx += 2) {
-                    if (dx == 0 && dy == 0) continue;
+                for (int dx = cx - 2; dx <= cx + 2; dx++) {
+                    if (dx < -R || dx > R) continue;
                     int sx0 = x0 + dx;
                     if (sx0 < 0 || sx0 + BW > W) continue;
-                    int sad = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+                    int sad = ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy)) * 2;
                     for (int y = 0; y < BH; y++) {
                         int rC = (y0 + y) * W + x0;
                         int rP = (sy0 + y) * W + sx0;
@@ -201,36 +216,18 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
                     if (sad < bestSad) { bestSad = sad; bdx = dx; bdy = dy; }
                 }
             }
-            for (int dy = bdy - 1; dy <= bdy + 1; dy++) {
-                int sy0 = y0 + dy;
-                if (sy0 < 0 || sy0 + BH > H) continue;
-                for (int dx = bdx - 1; dx <= bdx + 1; dx++) {
-                    int sx0 = x0 + dx;
-                    if (sx0 < 0 || sx0 + BW > W) continue;
-                    int sad = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
-                    for (int y = 0; y < BH; y++) {
-                        int rC = (y0 + y) * W + x0;
-                        int rP = (sy0 + y) * W + sx0;
-                        for (int x = 0; x < BW; x++) {
-                            int d = (int)g_luma_curr[rC + x] - (int)g_luma_prev[rP + x];
-                            sad += (d < 0 ? -d : d);
-                        }
-                        if (sad >= bestSad) break;
-                    }
-                    if (sad < bestSad) { bestSad = sad; bdx = dx; bdy = dy; }
-                }
-            }
+
             int bi = by * GX + bx;
             totalBestSad += bestSad;
             g_vx[bi] = (float)bdx / (float)R;
             g_vy[bi] = (float)bdy / (float)R;
-            float errNorm = (float)bestSad / (64.0f * 28.0f);
+            float errNorm = (float)bestSad / (64.0f * 26.0f);
             float c = 1.0f - errNorm;
             g_conf[bi] = c < 0.0f ? 0.0f : (c > 1.0f ? 1.0f : c);
         }
     }
 
-    bool sceneCut = (totalBestSad / (GX * GY)) > (64 * 34);
+    bool sceneCut = (totalBestSad / (GX * GY)) > (64 * 32);
     for (int by = 0; by < GY; by++) {
         for (int bx = 0; bx < GX; bx++) {
             int bi = by * GX + bx;
@@ -243,7 +240,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
                         int nx = bx + ox;
                         if (nx < 0 || nx >= GX) continue;
                         int ni = ny * GX + nx;
-                        float w = (ox == 0 && oy == 0) ? 2.0f : 1.0f;
+                        float w = (ox == 0 && oy == 0) ? 3.0f : 1.0f;
                         sx += g_vx[ni] * w; sy += g_vy[ni] * w; sw += w;
                     }
                 }

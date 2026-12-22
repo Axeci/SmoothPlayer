@@ -52,7 +52,10 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     }
     public void setScaleMode(int m) { this.scaleMode = m; updateQuad(); }
     public int getScaleMode() { return this.scaleMode; }
-    private int lsfgMult = 2, lsfgScaleType = 0, fsrMode = 0;
+    private int lsfgMult = 2, lsfgScaleType = 0, fsrMode = 0, memcTargetFps = 120;
+    private int memcFboSubId, memcSubTexId;
+    public void setMemcTargetFps(int fps) { this.memcTargetFps = fps; }
+    public int getMemcTargetFps() { return memcTargetFps; }
     public void setFsrMode(int f) { this.fsrMode = f; }
     public int getFsrMode() { return this.fsrMode; }
     private float flowScale = 0.75f;
@@ -76,12 +79,16 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
         program = NativeEngine.initShader();
         copyProgram = buildSimpleProgram(COPY_VS, COPY_FS);
-        int[] tex = new int[4]; GLES20.glGenTextures(4, tex, 0);
-        oesTexId = tex[0]; prevTexId = tex[1]; memcCurrTexId = tex[2]; memcVecTexId = tex[3];
+        int[] tex = new int[5]; GLES20.glGenTextures(5, tex, 0);
+        oesTexId = tex[0]; prevTexId = tex[1]; memcCurrTexId = tex[2]; memcVecTexId = tex[3]; memcSubTexId = tex[4];
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-        int[] fbo = new int[2]; GLES20.glGenFramebuffers(2, fbo, 0); fboId = fbo[0]; memcFboId = fbo[1];
+        int[] fbo = new int[3]; GLES20.glGenFramebuffers(3, fbo, 0); fboId = fbo[0]; memcFboId = fbo[1]; memcFboSubId = fbo[2];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcSubTexId);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 640, 360, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcCurrTexId);
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 128, 72, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
@@ -173,6 +180,24 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcVecTexId);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uMemcTex"), 2);
+        int subPasses = 1;
+        if (mode == 4 && memcTargetFps > 60) {
+            subPasses = Math.max(1, Math.min(4, Math.round(memcTargetFps / 60.0f)));
+        }
+        if (subPasses > 1) {
+            float dt = (1.0f / Math.max(24.0f, sourceFps)) / (float) subPasses;
+            for (int p = 0; p < subPasses - 1; p++) {
+                float subBlend = Math.max(0.0f, Math.min(1.0f, blend - (subPasses - 1 - p) * (dt * sourceFps)));
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, memcFboSubId);
+                GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, memcSubTexId, 0);
+                GLES20.glViewport(0, 0, 640, 360);
+                GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uBlendFactor"), subBlend);
+                drawQuad(program, "aPosition", "aTexCoord", false);
+                frameCounter++;
+            }
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+            GLES20.glViewport(0, 0, viewWidth, viewHeight);
+        }
         GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uBlendFactor"), blend);
         drawQuad(program, "aPosition", "aTexCoord", true);
         frameCounter++;

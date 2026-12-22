@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean visible = true, showStats = false, isLand = false, dragging = false;
     private boolean stFps = true, stDrop = true, stRes = true, stCodec = true, stBitrate = false, stMode = false;
+    private final float[] fpsHistory = new float[22];
+    private int fpsHistIdx = 0;
     private int scaleMode = 0, curMode = 0, curQuality = 0;
     private List<String> qLabels = new ArrayList<>(), qVideo = new ArrayList<>();
 
@@ -60,6 +62,7 @@ public class MainActivity extends Activity {
         stCodec = sp.getBoolean("st_codec", true);
         stBitrate = sp.getBoolean("st_bitrate", false);
         stMode = sp.getBoolean("st_mode", false);
+        renderer.setMemcTargetFps(sp.getInt("memc_target_fps", 120));
         if (txtFps != null) txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE);
         int txtCol = LiquidGlass.getTextColor(this);
         if (btnYt != null) { btnYt.setBackground(pillBgDynamic()); btnYt.setTextColor(txtCol); }
@@ -495,9 +498,13 @@ public class MainActivity extends Activity {
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
             boolean isGen = "Generar".equals(items[i]);
-            LinearLayout row = LiquidGlass.makeRow(this, i == sel ? "✓" : "  ", items[i], isGen ? ("X" + renderer.getLsfgMult() + " (Mantener)") : "", new View.OnClickListener(){public void onClick(View v){cb.accept(idx);d.dismiss();}});
+            boolean isMemc = "MEMC".equals(items[i]);
+            String subTxt = isGen ? ("X" + renderer.getLsfgMult() + " (Mantener)") : (isMemc ? (renderer.getMemcTargetFps() + " FPS (Mantener)") : "");
+            LinearLayout row = LiquidGlass.makeRow(this, i == sel ? "✓" : "  ", items[i], subTxt, new View.OnClickListener(){public void onClick(View v){cb.accept(idx);d.dismiss();}});
             if (isGen) {
                 row.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){d.dismiss();showGenMultMenu();return true;}});
+            } else if (isMemc) {
+                row.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){d.dismiss();showMemcTargetMenu();return true;}});
             }
             card.addView(row);
         }
@@ -512,7 +519,7 @@ public class MainActivity extends Activity {
         if (stFps) sb.append(String.format(Locale.US, "Fuente: %.1f FPS  •  Salida: %.1f FPS", src, out));
         if (stDrop) {
             if (sb.length() > 0) sb.append("\n");
-            int lost = Math.max(0, Math.round(src - out));
+            int lost = Math.max(0, Math.round(60.0f - out));
             sb.append("Pérdida FPS: ").append(lost).append("  •  Frames caídos: ").append(engine.getDroppedFrames());
         }
         if (stRes) {
@@ -533,7 +540,25 @@ public class MainActivity extends Activity {
         if (stMode) {
             if (sb.length() > 0) sb.append("\n");
             final String[] mNames = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar", "MEMC"};
-            sb.append("Motor: ").append(mNames[Math.min(curMode, mNames.length - 1)]);
+            String mLbl = mNames[Math.min(curMode, mNames.length - 1)];
+            if (curMode == 4) mLbl += " (" + renderer.getMemcTargetFps() + " FPS)";
+            sb.append("Motor: ").append(mLbl);
+        }
+        fpsHistory[fpsHistIdx % fpsHistory.length] = out;
+        fpsHistIdx++;
+        if (stFps) {
+            final char[] bars = {'▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'};
+            float scaleMax = Math.max(60.0f, curMode == 4 ? (float) renderer.getMemcTargetFps() : 120.0f);
+            float peak = 0f;
+            StringBuilder g = new StringBuilder();
+            for (int k = 0; k < fpsHistory.length; k++) {
+                float v = fpsHistory[(fpsHistIdx + k) % fpsHistory.length];
+                if (v > peak) peak = v;
+                int bi = Math.max(0, Math.min(7, Math.round((v / scaleMax) * 7.0f)));
+                g.append(bars[bi]);
+            }
+            if (sb.length() > 0) sb.append("\n");
+            sb.append("Gráfica: ").append(g).append(String.format(Locale.US, "  Máx %.0f", peak));
         }
         return sb.length() > 0 ? sb.toString() : "Estadísticas activas";
     }
@@ -563,6 +588,18 @@ public class MainActivity extends Activity {
         d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
+    }
+
+    private void showMemcTargetMenu() {
+        final int[] targets = {60, 72, 90, 100, 120, 144};
+        final String[] labels = {"60 FPS (Estándar)", "72 FPS (Cine 3x)", "90 FPS (Fluido)", "100 FPS (Alto)", "120 FPS (Ultra)", "144+ FPS (Máximo)"};
+        int curT = renderer.getMemcTargetFps(), sel = 4;
+        for (int i = 0; i < targets.length; i++) if (targets[i] == curT) sel = i;
+        showGlassSelect("Objetivo FPS MEMC", labels, sel, new java.util.function.IntConsumer(){public void accept(int i){
+            curMode = 4; renderer.setMode(4);
+            renderer.setMemcTargetFps(targets[i]);
+            LiquidGlass.prefs(MainActivity.this).edit().putInt("memc_target_fps", targets[i]).apply();
+        }});
     }
 
     private void showGenMultMenu() {
