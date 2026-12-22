@@ -119,17 +119,23 @@ public class WebSnifferBrowser extends FrameLayout {
             }
 
             @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                super.doUpdateVisitedHistory(view, url, isReload);
+                if (url != null && !"about:blank".equals(url) && !url.equals(currentPageUrl)) {
+                    currentPageUrl = url;
+                    urlInput.setText(url);
+                    detectedUrls.clear();
+                    detectedLabels.clear();
+                    thumbMap.clear();
+                    updateBadge();
+                    injectSnifferJs(view);
+                }
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 if ("about:blank".equals(url)) return;
-                String js = "(function(){" +
-                "function scan(d){if(!d)return;var v=d.querySelectorAll('video,source');for(var i=0;i<v.length;i++){var s=v[i].currentSrc||v[i].src;if(s&&s.startsWith('http'))VideoSniffer.onDomVideo(s);}var f=d.querySelectorAll('iframe');for(var j=0;j<f.length;j++){try{scan(f[j].contentDocument);}catch(e){}}}" +
-                "scan(document);setTimeout(function(){scan(document);},1800);" +
-                "if(!window._snifferHooked){window._snifferHooked=true;" +
-                "function chk(u){if(typeof u==='string'&&u.startsWith('http')&&(u.indexOf('.m3u8')!==-1||u.indexOf('.mp4')!==-1||u.indexOf('.mpd')!==-1||u.indexOf('.webm')!==-1||u.indexOf('mime=video')!==-1))VideoSniffer.onDomVideo(u);}" +
-                "var oFetch=window.fetch;window.fetch=function(){chk(arguments[0]);return oFetch.apply(this,arguments);};" +
-                "var oOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){chk(u);return oOpen.apply(this,arguments);};}" +
-                "})();";
-                view.evaluateJavascript(js, null);
+                injectSnifferJs(view);
             }
 
             @Override
@@ -153,6 +159,20 @@ public class WebSnifferBrowser extends FrameLayout {
         body.addView(emptyHint, new LayoutParams(-1, -1));
         col.addView(body, new LinearLayout.LayoutParams(-1, -1));
         addView(col, new LayoutParams(-1, -1));
+    }
+
+    private void injectSnifferJs(WebView view) {
+        String js = "(function(){" +
+            "function chk(u){if(typeof u==='string'&&u.startsWith('http')&&(u.indexOf('.m3u8')!==-1||u.indexOf('.mp4')!==-1||u.indexOf('.mpd')!==-1||u.indexOf('.webm')!==-1||u.indexOf('mime=video')!==-1||u.indexOf('/hls/')!==-1||u.indexOf('/playlist')!==-1))VideoSniffer.onDomVideo(u);}" +
+            "function scan(d){if(!d)return;var v=d.querySelectorAll('video,source');for(var i=0;i<v.length;i++){var s=v[i].currentSrc||v[i].src;if(s&&s.startsWith('http'))VideoSniffer.onDomVideo(s);}var f=d.querySelectorAll('iframe');for(var j=0;j<f.length;j++){try{scan(f[j].contentDocument);}catch(e){}}}" +
+            "scan(document);" +
+            "if(!window._snifferHooked){window._snifferHooked=true;" +
+            "var oFetch=window.fetch;window.fetch=function(){try{var a=arguments[0];chk(typeof a==='string'?a:(a&&a.url));}catch(e){}return oFetch.apply(this,arguments);};" +
+            "var oOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){try{chk(u);}catch(e){}return oOpen.apply(this,arguments);};" +
+            "try{new MutationObserver(function(){scan(document);}).observe(document.documentElement||document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});}catch(e){}" +
+            "setInterval(function(){scan(document);},1500);}" +
+            "})();";
+        view.evaluateJavascript(js, null);
     }
 
     public void openUrl(String raw) {
@@ -190,8 +210,8 @@ public class WebSnifferBrowser extends FrameLayout {
                 String low = url.toLowerCase();
                 String tag = low.contains(".m3u8") ? "HLS • M3U8" : low.contains(".mpd") ? "DASH • MPD" : "MP4 • Video";
                 String shortName = url.length() > 38 ? url.substring(0, 38) + "..." : url;
-                detectedUrls.add(url);
-                detectedLabels.add(tag + "\n" + shortName);
+                detectedUrls.add(0, url);
+                detectedLabels.add(0, tag + "\n" + shortName);
                 updateBadge();
                 extractPreviewFrame(url);
             }
