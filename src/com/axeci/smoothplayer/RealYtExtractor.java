@@ -17,10 +17,24 @@ public class RealYtExtractor {
     }
 
     private static boolean initialized = false;
-    private static final OkHttpClient client = new OkHttpClient.Builder()
-        .readTimeout(15, TimeUnit.SECONDS)
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .build();
+        private static final OkHttpClient client = buildClient();
+    private static OkHttpClient buildClient() {
+        try {
+            javax.net.ssl.TrustManager[] tm = new javax.net.ssl.TrustManager[]{ new javax.net.ssl.X509TrustManager() {
+                public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) {}
+                public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) {}
+                public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+            }};
+            javax.net.ssl.SSLContext sc = javax.net.ssl.SSLContext.getInstance("TLS");
+            sc.init(null, tm, new java.security.SecureRandom());
+            return new OkHttpClient.Builder()
+                .sslSocketFactory(sc.getSocketFactory(), (javax.net.ssl.X509TrustManager) tm[0])
+                .hostnameVerifier(new javax.net.ssl.HostnameVerifier() { public boolean verify(String h, javax.net.ssl.SSLSession s) { return true; } })
+                .followRedirects(true).readTimeout(15, TimeUnit.SECONDS).connectTimeout(12, TimeUnit.SECONDS).build();
+        } catch (Throwable e) {
+            return new OkHttpClient.Builder().followRedirects(true).readTimeout(15, TimeUnit.SECONDS).connectTimeout(12, TimeUnit.SECONDS).build();
+        }
+    }
 
     public static synchronized void init() {
         if (initialized) return;
@@ -104,7 +118,7 @@ public class RealYtExtractor {
                         else if (codec.contains("avc1")) { vUrls.set(idx, vs.getContent()); }
                     }
                 }
-            if (labels.size() >= 6) {
+            if (!vUrls.isEmpty()) {
 final String t = info.getName(), a = bestAudio;
                         main.post(new Runnable() { public void run() { cb.onExtracted(t, labels, vUrls, a); } });
                         return;
