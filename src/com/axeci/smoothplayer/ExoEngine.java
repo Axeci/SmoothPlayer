@@ -138,5 +138,63 @@ public class ExoEngine {
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
     public long getDuration() { return Math.max(0, player.getDuration()); }
     public void seekTo(long ms) { player.seekTo(Math.max(0, ms)); }
+    public String getVideoResolution() {
+        try {
+            com.google.android.exoplayer2.Format f = player.getVideoFormat();
+            if (f != null && f.width > 0 && f.height > 0) return f.width + "x" + f.height;
+        } catch (Throwable ignored) {}
+        return "N/A";
+    }
+
+    public String getVideoCodec() {
+        try {
+            com.google.android.exoplayer2.Format f = player.getVideoFormat();
+            if (f != null) {
+                String m = f.sampleMimeType != null ? f.sampleMimeType : (f.codecs != null ? f.codecs : "");
+                if (m.contains("avc") || m.contains("h264")) return "H.264 (AVC)";
+                if (m.contains("hevc") || m.contains("h265")) return "H.265 (HEVC)";
+                if (m.contains("vp9") || m.contains("vp09")) return "VP9";
+                if (m.contains("av01") || m.contains("av1")) return "AV1";
+                if (!m.isEmpty()) return m.replace("video/", "").toUpperCase(java.util.Locale.US);
+            }
+        } catch (Throwable ignored) {}
+        return "N/A";
+    }
+
+    public String getAudioCodec() {
+        try {
+            com.google.android.exoplayer2.Format f = player.getAudioFormat();
+            if (f != null) {
+                String m = f.sampleMimeType != null ? f.sampleMimeType : (f.codecs != null ? f.codecs : "");
+                if (m.contains("mp4a") || m.contains("aac")) return "AAC";
+                if (m.contains("opus")) return "Opus";
+                if (m.contains("vorbis")) return "Vorbis";
+                if (m.contains("ac3")) return "AC3";
+                if (!m.isEmpty()) return m.replace("audio/", "").toUpperCase(java.util.Locale.US);
+            }
+        } catch (Throwable ignored) {}
+        return "N/A";
+    }
+
+    public int getDroppedFrames() {
+        try {
+            com.google.android.exoplayer2.decoder.DecoderCounters dc = player.getVideoDecoderCounters();
+            if (dc != null) return dc.droppedBufferCount;
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    public int getBitrateKbps() {
+        try {
+            com.google.android.exoplayer2.Format f = player.getVideoFormat();
+            if (f != null && f.bitrate > 0) return f.bitrate / 1000;
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    public int getBufferedPercent() {
+        try { return player.getBufferedPercentage(); } catch (Throwable ignored) { return 0; }
+    }
+
     public void release() { player.release(); }
 }

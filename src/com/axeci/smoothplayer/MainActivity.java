@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private TextView txtTime, txtFps, btnPlay, btnRew, btnFwd, btnYt, btnMode, btnQuality;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean visible = true, showStats = false, isLand = false, dragging = false;
+    private boolean stFps = true, stDrop = true, stRes = true, stCodec = true, stBitrate = false, stMode = false;
     private int scaleMode = 0, curMode = 0, curQuality = 0;
     private List<String> qLabels = new ArrayList<>(), qVideo = new ArrayList<>();
 
@@ -53,6 +54,12 @@ public class MainActivity extends Activity {
         renderer.setFsrMode(sp.getInt("def_scaler", 0));
         renderer.setEnhance(sp.getBoolean("def_enhance", false));
         showStats = sp.getBoolean("def_fps", false);
+        stFps = sp.getBoolean("st_fps", true);
+        stDrop = sp.getBoolean("st_drop", true);
+        stRes = sp.getBoolean("st_res", true);
+        stCodec = sp.getBoolean("st_codec", true);
+        stBitrate = sp.getBoolean("st_bitrate", false);
+        stMode = sp.getBoolean("st_mode", false);
         if (txtFps != null) txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE);
         int txtCol = LiquidGlass.getTextColor(this);
         if (btnYt != null) { btnYt.setBackground(pillBgDynamic()); btnYt.setTextColor(txtCol); }
@@ -387,7 +394,7 @@ public class MainActivity extends Activity {
                 long pos = engine.getCurrentPosition(), dur = engine.getDuration();
                 txtTime.setText(fmt(pos) + " / " + fmt(dur));
                 if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
-                if (showStats) txtFps.setText(String.format(Locale.US, "Fuente: %.1f FPS  •  Salida: %.1f FPS", renderer.getSourceFps(), renderer.getOutputFps()));
+                if (showStats) txtFps.setText(buildStatsOverlay());
             }
             handler.postDelayed(this, 300);
         }
@@ -464,9 +471,13 @@ public class MainActivity extends Activity {
         card.addView(LiquidGlass.makeRow(this, "⛶", "Ajuste de pantalla", sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect("Ajuste de pantalla", sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
         }}));
-        card.addView(LiquidGlass.makeRow(this, "📊", "Estadísticas FPS", showStats ? "Activado" : "Desactivado", new View.OnClickListener(){public void onClick(View v){
+        LinearLayout statsRow = LiquidGlass.makeRow(this, "📊", "Estadísticas FPS", (showStats ? "Activado" : "Desactivado") + " (Mantener)", new View.OnClickListener(){public void onClick(View v){
             showStats = !showStats; txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE); d.dismiss();
-        }}));
+        }});
+        statsRow.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){
+            d.dismiss(); showStatsConfigMenu(); return true;
+        }});
+        card.addView(statsRow);
         card.addView(LiquidGlass.makeRow(this, "▣", "Videos locales", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openGal();}}));
         card.addView(LiquidGlass.makeRow(this, "▶", "YouTube", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}}));
@@ -492,6 +503,65 @@ public class MainActivity extends Activity {
         }
         d.setContentView(card, new ViewGroup.LayoutParams(dp(320), -2));
         if (d.getWindow()!=null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        d.show();
+    }
+
+    private String buildStatsOverlay() {
+        StringBuilder sb = new StringBuilder();
+        float src = renderer.getSourceFps(), out = renderer.getOutputFps();
+        if (stFps) sb.append(String.format(Locale.US, "Fuente: %.1f FPS  •  Salida: %.1f FPS", src, out));
+        if (stDrop) {
+            if (sb.length() > 0) sb.append("\n");
+            int lost = Math.max(0, Math.round(src - out));
+            sb.append("Pérdida FPS: ").append(lost).append("  •  Frames caídos: ").append(engine.getDroppedFrames());
+        }
+        if (stRes) {
+            if (sb.length() > 0) sb.append("\n");
+            String q = (!qLabels.isEmpty() && curQuality < qLabels.size()) ? (" (" + shortQuality(qLabels.get(curQuality)) + ")") : "";
+            sb.append("Calidad: ").append(engine.getVideoResolution()).append(q);
+        }
+        if (stCodec) {
+            if (sb.length() > 0) sb.append("\n");
+            sb.append("Códec: ").append(engine.getVideoCodec()).append("  •  Audio: ").append(engine.getAudioCodec());
+        }
+        if (stBitrate) {
+            if (sb.length() > 0) sb.append("\n");
+            int kbps = engine.getBitrateKbps();
+            String br = kbps >= 1000 ? String.format(Locale.US, "%.1f Mbps", kbps / 1000f) : (kbps + " kbps");
+            sb.append("Bitrate: ").append(br).append("  •  Búfer: ").append(engine.getBufferedPercent()).append("%");
+        }
+        if (stMode) {
+            if (sb.length() > 0) sb.append("\n");
+            final String[] mNames = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar", "MEMC"};
+            sb.append("Motor: ").append(mNames[Math.min(curMode, mNames.length - 1)]);
+        }
+        return sb.length() > 0 ? sb.toString() : "Estadísticas activas";
+    }
+
+    private void showStatsConfigMenu() {
+        final android.app.Dialog d = new android.app.Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        TextView h = new TextView(this); h.setText("Configurar estadísticas"); h.setTextColor(Color.WHITE);
+        h.setTextSize(15f); h.setTypeface(Typeface.DEFAULT_BOLD); h.setPadding(0, 0, 0, dp(10));
+        card.addView(h);
+        final String[] opts = {"FPS Fuente / Salida", "Pérdida de FPS y caídos", "Calidad y resolución", "Códec Video y Audio", "Bitrate y Búfer", "Motor activo (MEMC / GPU)"};
+        final boolean[] vals = {stFps, stDrop, stRes, stCodec, stBitrate, stMode};
+        final String[] keys = {"st_fps", "st_drop", "st_res", "st_codec", "st_bitrate", "st_mode"};
+        for (int i = 0; i < opts.length; i++) {
+            final int idx = i;
+            card.addView(LiquidGlass.makeRow(this, vals[i] ? "✓" : "○", opts[i], vals[i] ? "ON" : "OFF", new View.OnClickListener(){public void onClick(View v){
+                boolean nv = !vals[idx];
+                if (idx == 0) stFps = nv; else if (idx == 1) stDrop = nv; else if (idx == 2) stRes = nv;
+                else if (idx == 3) stCodec = nv; else if (idx == 4) stBitrate = nv; else if (idx == 5) stMode = nv;
+                LiquidGlass.prefs(MainActivity.this).edit().putBoolean(keys[idx], nv).apply();
+                showStats = true; txtFps.setVisibility(View.VISIBLE); txtFps.setText(buildStatsOverlay());
+                d.dismiss(); showStatsConfigMenu();
+            }}));
+        }
+        d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
     }
 
