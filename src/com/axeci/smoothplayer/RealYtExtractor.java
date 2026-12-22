@@ -81,27 +81,42 @@ public class RealYtExtractor {
     private static String lastErr = "";
     private static boolean tryInnerTube(String vid, boolean hwAv1, final Handler main, final Callback cb, String d, String s) {
         String apiUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "youtubei" + s + "v1" + s + "player?prettyPrint=false";
+        String ck = "";
+        try { ck = CookieManager.getInstance().getCookie("https:" + s + s + "www" + d + "youtube" + d + "com"); } catch (Throwable ignored) {}
         String[][] clients = new String[][]{
-            {"ANDROID_VR", "1.56.21", "com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12; Quest 3) gzip"},
-            {"IOS", "19.29.1", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"}
+            {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"},
+            {"ANDROID_VR", "1.56.21", "28", "com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12; Quest 3) gzip"},
+            {"IOS", "19.29.1", "5", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"}
         };
         for (String[] c : clients) {
             try {
                 JSONObject cl = new JSONObject();
-                cl.put("clientName", c[0]); cl.put("clientVersion", c[1]); cl.put("hl", "es"); cl.put("gl", "US");
+                cl.put("clientName", c[0]); cl.put("clientVersion", c[1]); cl.put("hl", "es"); cl.put("gl", "CO");
                 if ("IOS".equals(c[0])) { cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2"); cl.put("osName", "iPhone"); cl.put("osVersion", "17.5.1.21F90"); }
-                else { cl.put("androidSdkVersion", 32); cl.put("osName", "Android"); cl.put("osVersion", "12"); }
+                else if ("ANDROID_VR".equals(c[0])) { cl.put("androidSdkVersion", 32); cl.put("osName", "Android"); cl.put("osVersion", "12"); }
                 JSONObject ctx = new JSONObject(); ctx.put("client", cl);
+                if (c[0].contains("EMBEDDED")) {
+                    JSONObject tp = new JSONObject(); tp.put("embedUrl", "https:" + s + s + "www" + d + "youtube" + d + "com" + s);
+                    ctx.put("thirdParty", tp);
+                }
                 JSONObject pay = new JSONObject(); pay.put("videoId", vid); pay.put("context", ctx); pay.put("contentCheckOk", true); pay.put("racyCheckOk", true);
-                okhttp3.Request req = new okhttp3.Request.Builder().url(apiUrl).header("User-Agent", c[2]).header("Content-Type", "application/json")
-                    .post(RequestBody.create(pay.toString().getBytes("UTF-8"))).build();
-                okhttp3.Response resp = client.newCall(req).execute();
-                if (!resp.isSuccessful() || resp.body() == null) { lastErr = "IT HTTP " + resp.code(); continue; }
+                okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(apiUrl)
+                    .header("User-Agent", c[3])
+                    .header("X-YouTube-Client-Name", c[2])
+                    .header("X-YouTube-Client-Version", c[1])
+                    .header("Origin", "https:" + s + s + "www" + d + "youtube" + d + "com")
+                    .header("Referer", "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid)
+                    .header("Content-Type", "application/json")
+                    .post(RequestBody.create(pay.toString().getBytes("UTF-8")));
+                if (ck != null && !ck.isEmpty()) rb.header("Cookie", ck);
+                okhttp3.Response resp = client.newCall(rb.build()).execute();
+                if (!resp.isSuccessful() || resp.body() == null) continue;
                 JSONObject root = new JSONObject(resp.body().string());
                 JSONObject sd = root.optJSONObject("streamingData");
-                if (sd == null) { lastErr = "IT sin stream"; continue; }
+                if (sd == null) continue;
                 final String title = root.optJSONObject("videoDetails") != null ? root.getJSONObject("videoDetails").optString("title", "YouTube Video") : "YouTube Video";
                 final List<String> labels = new ArrayList<>(), vUrls = new ArrayList<>();
+                String hls = sd.optString("hlsManifestUrl", "");
                 String bestAudio = ""; int bestBr = 0;
                 JSONArray ad = sd.optJSONArray("adaptiveFormats");
                 if (ad != null) {
@@ -128,12 +143,13 @@ public class RealYtExtractor {
                         if (!u.isEmpty() && !q.isEmpty() && !labels.contains(q)) { labels.add(q); vUrls.add(u); }
                     }
                 }
+                if (!hls.isEmpty()) { labels.add("Auto HD (HLS)"); vUrls.add(hls); }
                 if (!vUrls.isEmpty()) {
                     final String fa = bestAudio;
                     main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, vUrls, fa); } });
                     return true;
                 }
-            } catch (Throwable e) { lastErr = "IT: " + e.getClass().getSimpleName(); }
+            } catch (Throwable ignored) {}
         }
         return false;
     }
