@@ -1,4 +1,7 @@
 name: Compilar SmoothPlayer APK
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main ]
@@ -45,3 +48,12 @@ jobs:
         with:
           name: SmoothPlayer-APK
           path: SmoothPlayer.apk
+      - name: Publicar APK en GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest SmoothPlayer.apk --clobber
+          else
+            gh release create latest SmoothPlayer.apk --title "SmoothPlayer (Última versión)" --notes "Descarga directa de SmoothPlayer.apk para Android y Google TV (ARM64 y ARMv7)."
+          fi
