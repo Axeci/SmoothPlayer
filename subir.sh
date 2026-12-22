@@ -32,7 +32,7 @@ git commit -m "SmoothPlayer v${VER_NOW} (Build ${BUILD_NUM})" || echo "Subiendo.
 git push origin main
 
 echo "⏳ Compilando APK privado en GitHub Actions..."
-sleep 4
+sleep 8
 RUN_ID=$(gh run list --event push -L 1 --json databaseId -q '.[0].databaseId')
 gh run watch "$RUN_ID" --exit-status
 rm -rf /sdcard/Download/SmoothPlayer.apk /sdcard/Download/SmoothPlayer-APK

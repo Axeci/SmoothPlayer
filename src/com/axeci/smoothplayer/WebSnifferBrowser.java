@@ -65,8 +65,16 @@ public class WebSnifferBrowser extends FrameLayout {
         urlInput.setPadding(dp(ctx, 12), 0, dp(ctx, 12), 0);
         urlInput.setBackground(boxBg(ctx, 18, 0xFF232734, 0x33FFFFFF));
         LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(0, dp(ctx, 36), 1f);
-        uLp.setMargins(dp(ctx, 8), 0, dp(ctx, 8), 0);
+        uLp.setMargins(dp(ctx, 8), 0, dp(ctx, 6), 0);
         top.addView(urlInput, uLp);
+
+        TextView btnGo = makeBtn(ctx, "🔍", 0xFF2563EB);
+        LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(dp(ctx, 38), dp(ctx, 36));
+        gLp.setMargins(0, 0, dp(ctx, 6), 0);
+        btnGo.setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { loadAddress(urlInput.getText().toString().trim()); }
+        });
+        top.addView(btnGo, gLp);
 
         btnDetected = makeBtn(ctx, "🎬 0", 0xFF272A36);
         btnDetected.setOnClickListener(new OnClickListener() {
