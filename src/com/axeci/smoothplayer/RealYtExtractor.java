@@ -204,7 +204,7 @@ final String t = info.getName(), a = bestAudio;
                 } catch (Throwable e) { lastErr = e.getClass().getSimpleName() + ": " + e.getMessage(); }
 
                 // Intento 2 (Respaldo automatico): Invidious / Piped JSON API via OkHttp
-                if (tryInnerTube(vid, hwAv1, main, cb, d, s)) return;
+                if (tryInnerTube(vid, hasHardwareAv1(), main, cb, d, s)) return;
                 String[] apis = new String[]{
                     "https:" + s + s + "inv" + d + "nadeko" + d + "net" + s + "api" + s + "v1" + s + "videos" + s + vid,
                     "https:" + s + s + "invidious" + d + "nerdvpn" + d + "de" + s + "api" + s + "v1" + s + "videos" + s + vid,
