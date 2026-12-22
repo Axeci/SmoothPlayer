@@ -84,9 +84,9 @@ public class RealYtExtractor {
         String ck = "";
         try { ck = CookieManager.getInstance().getCookie("https:" + s + s + "www" + d + "youtube" + d + "com"); } catch (Throwable ignored) {}
         String[][] clients = new String[][]{
-            {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"},
             {"ANDROID_VR", "1.56.21", "28", "com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12; Quest 3) gzip"},
-            {"IOS", "19.29.1", "5", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"}
+            {"IOS", "19.29.1", "5", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"},
+            {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"}
         };
         for (String[] c : clients) {
             try {
