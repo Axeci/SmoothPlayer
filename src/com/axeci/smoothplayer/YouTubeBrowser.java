@@ -177,7 +177,7 @@ public class YouTubeBrowser extends FrameLayout {
         engineWeb = new WebView(ctx);
         try { android.webkit.CookieManager.getInstance().setAcceptCookie(true); android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(engineWeb, true); } catch (Throwable ignored) {}
         WebSettings ws = engineWeb.getSettings();
-        ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true);
+        ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setBlockNetworkImage(true); ws.setLoadsImagesAutomatically(false);
         ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
         engineWeb.addJavascriptInterface(new Object() {
@@ -296,25 +296,38 @@ public class YouTubeBrowser extends FrameLayout {
                 if (callback != null) callback.onStream(combinedUrls.get(defIdx), title, labels, combinedUrls);
             }
             public void onError(final String err) {
-                        engineWeb.loadUrl(ytBase() + "/embed/" + id + "?autoplay=1");
+                        engineWeb.loadUrl(ytBase() + "/embed/" + id + "?autoplay=1&playsinline=1");
                         main.postDelayed(new Runnable() {
                             public void run() {
-                                engineWeb.evaluateJavascript("(function(){var v=document.querySelector('video');return v?(v.currentSrc||v.src):'';})();", new android.webkit.ValueCallback<String>() {
+                                engineWeb.evaluateJavascript("(function(){var b=document.querySelector('.ytp-large-play-button');if(b)b.click();var v=document.querySelector('video');if(v){v.muted=true;v.play().catch(function(){});return v.currentSrc||v.src||'';}return '';})();", new android.webkit.ValueCallback<String>() {
                                     public void onReceiveValue(String val) {
                                         String u = val == null ? "" : val.replace("\"", "").trim();
                                         if (u.startsWith("http") && callback != null) {
                                             callback.onStream(u, t, Arrays.asList("Auto (TV)"), Arrays.asList(u));
                                         } else {
-                                            setVisibility(View.VISIBLE);
-                                            Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : "No se pudo cargar este video", Toast.LENGTH_SHORT).show();
+                                            main.postDelayed(new Runnable() {
+                                                public void run() {
+                                                    engineWeb.evaluateJavascript("(function(){var v=document.querySelector('video');return v?(v.currentSrc||v.src):'';})();", new android.webkit.ValueCallback<String>() {
+                                                        public void onReceiveValue(String v2) {
+                                                            String u2 = v2 == null ? "" : v2.replace("\"", "").trim();
+                                                            if (u2.startsWith("http") && callback != null) {
+                                                                callback.onStream(u2, t, Arrays.asList("Auto (TV)"), Arrays.asList(u2));
+                                                            } else {
+                                                                setVisibility(View.VISIBLE);
+                                                                Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : "No se pudo cargar este video", Toast.LENGTH_SHORT).show();
+                                                            }
+                                                        }
+                                                    });
+                                                }
+                                            }, 2200);
                                         }
                                     }
                                 });
                             }
-                        }, 2600);
+                        }, 2200);
                     }
-        });
-    }
+                });
+            }
 
     private void openAccountSheet() {
         String ck = android.webkit.CookieManager.getInstance().getCookie(ytBase());
