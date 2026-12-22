@@ -42,7 +42,7 @@ public class VideoGallery extends LinearLayout {
                 LinearLayout card = new LinearLayout(c); card.setOrientation(VERTICAL);
                 GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(dp(c, 14));
                 bg.setColor(0x281E90FF); bg.setStroke(dp(c, 1), 0x5587CEFA);
-                card.setBackground(bg); LiquidGlass.applyTvFocus(card, bg, 14); card.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 8));
+                card.setBackground(bg); card.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 8));
 
                 final ImageView iv = new ImageView(c); iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 iv.setBackgroundColor(0xFF0A192F); card.addView(iv, new LayoutParams(-1, dp(c, 95)));

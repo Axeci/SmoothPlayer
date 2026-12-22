@@ -110,15 +110,26 @@ public class ExoEngine {
     }
 
     public void playMerged(String videoUrl, String audioUrl) {
-        MediaSource vSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(videoUrl)));
-        if (audioUrl != null && !audioUrl.isEmpty()) {
-            MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
-            player.setMediaSource(new MergingMediaSource(true, vSrc, aSrc));
-        } else {
-            player.setMediaSource(vSrc);
-        }
-        player.prepare();
-        player.play();
+        try {
+            Map<String, String> h = new HashMap<>();
+            h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            h.put("Referer", "https://youtube.com");
+            DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
+                    .setAllowCrossProtocolRedirects(true)
+                    .setConnectTimeoutMs(12000)
+                    .setReadTimeoutMs(15000)
+                    .setDefaultRequestProperties(h);
+            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf));
+            MediaSource vSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(videoUrl)));
+            if (audioUrl != null && !audioUrl.isEmpty()) {
+                MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
+                player.setMediaSource(new MergingMediaSource(true, vSrc, aSrc));
+            } else {
+                player.setMediaSource(vSrc);
+            }
+            player.prepare();
+            player.play();
+        } catch (Throwable ignored) {}
     }
 
     public boolean isPlaying() { return player.isPlaying(); }

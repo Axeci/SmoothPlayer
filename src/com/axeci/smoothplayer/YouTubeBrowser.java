@@ -273,7 +273,10 @@ public class YouTubeBrowser extends FrameLayout {
                     }
                 }
                 boolean isTvBox = getContext().getPackageManager().hasSystemFeature("android.software.leanback");
-                if (isTvBox && idxMaxBelow != -1) defIdx = idxMaxBelow;
+                int idxDirectTv = -1;
+                for (int i = 0; i < labels.size(); i++) { if (!labels.get(i).contains("(HQ)")) { idxDirectTv = i; break; } }
+                if (isTvBox && idxDirectTv != -1) defIdx = idxDirectTv;
+                else if (isTvBox && idxMaxBelow != -1) defIdx = idxMaxBelow;
                 else if (idx1080 != -1) defIdx = idx1080;
                 else if (idx1080_60 != -1) defIdx = idx1080_60;
                 else if (idxMaxBelow != -1) defIdx = idxMaxBelow;

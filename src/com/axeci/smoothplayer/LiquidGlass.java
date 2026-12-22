@@ -88,18 +88,18 @@ public class LiquidGlass {
         v.setFocusableInTouchMode(false);
         v.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             public void onFocusChange(View view, boolean hasFocus) {
-                view.setScaleX(hasFocus ? 1.04f : 1.0f);
-                view.setScaleY(hasFocus ? 1.04f : 1.0f);
-                if (hasFocus) {
-                    GradientDrawable fg = new GradientDrawable();
-                    fg.setColor(0x333B82F6);
-                    fg.setCornerRadius(rDp * d);
-                    fg.setStroke((int)(3f * d), 0xFF60A5FA);
-                    view.setBackground(fg);
-                } else if (normalBg != null) {
-                    view.setBackground(normalBg);
-                } else {
-                    view.setBackgroundColor(0x00000000);
+                view.setScaleX(hasFocus ? 1.03f : 1.0f);
+                view.setScaleY(hasFocus ? 1.03f : 1.0f);
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    if (hasFocus) {
+                        GradientDrawable fg = new GradientDrawable();
+                        fg.setColor(0x00000000);
+                        fg.setCornerRadius(rDp * d);
+                        fg.setStroke((int)(3f * d), 0xFFFFFFFF);
+                        view.setForeground(fg);
+                    } else {
+                        view.setForeground(null);
+                    }
                 }
             }
         });
