@@ -84,7 +84,7 @@ public class RealYtExtractor {
         String ck = "";
         try { ck = CookieManager.getInstance().getCookie("https:" + s + s + "www" + d + "youtube" + d + "com"); } catch (Throwable ignored) {}
         String[][] clients = new String[][]{
-            {"ANDROID_VR", "1.56.21", "28", "com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12; Quest 3) gzip"},
+            {"ANDROID", "19.29.37", "3", "com.google.android.youtube/19.29.37 (Linux; U; Android 11) gzip"},
             {"IOS", "19.29.1", "5", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"},
             {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"}
         };
@@ -93,7 +93,7 @@ public class RealYtExtractor {
                 JSONObject cl = new JSONObject();
                 cl.put("clientName", c[0]); cl.put("clientVersion", c[1]); cl.put("hl", "es"); cl.put("gl", "CO");
                 if ("IOS".equals(c[0])) { cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2"); cl.put("osName", "iPhone"); cl.put("osVersion", "17.5.1.21F90"); }
-                else if ("ANDROID_VR".equals(c[0])) { cl.put("androidSdkVersion", 32); cl.put("osName", "Android"); cl.put("osVersion", "12"); }
+                else if ("ANDROID".equals(c[0])) { cl.put("androidSdkVersion", 32); cl.put("osName", "Android"); cl.put("osVersion", "12"); }
                 JSONObject ctx = new JSONObject(); ctx.put("client", cl);
                 if (c[0].contains("EMBEDDED")) {
                     JSONObject tp = new JSONObject(); tp.put("embedUrl", "https:" + s + s + "www" + d + "youtube" + d + "com" + s);
@@ -165,7 +165,6 @@ public class RealYtExtractor {
                 String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
                 String fullUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid;
 
-                if (tryInnerTube(vid, hasHardwareAv1(), main, cb, d, s)) return;
                 // Intento 1: NewPipeExtractor oficial
                 try {
                     init();
@@ -205,6 +204,7 @@ final String t = info.getName(), a = bestAudio;
                 } catch (Throwable e) { lastErr = e.getClass().getSimpleName() + ": " + e.getMessage(); }
 
                 // Intento 2 (Respaldo automatico): Invidious / Piped JSON API via OkHttp
+                if (tryInnerTube(vid, hwAv1, main, cb, d, s)) return;
                 String[] apis = new String[]{
                     "https:" + s + s + "inv" + d + "nadeko" + d + "net" + s + "api" + s + "v1" + s + "videos" + s + vid,
                     "https:" + s + s + "invidious" + d + "nerdvpn" + d + "de" + s + "api" + s + "v1" + s + "videos" + s + vid,
