@@ -12,8 +12,18 @@ import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.*;
 import android.widget.*;
+import android.content.SharedPreferences;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.util.Base64;
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.security.MessageDigest;
 import java.util.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.util.concurrent.*;
 
 public class WebSnifferBrowser extends FrameLayout {
@@ -25,8 +35,9 @@ public class WebSnifferBrowser extends FrameLayout {
     private final WebView webView;
     private final EditText urlInput;
     private final TextView btnDetected, emptyHint;
-    private final List<String> detectedUrls = new ArrayList<>();
-    private final List<String> detectedLabels = new ArrayList<>();
+    private static class SniffedItem { String url, referer, durationText; long durationMs, timestamp; }
+    private final List<SniffedItem> pageItems = new ArrayList<>();
+    private final List<SniffedItem> historyItems = new ArrayList<>();
     private final Map<String, Bitmap> thumbMap = new ConcurrentHashMap<>();
     private final ExecutorService thumbPool = Executors.newFixedThreadPool(3);
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -118,7 +129,9 @@ public class WebSnifferBrowser extends FrameLayout {
 
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface
-            public void onDomVideo(final String src) { addStream(src); }
+            public void onDomVideo(final String src) { addStream(src, 0L, null); }
+            @JavascriptInterface
+            public void onDomVideoMeta(final String src, final double durSec, final String img) { addStream(src, (durSec > 0 && !Double.isNaN(durSec) && !Double.isInfinite(durSec)) ? (long)(durSec * 1000.0) : 0L, img); }
         }, "VideoSniffer");
 
         webView.setWebViewClient(new WebViewClient() {
@@ -129,9 +142,7 @@ public class WebSnifferBrowser extends FrameLayout {
                 webView.setVisibility(View.VISIBLE);
                 currentPageUrl = url;
                 urlInput.setText(url);
-                detectedUrls.clear();
-                detectedLabels.clear();
-                thumbMap.clear();
+                pageItems.clear();
                 updateBadge();
             }
 
@@ -179,7 +190,7 @@ public class WebSnifferBrowser extends FrameLayout {
                     return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
                 }
                 if (low.contains(".m3u8") || low.contains(".mp4") || low.contains(".mpd") || low.contains(".webm") || low.contains(".ts?") || low.contains("mime=video") || low.contains("videoplayback") || low.contains("/hls/") || low.contains("/playlist")) {
-                    addStream(u);
+                    addStream(u, 0L, null);
                 }
                 return super.shouldInterceptRequest(view, req);
             }
@@ -195,12 +206,14 @@ public class WebSnifferBrowser extends FrameLayout {
         body.addView(emptyHint, new LayoutParams(-1, -1));
         col.addView(body, new LinearLayout.LayoutParams(-1, -1));
         addView(col, new LayoutParams(-1, -1));
+        loadHistory();
+        updateBadge();
     }
 
     private void injectSnifferJs(WebView view) {
         String js = "(function(){" +
             "function chk(u){if(typeof u==='string'&&u.startsWith('http')&&(u.indexOf('.m3u8')!==-1||u.indexOf('.mp4')!==-1||u.indexOf('.mpd')!==-1||u.indexOf('.webm')!==-1||u.indexOf('mime=video')!==-1||u.indexOf('/hls/')!==-1||u.indexOf('/playlist')!==-1))VideoSniffer.onDomVideo(u);}" +
-            "function scan(d){if(!d)return;var v=d.querySelectorAll('video,source');for(var i=0;i<v.length;i++){var s=v[i].currentSrc||v[i].src;if(s&&s.startsWith('http'))VideoSniffer.onDomVideo(s);}var f=d.querySelectorAll('iframe');for(var j=0;j<f.length;j++){try{scan(f[j].contentDocument);}catch(e){}}}" +
+            "function grabF(v){try{if(v.videoWidth>0&&v.videoHeight>0){var c=document.createElement('canvas');c.width=220;c.height=124;c.getContext('2d').drawImage(v,0,0,220,124);return c.toDataURL('image/jpeg',0.72);}}catch(e){}return v.poster||'';}" + "function repV(v){try{var s=v.currentSrc||v.src;if(!s){var so=v.querySelector('source');if(so)s=so.src;}if(s&&s.startsWith('http')){var d=(v.duration&&isFinite(v.duration))?v.duration:0;VideoSniffer.onDomVideoMeta(s,d,grabF(v));}}catch(e){}}" + "function scan(d){if(!d)return;var v=d.querySelectorAll('video');for(var i=0;i<v.length;i++){repV(v[i]);if(!v[i]._spH){v[i]._spH=true;v[i].addEventListener('loadedmetadata',function(){repV(this);});v[i].addEventListener('timeupdate',function(){if(!this._spT&&this.currentTime>0.5){this._spT=true;repV(this);}});}}var so=d.querySelectorAll('source');for(var k=0;k<so.length;k++){if(so[k].src&&so[k].src.startsWith('http'))VideoSniffer.onDomVideo(so[k].src);}var f=d.querySelectorAll('iframe');for(var j=0;j<f.length;j++){try{scan(f[j].contentDocument);}catch(e){}}}" +
             "scan(document);" +
             "if(!window._snifferHooked){window._snifferHooked=true;" +
             "var oFetch=window.fetch;window.fetch=function(){try{var a=arguments[0];chk(typeof a==='string'?a:(a&&a.url));}catch(e){}return oFetch.apply(this,arguments);};" +
@@ -246,109 +259,183 @@ public class WebSnifferBrowser extends FrameLayout {
         webView.loadUrl(input);
     }
 
-    private void addStream(final String url) {
+    private void addStream(final String url, final long durationMs, final String previewHint) {
         String lchk = url == null ? "" : url.toLowerCase();
         if (url == null || !url.startsWith("http") || url.contains("googlevideo.com") || lchk.contains(".html") || lchk.contains(".js") || lchk.contains(".css")) return;
+        final String refNow = currentPageUrl;
         main.post(new Runnable() {
             public void run() {
-                if (detectedUrls.contains(url)) return;
-                String low = url.toLowerCase();
-                String tag = low.contains(".m3u8") ? "HLS • M3U8" : low.contains(".mpd") ? "DASH • MPD" : "MP4 • Video";
-                String shortName = url.length() > 38 ? url.substring(0, 38) + "..." : url;
-                detectedUrls.add(0, url);
-                detectedLabels.add(0, tag + "\n" + shortName);
-                updateBadge();
-                extractPreviewFrame(url);
+                SniffedItem item = findByUrl(historyItems, url);
+                boolean isNew = (item == null);
+                if (isNew) {
+                    item = new SniffedItem(); item.url = url; item.referer = refNow;
+                    item.durationMs = durationMs; item.durationText = durationMs > 0 ? formatDuration(durationMs) : "00:00";
+                    item.timestamp = System.currentTimeMillis(); historyItems.add(0, item);
+                    if (historyItems.size() > 40) historyItems.remove(historyItems.size() - 1);
+                } else {
+                    if (refNow != null && !refNow.isEmpty()) item.referer = refNow;
+                    if (durationMs > 0 && item.durationMs <= 0) { item.durationMs = durationMs; item.durationText = formatDuration(durationMs); }
+                    historyItems.remove(item); historyItems.add(0, item);
+                }
+                if (findByUrl(pageItems, url) == null) pageItems.add(0, item);
+                if (!thumbMap.containsKey(url)) thumbMap.put(url, buildFallbackThumb(item));
+                saveHistory(); updateBadge();
+                if (isNew || (previewHint != null && !previewHint.isEmpty())) extractPreviewFrame(item, previewHint);
             }
         });
     }
 
-    private void extractPreviewFrame(final String url) {
+    private SniffedItem findByUrl(List<SniffedItem> list, String url) {
+        for (SniffedItem it : list) if (it.url.equals(url)) return it;
+        return null;
+    }
+
+    private String formatDuration(long ms) {
+        long sec = ms / 1000L, h = sec / 3600L, m = (sec % 3600L) / 60L, s = sec % 60L;
+        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, s) : String.format(Locale.US, "%02d:%02d", m, s);
+    }
+
+    private Bitmap buildFallbackThumb(SniffedItem item) {
+        Bitmap bmp = Bitmap.createBitmap(220, 124, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp); c.drawColor(0xFF1A2234);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(0xFF2563EB); c.drawCircle(110f, 54f, 22f, p);
+        p.setColor(Color.WHITE); android.graphics.Path tri = new android.graphics.Path();
+        tri.moveTo(104f, 44f); tri.lineTo(121f, 54f); tri.lineTo(104f, 64f); tri.close(); c.drawPath(tri, p);
+        p.setTextSize(15f); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT_BOLD);
+        c.drawText(item.durationText != null ? item.durationText : "VIDEO", 110f, 102f, p);
+        return bmp;
+    }
+
+    private File thumbFile(String url) {
+        try {
+            byte[] dig = MessageDigest.getInstance("MD5").digest(url.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : dig) sb.append(String.format("%02x", b));
+            File d = new File(getContext().getCacheDir(), "sniffer_thumbs");
+            if (!d.exists()) d.mkdirs();
+            return new File(d, sb.toString() + ".jpg");
+        } catch (Exception e) { return null; }
+    }
+    private void extractPreviewFrame(final SniffedItem item, final String hint) {
         thumbPool.execute(new Runnable() {
             public void run() {
+                Bitmap got = null;
+                if (hint != null && hint.startsWith("data:image")) {
+                    try {
+                        int cm = hint.indexOf(',');
+                        if (cm > 0) {
+                            byte[] raw = Base64.decode(hint.substring(cm + 1), Base64.DEFAULT);
+                            Bitmap dec = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+                            if (dec != null) got = Bitmap.createScaledBitmap(dec, 220, 124, true);
+                        }
+                    } catch (Exception ignored) {}
+                } else if (hint != null && hint.startsWith("http")) {
+                    try {
+                        java.net.HttpURLConnection cn = (java.net.HttpURLConnection) new java.net.URL(hint).openConnection();
+                        cn.setConnectTimeout(4000); cn.setReadTimeout(4000);
+                        Bitmap dec = BitmapFactory.decodeStream(cn.getInputStream());
+                        if (dec != null) got = Bitmap.createScaledBitmap(dec, 220, 124, true);
+                    } catch (Exception ignored) {}
+                }
                 MediaMetadataRetriever mmr = new MediaMetadataRetriever();
                 try {
-                    Map<String, String> headers = new HashMap<>();
-                    headers.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36");
-                    if (!currentPageUrl.isEmpty()) headers.put("Referer", currentPageUrl);
-                    mmr.setDataSource(url, headers);
-                    Bitmap bmp = mmr.getFrameAtTime(2000000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-                    if (bmp != null) {
-                        Bitmap scaled = Bitmap.createScaledBitmap(bmp, 220, 124, true);
-                        thumbMap.put(url, scaled);
+                    Map<String, String> h = new HashMap<>();
+                    h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36");
+                    if (item.referer != null && !item.referer.isEmpty()) h.put("Referer", item.referer);
+                    mmr.setDataSource(item.url, h);
+                    String ds = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    if (ds != null) {
+                        long dMs = Long.parseLong(ds);
+                        if (dMs > 0) { item.durationMs = dMs; item.durationText = formatDuration(dMs); main.post(new Runnable() { public void run() { saveHistory(); } }); }
                     }
-                } catch (Exception ignored) {
-                } finally {
-                    try { mmr.release(); } catch (Exception ignored) {}
-                }
+                    if (got == null) {
+                        Bitmap bmp = mmr.getFrameAtTime(2000000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        if (bmp == null) bmp = mmr.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        if (bmp != null) got = Bitmap.createScaledBitmap(bmp, 220, 124, true);
+                    }
+                } catch (Exception ignored) {} finally { try { mmr.release(); } catch (Exception ignored) {} }
+                if (got == null) got = buildFallbackThumb(item);
+                final Bitmap fb = got;
+                try { File f = thumbFile(item.url); if (f != null) { FileOutputStream out = new FileOutputStream(f); fb.compress(Bitmap.CompressFormat.JPEG, 80, out); out.close(); } } catch (Exception ignored) {}
+                main.post(new Runnable() { public void run() { thumbMap.put(item.url, fb); } });
             }
         });
     }
 
-    private void updateBadge() {
-        btnDetected.setText("🎬 " + detectedUrls.size());
-        btnDetected.setBackground(boxBg(getContext(), 18, detectedUrls.isEmpty() ? 0xFF272A36 : 0xFF2563EB, 0));
+    private void saveHistory() {
+        try {
+            JSONArray arr = new JSONArray();
+            for (SniffedItem it : historyItems) {
+                JSONObject o = new JSONObject();
+                o.put("url", it.url); o.put("referer", it.referer == null ? "" : it.referer);
+                o.put("durationMs", it.durationMs); o.put("durationText", it.durationText == null ? "00:00" : it.durationText);
+                o.put("timestamp", it.timestamp); arr.put(o);
+            }
+            getContext().getSharedPreferences("sniffer_history_prefs", Context.MODE_PRIVATE).edit().putString("items", arr.toString()).apply();
+        } catch (Exception ignored) {}
     }
 
-    private void showDetectedDialog(Context ctx) {
-        if (detectedUrls.isEmpty()) {
-            Toast.makeText(ctx, "Reproduce el video en la web para detectarlo", Toast.LENGTH_SHORT).show();
-            return;
+    private void loadHistory() {
+        try {
+            JSONArray arr = new JSONArray(getContext().getSharedPreferences("sniffer_history_prefs", Context.MODE_PRIVATE).getString("items", ""));
+            historyItems.clear();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                SniffedItem it = new SniffedItem();
+                it.url = o.getString("url"); it.referer = o.optString("referer", "");
+                it.durationMs = o.optLong("durationMs", 0L); it.durationText = o.optString("durationText", "00:00");
+                it.timestamp = o.optLong("timestamp", 0L); historyItems.add(it);
+                File f = thumbFile(it.url);
+                Bitmap disk = (f != null && f.exists()) ? BitmapFactory.decodeFile(f.getAbsolutePath()) : null;
+                thumbMap.put(it.url, disk != null ? disk : buildFallbackThumb(it));
+            }
+        } catch (Exception ignored) {}
+    }
+    private void updateBadge() {
+        int c = pageItems.isEmpty() ? historyItems.size() : pageItems.size();
+        btnDetected.setText("🎬 " + c);
+        btnDetected.setBackground(boxBg(getContext(), 18, !pageItems.isEmpty() ? 0xFF2563EB : (!historyItems.isEmpty() ? 0xFF334155 : 0xFF272A36), 0));
+    }
+
+    private void showDetectedDialog(final Context ctx) {
+        if (historyItems.isEmpty() && pageItems.isEmpty()) { Toast.makeText(ctx, "Reproduce un video en la web para detectarlo", Toast.LENGTH_SHORT).show(); return; }
+        final android.app.Dialog d = new android.app.Dialog(ctx); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = new LinearLayout(ctx); card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(LiquidGlass.panelBg(22, ctx)); card.setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14));
+        LinearLayout hr = new LinearLayout(ctx); hr.setOrientation(LinearLayout.HORIZONTAL); hr.setGravity(Gravity.CENTER_VERTICAL); hr.setPadding(0, 0, 0, dp(ctx, 10));
+        TextView h = new TextView(ctx); h.setText("Videos e historial (" + historyItems.size() + ")"); h.setTextColor(Color.WHITE); h.setTextSize(14.5f); h.setTypeface(Typeface.DEFAULT_BOLD);
+        hr.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView btnCl = makeBtn(ctx, "Borrar", 0x33EF4444); btnCl.setTextSize(11f);
+        btnCl.setOnClickListener(new OnClickListener() { public void onClick(View v) { pageItems.clear(); historyItems.clear(); thumbMap.clear(); saveHistory(); updateBadge(); d.dismiss(); } });
+        hr.addView(btnCl, new LinearLayout.LayoutParams(-2, dp(ctx, 28))); card.addView(hr);
+        ScrollView sv = new ScrollView(ctx); LinearLayout lb = new LinearLayout(ctx); lb.setOrientation(LinearLayout.VERTICAL);
+        for (final SniffedItem item : historyItems) {
+            boolean cur = findByUrl(pageItems, item.url) != null;
+            LinearLayout row = new LinearLayout(ctx); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(ctx, 8), dp(ctx, 8), dp(ctx, 8), dp(ctx, 8));
+            row.setBackground(boxBg(ctx, 14, cur ? 0x332563EB : 0x22FFFFFF, cur ? 0x663B82F6 : 0x22FFFFFF));
+            FrameLayout tb = new FrameLayout(ctx);
+            ImageView pv = new ImageView(ctx); pv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            Bitmap fr = thumbMap.get(item.url); if (fr == null) { fr = buildFallbackThumb(item); thumbMap.put(item.url, fr); }
+            pv.setImageBitmap(fr); tb.addView(pv, new FrameLayout.LayoutParams(-1, -1));
+            TextView db = new TextView(ctx); db.setText(item.durationText != null ? item.durationText : "00:00"); db.setTextColor(Color.WHITE); db.setTextSize(10f); db.setTypeface(Typeface.DEFAULT_BOLD);
+            db.setPadding(dp(ctx, 5), dp(ctx, 2), dp(ctx, 5), dp(ctx, 2)); db.setBackground(boxBg(ctx, 6, 0xCC000000, 0));
+            FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END); bLp.setMargins(0, 0, dp(ctx, 4), dp(ctx, 4));
+            tb.addView(db, bLp); row.addView(tb, new LinearLayout.LayoutParams(dp(ctx, 112), dp(ctx, 63)));
+            String low = item.url.toLowerCase(), fmt = low.contains(".m3u8") ? "HLS" : low.contains(".mpd") ? "DASH" : "MP4";
+            String su = item.url.length() > 36 ? item.url.substring(0, 36) + "..." : item.url;
+            TextView info = new TextView(ctx); info.setText(fmt + " • ⏱ " + (item.durationText != null ? item.durationText : "00:00") + (cur ? " • ACTUAL" : " • HISTORIAL") + "
+" + su);
+            info.setTextColor(Color.WHITE); info.setTextSize(11.5f); info.setMaxLines(3);
+            LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(0, -2, 1f); iLp.setMargins(dp(ctx, 10), 0, 0, 0); row.addView(info, iLp);
+            row.setOnClickListener(new OnClickListener() { public void onClick(View v) { d.dismiss(); if (callback != null) callback.onPick(item.url, item.referer != null && !item.referer.isEmpty() ? item.referer : currentPageUrl); } });
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(-1, -2); rLp.setMargins(0, 0, 0, dp(ctx, 8)); lb.addView(row, rLp);
         }
-        final android.app.Dialog d = new android.app.Dialog(ctx);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(LiquidGlass.panelBg(22, ctx));
-        card.setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14));
-
-        TextView h = new TextView(ctx);
-        h.setText("Videos detectados (" + detectedUrls.size() + ")");
-        h.setTextColor(Color.WHITE);
-        h.setTextSize(15f);
-        h.setTypeface(Typeface.DEFAULT_BOLD);
-        h.setPadding(0, 0, 0, dp(ctx, 10));
-        card.addView(h);
-
-        for (int i = 0; i < detectedUrls.size(); i++) {
-            final String chosen = detectedUrls.get(i);
-            LinearLayout itemRow = new LinearLayout(ctx);
-            itemRow.setOrientation(LinearLayout.HORIZONTAL);
-            itemRow.setGravity(Gravity.CENTER_VERTICAL);
-            itemRow.setPadding(dp(ctx, 8), dp(ctx, 8), dp(ctx, 8), dp(ctx, 8));
-            itemRow.setBackground(boxBg(ctx, 14, 0x22FFFFFF, 0x22FFFFFF));
-
-            ImageView preview = new ImageView(ctx);
-            preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            preview.setBackgroundColor(0xFF1E222D);
-            Bitmap frame = thumbMap.get(chosen);
-            if (frame != null) preview.setImageBitmap(frame);
-            itemRow.addView(preview, new LinearLayout.LayoutParams(dp(ctx, 106), dp(ctx, 60)));
-
-            TextView info = new TextView(ctx);
-            info.setText(detectedLabels.get(i));
-            info.setTextColor(Color.WHITE);
-            info.setTextSize(12f);
-            info.setMaxLines(3);
-            LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(0, -2, 1f);
-            iLp.setMargins(dp(ctx, 10), 0, 0, 0);
-            itemRow.addView(info, iLp);
-
-            itemRow.setOnClickListener(new OnClickListener() {
-                public void onClick(View v) {
-                    d.dismiss();
-                    if (callback != null) callback.onPick(chosen, currentPageUrl);
-                }
-            });
-            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(-1, -2);
-            rLp.setMargins(0, 0, 0, dp(ctx, 8));
-            card.addView(itemRow, rLp);
-        }
-        d.setContentView(card, new ViewGroup.LayoutParams(dp(ctx, 345), -2));
+        sv.addView(lb); card.addView(sv, new LinearLayout.LayoutParams(-1, dp(ctx, 320)));
+        d.setContentView(card, new ViewGroup.LayoutParams(dp(ctx, 355), -2));
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
     }
-
     private GradientDrawable boxBg(Context c, int r, int bg, int st) {
         float d = c.getResources().getDisplayMetrics().density;
         GradientDrawable g = new GradientDrawable();
