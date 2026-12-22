@@ -311,7 +311,7 @@ public class YouTubeBrowser extends FrameLayout {
                                             engineWeb.onPause();
                                             callback.onStream(u, t, Arrays.asList("Auto (TV)"), Arrays.asList(u));
                                         } else if (tries[0] < 4) {
-                                            main.postDelayed(pollVideo, 1300);
+                                            main.postDelayed(this, 1300);
                                         } else {
                                             setVisibility(View.VISIBLE);
                                             Toast.makeText(getContext(), "No se pudo cargar este video", Toast.LENGTH_SHORT).show();
