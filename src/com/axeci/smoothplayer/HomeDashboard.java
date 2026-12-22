@@ -142,6 +142,7 @@ public class HomeDashboard extends FrameLayout {
             public void onClick(View v) { showSettingsDialog(); }
         });
         contentCol.addView(setCard, new LinearLayout.LayoutParams(-1, dp(ctx, 108)));
+        if (contentCol.getChildCount() > 2) contentCol.getChildAt(2).requestFocus();
     }
 
     private LinearLayout makeTile(Context c, String icon, String title, String sub, int bg, int titleCol, int subCol, boolean large, OnClickListener l) {
@@ -154,7 +155,7 @@ public class HomeDashboard extends FrameLayout {
         gd.setCornerRadius(dp(c, 26));
         gd.setStroke(dp(c, 1), 0x26FFFFFF);
         card.setBackground(gd);
-        card.setFocusable(true);
+        LiquidGlass.applyTvFocus(card, gd, 26);
         card.setOnClickListener(l);
 
         TextView ic = new TextView(c);

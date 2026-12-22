@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
         b.setPadding(dp(14), 0, dp(14), 0);
         GradientDrawable g = new GradientDrawable();
         g.setColor(LiquidGlass.isLightMode(this) ? 0xCCFFFFFF : 0x99161922); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x33FFFFFF);
-        b.setBackground(g); b.setFocusable(true); b.setOnFocusChangeListener(new View.OnFocusChangeListener(){public void onFocusChange(View v, boolean f){v.setScaleX(f?1.08f:1f);v.setScaleY(f?1.08f:1f);}});
+        b.setBackground(g); LiquidGlass.applyTvFocus(b, g, 16);
         return b;
     }
 
@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
         LinearLayout cRow = new LinearLayout(this); cRow.setOrientation(LinearLayout.HORIZONTAL); cRow.setGravity(Gravity.CENTER);
         btnRew = new TextView(this); btnRew.setText("- 10"); btnRew.setTextColor(Color.WHITE); btnRew.setTextSize(11.5f); btnRew.setTypeface(Typeface.DEFAULT_BOLD); btnRew.setGravity(Gravity.CENTER); btnRew.setBackground(circleBg());
         btnRew.setVisibility(View.GONE); cRow.addView(btnRew, new LinearLayout.LayoutParams(dp(46), dp(46)));
-        btnPlay = new TextView(this); btnPlay.setText("▶"); btnPlay.setTextColor(Color.WHITE); btnPlay.setTextSize(18f); btnPlay.setGravity(Gravity.CENTER); btnPlay.setBackground(circleBg()); btnPlay.setFocusable(true); btnPlay.setOnFocusChangeListener(new View.OnFocusChangeListener(){public void onFocusChange(View v, boolean f){v.setScaleX(f?1.12f:1f);v.setScaleY(f?1.12f:1f);}});
+        btnPlay = new TextView(this); btnPlay.setText("▶"); btnPlay.setTextColor(Color.WHITE); btnPlay.setTextSize(18f); btnPlay.setGravity(Gravity.CENTER); GradientDrawable cBg = circleBg(); btnPlay.setBackground(cBg); LiquidGlass.applyTvFocus(btnPlay, cBg, 30);
         LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(dp(64), dp(64)); pLp.setMargins(dp(44),0,dp(44),0); cRow.addView(btnPlay, pLp);
         btnFwd = new TextView(this); btnFwd.setText("10 +"); btnFwd.setTextColor(Color.WHITE); btnFwd.setTextSize(11.5f); btnFwd.setTypeface(Typeface.DEFAULT_BOLD); btnFwd.setGravity(Gravity.CENTER); btnFwd.setBackground(circleBg());
         btnFwd.setVisibility(View.GONE); cRow.addView(btnFwd, new LinearLayout.LayoutParams(dp(46), dp(46)));
@@ -231,7 +231,7 @@ public class MainActivity extends Activity {
             public void onOpenYoutube() {
                 homeDashboard.setVisibility(View.GONE);
                 if (!getPackageManager().hasSystemFeature("android.software.leanback")) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-                ytBrowser.setVisibility(View.VISIBLE); ytBrowser.openHome();
+                ytBrowser.setVisibility(View.VISIBLE); ytBrowser.openHome(); ytBrowser.requestFocus();
             }
             public void onOpenLocalVideos() {
                 homeDashboard.setVisibility(View.GONE);
@@ -511,7 +511,7 @@ public class MainActivity extends Activity {
         if (in == null) return;
         if (Intent.ACTION_VIEW.equals(in.getAction()) && in.getData() != null) engine.playLocalOrUrl(in.getData());
         else if (Intent.ACTION_SEND.equals(in.getAction()) && in.getStringExtra(Intent.EXTRA_TEXT) != null) {
-            ytBrowser.setVisibility(View.VISIBLE); ytBrowser.openHome();
+            ytBrowser.setVisibility(View.VISIBLE); ytBrowser.openHome(); ytBrowser.requestFocus();
         }
     }
 
@@ -522,26 +522,26 @@ public class MainActivity extends Activity {
         if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) {
             ytBrowser.setVisibility(View.GONE);
             if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) {
             webSniffer.setVisibility(View.GONE);
             if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (gallery != null && gallery.getVisibility() == View.VISIBLE) {
             gallery.setVisibility(View.GONE);
             if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (homeDashboard != null && homeDashboard.getVisibility() != View.VISIBLE) {
             if (engine != null) engine.pause();
             if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             homeDashboard.refreshUI();
-            homeDashboard.setVisibility(View.VISIBLE);
+            homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI();
             return;
         }
         long now = System.currentTimeMillis();

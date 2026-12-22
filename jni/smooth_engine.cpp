@@ -30,7 +30,7 @@ static const char* VERTEX_SHADER =
 
 static const char* FRAGMENT_SHADER =
 "#extension GL_OES_EGL_image_external : require\n"
-"precision highp float;\n"
+"precision mediump float;\n"
 "varying vec2 vTexCoord;\n"
 "uniform samplerExternalOES uCurrTex;\n"
 "uniform sampler2D uPrevTex;\n"

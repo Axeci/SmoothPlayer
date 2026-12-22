@@ -24,12 +24,12 @@ public class VideoGallery extends LinearLayout {
         Button close = new Button(c); close.setText("Cerrar"); close.setAllCaps(false);
         close.setTextColor(Color.WHITE); close.setTextSize(12f);
         GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(c, 16));
-        g.setColor(0x331E90FF); g.setStroke(dp(c, 1), 0x7787CEFA); close.setBackground(g);
+        g.setColor(0x331E90FF); g.setStroke(dp(c, 1), 0x7787CEFA); close.setBackground(g); LiquidGlass.applyTvFocus(close, g, 16);
         close.setOnClickListener(new OnClickListener() { public void onClick(View v) { cb.onClose(); } });
         top.addView(close, new LayoutParams(-2, dp(c, 34)));
         addView(top, new LayoutParams(-1, -2));
 
-        GridView grid = new GridView(c); grid.setNumColumns(2);
+        GridView grid = new GridView(c); grid.setNumColumns(2); grid.setItemsCanFocus(true);
         grid.setHorizontalSpacing(dp(c, 10)); grid.setVerticalSpacing(dp(c, 10));
         grid.setPadding(0, dp(c, 12), 0, 0);
 
@@ -42,7 +42,7 @@ public class VideoGallery extends LinearLayout {
                 LinearLayout card = new LinearLayout(c); card.setOrientation(VERTICAL);
                 GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(dp(c, 14));
                 bg.setColor(0x281E90FF); bg.setStroke(dp(c, 1), 0x5587CEFA);
-                card.setBackground(bg); card.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 8));
+                card.setBackground(bg); LiquidGlass.applyTvFocus(card, bg, 14); card.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 8));
 
                 final ImageView iv = new ImageView(c); iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 iv.setBackgroundColor(0xFF0A192F); card.addView(iv, new LayoutParams(-1, dp(c, 95)));

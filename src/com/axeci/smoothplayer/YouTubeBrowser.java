@@ -90,7 +90,7 @@ public class YouTubeBrowser extends FrameLayout {
             }
         });
 
-        ListView listView = new ListView(ctx); listView.setDivider(null); listView.setDividerHeight(dp(ctx, 14));
+        ListView listView = new ListView(ctx); listView.setDivider(null); listView.setItemsCanFocus(true); listView.setDividerHeight(dp(ctx, 14));
         listView.setPadding(0, dp(ctx, 4), 0, dp(ctx, 20)); listView.setClipToPadding(false);
         adapter = new BaseAdapter() {
             public int getCount() { return items.size(); }
@@ -272,7 +272,9 @@ public class YouTubeBrowser extends FrameLayout {
                         }
                     }
                 }
-                if (idx1080 != -1) defIdx = idx1080;
+                boolean isTvBox = getContext().getPackageManager().hasSystemFeature("android.software.leanback");
+                if (isTvBox && idxMaxBelow != -1) defIdx = idxMaxBelow;
+                else if (idx1080 != -1) defIdx = idx1080;
                 else if (idx1080_60 != -1) defIdx = idx1080_60;
                 else if (idxMaxBelow != -1) defIdx = idxMaxBelow;
                 if (callback != null) callback.onStream(combinedUrls.get(defIdx), title, labels, combinedUrls);

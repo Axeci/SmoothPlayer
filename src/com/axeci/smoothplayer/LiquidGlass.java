@@ -80,6 +80,31 @@ public class LiquidGlass {
         }
     }
 
+        public static void applyTvFocus(final View v, final android.graphics.drawable.Drawable normalBg, final float rDp) {
+        if (v == null) return;
+        final Context c = v.getContext();
+        final float d = c.getResources().getDisplayMetrics().density;
+        v.setFocusable(true);
+        v.setFocusableInTouchMode(false);
+        v.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            public void onFocusChange(View view, boolean hasFocus) {
+                view.setScaleX(hasFocus ? 1.04f : 1.0f);
+                view.setScaleY(hasFocus ? 1.04f : 1.0f);
+                if (hasFocus) {
+                    GradientDrawable fg = new GradientDrawable();
+                    fg.setColor(0x333B82F6);
+                    fg.setCornerRadius(rDp * d);
+                    fg.setStroke((int)(3f * d), 0xFF60A5FA);
+                    view.setBackground(fg);
+                } else if (normalBg != null) {
+                    view.setBackground(normalBg);
+                } else {
+                    view.setBackgroundColor(0x00000000);
+                }
+            }
+        });
+    }
+
     public static LinearLayout makeRow(Context c, String icon, String title, String val, View.OnClickListener l) {
         float d = c.getResources().getDisplayMetrics().density;
         int mainTxt = getTextColor(c);
@@ -88,11 +113,7 @@ public class LiquidGlass {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding((int)(16*d), (int)(12*d), (int)(16*d), (int)(12*d));
-        row.setFocusable(true);
-        row.setFocusableInTouchMode(false);
-        row.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            public void onFocusChange(View v, boolean f) { v.setBackgroundColor(f ? 0x28888888 : 0x00000000); }
-        });
+        applyTvFocus(row, null, 12);
         row.setOnClickListener(l);
 
         TextView ic = new TextView(c); ic.setText(icon); ic.setTextSize(16);
