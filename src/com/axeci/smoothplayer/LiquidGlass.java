@@ -1,5 +1,7 @@
 package com.axeci.smoothplayer;
+
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -7,41 +9,102 @@ import android.view.*;
 import android.widget.*;
 
 public class LiquidGlass {
+    public static final int[] ACCENTS = {
+        0xFF3B82F6, // Azul
+        0xFFF472B6, // Rosa Pixel
+        0xFFFB923C, // Naranja
+        0xFF34D399, // Esmeralda
+        0xFFA78BFA, // Violeta
+        0xFF94A3B8  // Neutro
+    };
+    public static final String[] ACCENT_NAMES = {
+        "Azul", "Rosa Pixel", "Naranja", "Esmeralda", "Violeta", "Neutro"
+    };
+
+    public static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("smooth_prefs", Context.MODE_PRIVATE);
+    }
+
+    public static boolean isLightMode(Context c) {
+        return prefs(c).getBoolean("glass_light", false);
+    }
+
+    public static int getAccentColor(Context c) {
+        int idx = prefs(c).getInt("glass_accent_idx", 0);
+        return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, idx))];
+    }
+
+    public static int getTextColor(Context c) {
+        return isLightMode(c) ? 0xFF111827 : Color.WHITE;
+    }
+
+    public static int getSubTextColor(Context c) {
+        return isLightMode(c) ? 0xFF374151 : 0xFFB0FFFFFF;
+    }
+
     public static GradientDrawable panelBg(float rDp, Context c) {
         float d = c.getResources().getDisplayMetrics().density;
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.parseColor("#B814171D"));
-        g.setCornerRadius(rDp * d);
-        g.setStroke((int)(1.2f * d), Color.parseColor("#38FFFFFF"));
-        return g;
+        boolean light = isLightMode(c);
+        int acc = getAccentColor(c);
+        int r = Color.red(acc), g = Color.green(acc), b = Color.blue(acc);
+        int fill = light
+            ? Color.argb(218, Math.min(255, 225 + r / 9), Math.min(255, 228 + g / 9), Math.min(255, 232 + b / 9))
+            : Color.argb(190, 18 + r / 12, 20 + g / 12, 26 + b / 12);
+        int stroke = light ? Color.argb(120, r, g, b) : Color.argb(95, Math.min(255, 160 + r / 3), Math.min(255, 160 + g / 3), Math.min(255, 160 + b / 3));
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(fill);
+        gd.setCornerRadius(rDp * d);
+        gd.setStroke((int)(1.3f * d), stroke);
+        return gd;
     }
+
     public static GradientDrawable pillBg(Context c, boolean active) {
         float d = c.getResources().getDisplayMetrics().density;
+        boolean light = isLightMode(c);
+        int acc = getAccentColor(c);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.parseColor(active ? "#45FFFFFF" : "#22FFFFFF"));
+        if (active) {
+            g.setColor(Color.argb(185, Color.red(acc), Color.green(acc), Color.blue(acc)));
+            g.setStroke((int)(1.2f * d), Color.WHITE);
+        } else {
+            g.setColor(light ? 0x33000000 : 0x26FFFFFF);
+            g.setStroke((int)(1f * d), light ? 0x44000000 : 0x30FFFFFF);
+        }
         g.setCornerRadius(20 * d);
-        g.setStroke((int)(1 * d), Color.parseColor(active ? "#75FFFFFF" : "#28FFFFFF"));
         return g;
     }
+
     public static void applyBlur(View v) {
         if (Build.VERSION.SDK_INT >= 31 && v != null) {
             v.setRenderEffect(RenderEffect.createBlurEffect(28f, 28f, Shader.TileMode.CLAMP));
         }
     }
+
     public static LinearLayout makeRow(Context c, String icon, String title, String val, View.OnClickListener l) {
         float d = c.getResources().getDisplayMetrics().density;
+        int mainTxt = getTextColor(c);
+        int subTxt = getSubTextColor(c);
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding((int)(18*d), (int)(13*d), (int)(18*d), (int)(13*d));
+        row.setPadding((int)(16*d), (int)(12*d), (int)(16*d), (int)(12*d));
+        row.setFocusable(true);
+        row.setFocusableInTouchMode(false);
+        row.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            public void onFocusChange(View v, boolean f) { v.setBackgroundColor(f ? 0x28888888 : 0x00000000); }
+        });
         row.setOnClickListener(l);
-        TextView ic = new TextView(c); ic.setText(icon); ic.setTextSize(17);
-        ic.setTextColor(Color.WHITE); ic.setPadding(0, 0, (int)(14*d), 0);
-        TextView tv = new TextView(c); tv.setText(title); tv.setTextSize(15);
-        tv.setTextColor(Color.WHITE); tv.setTypeface(Typeface.DEFAULT_BOLD);
+
+        TextView ic = new TextView(c); ic.setText(icon); ic.setTextSize(16);
+        ic.setTextColor(mainTxt); ic.setPadding(0, 0, (int)(12*d), 0);
+
+        TextView tv = new TextView(c); tv.setText(title); tv.setTextSize(14.5f);
+        tv.setTextColor(mainTxt); tv.setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-        TextView vl = new TextView(c); vl.setText(val); vl.setTextSize(14);
-        vl.setTextColor(Color.parseColor("#B0FFFFFF"));
+
+        TextView vl = new TextView(c); vl.setText(val); vl.setTextSize(13.5f);
+        vl.setTextColor(subTxt);
+
         row.addView(ic); row.addView(tv, lp); row.addView(vl);
         return row;
     }

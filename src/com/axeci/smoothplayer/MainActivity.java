@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private VideoGallery gallery;
     private YouTubeBrowser ytBrowser;
     private WebSnifferBrowser webSniffer;
+    private HomeDashboard homeDashboard;
     private RelativeLayout hud;
     private SeekBar seekBar;
         private TextView txtGesture;
@@ -43,6 +44,37 @@ public class MainActivity extends Activity {
     private boolean visible = true, showStats = false, isLand = false, dragging = false;
     private int scaleMode = 0, curMode = 0, curQuality = 0;
     private List<String> qLabels = new ArrayList<>(), qVideo = new ArrayList<>();
+
+        private void applySavedPreferences() {
+        android.content.SharedPreferences sp = LiquidGlass.prefs(this);
+        curMode = sp.getInt("def_mode", 0);
+        renderer.setMode(curMode);
+        renderer.setLsfgMult(sp.getInt("def_gen_mult", 2));
+        renderer.setFsrMode(sp.getInt("def_scaler", 0));
+        renderer.setEnhance(sp.getBoolean("def_enhance", false));
+        showStats = sp.getBoolean("def_fps", false);
+        if (txtFps != null) txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE);
+        int txtCol = LiquidGlass.getTextColor(this);
+        if (btnYt != null) { btnYt.setBackground(pillBgDynamic()); btnYt.setTextColor(txtCol); }
+        if (btnMode != null) { btnMode.setBackground(pillBgDynamic()); btnMode.setTextColor(txtCol); }
+        if (btnQuality != null) { btnQuality.setBackground(pillBgDynamic()); btnQuality.setTextColor(txtCol); }
+    }
+    private GradientDrawable pillBgDynamic() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(LiquidGlass.isLightMode(this) ? 0xCCFFFFFF : 0x99161922);
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), 0x33FFFFFF);
+        return g;
+    }
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == 901 && res == RESULT_OK && data != null && data.getData() != null) {
+            try { getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {}
+            LiquidGlass.prefs(this).edit().putString("home_wallpaper", data.getData().toString()).apply();
+            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.showSettingsDialog(); }
+        }
+    }
 
     private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density); }
 
@@ -59,7 +91,7 @@ public class MainActivity extends Activity {
         b.setTypeface(Typeface.DEFAULT_BOLD); b.setGravity(Gravity.CENTER);
         b.setPadding(dp(14), 0, dp(14), 0);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0x99161922); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x33FFFFFF);
+        g.setColor(LiquidGlass.isLightMode(this) ? 0xCCFFFFFF : 0x99161922); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x33FFFFFF);
         b.setBackground(g); b.setFocusable(true); b.setOnFocusChangeListener(new View.OnFocusChangeListener(){public void onFocusChange(View v, boolean f){v.setScaleX(f?1.08f:1f);v.setScaleY(f?1.08f:1f);}});
         return b;
     }
@@ -169,7 +201,7 @@ public class MainActivity extends Activity {
         });
 
         gallery = new VideoGallery(this, new VideoGallery.OnVideoSelected() {
-            public void onSelect(Uri uri) { gallery.setVisibility(View.GONE); qLabels.clear(); btnQuality.setVisibility(View.GONE); engine.playLocalOrUrl(uri); }
+            public void onSelect(Uri uri) { if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); gallery.setVisibility(View.GONE); qLabels.clear(); btnQuality.setVisibility(View.GONE); engine.playLocalOrUrl(uri); }
             public void onClose() { gallery.setVisibility(View.GONE); }
         });
         gallery.setVisibility(View.GONE); root.addView(gallery, new FrameLayout.LayoutParams(-1, -1));
@@ -177,7 +209,7 @@ public class MainActivity extends Activity {
         ytBrowser = new YouTubeBrowser(this, new YouTubeBrowser.OnStreamCaptured() {
             public void onStream(String url, String title, List<String> labels, List<String> urls) {
                 if ("LOADING".equals(url)) { Toast.makeText(MainActivity.this, "Cargando video...", Toast.LENGTH_SHORT).show(); return; }
-                ytBrowser.setVisibility(View.GONE); qLabels = labels; qVideo = urls;
+                if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); ytBrowser.setVisibility(View.GONE); qLabels = labels; qVideo = urls;
                 int idx = urls.indexOf(url); curQuality = idx >= 0 ? idx : 0;
                 btnQuality.setText(shortQuality(labels.get(curQuality))); btnQuality.setVisibility(labels.size() > 0 ? View.VISIBLE : View.GONE);
                 playStreamUrl(url);
@@ -187,13 +219,39 @@ public class MainActivity extends Activity {
         ytBrowser.setVisibility(View.GONE); root.addView(ytBrowser, new FrameLayout.LayoutParams(-1, -1));
                 webSniffer = new WebSnifferBrowser(this, new WebSnifferBrowser.OnVideoPicked() {
             public void onPick(String url, String referer) {
-                webSniffer.setVisibility(View.GONE);
+                if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); webSniffer.setVisibility(View.GONE);
                 qLabels.clear(); btnQuality.setVisibility(View.GONE);
                 engine.playUrlWithHeaders(Uri.parse(url), referer);
             }
             public void onClose() { webSniffer.setVisibility(View.GONE); }
         });
         webSniffer.setVisibility(View.GONE); root.addView(webSniffer, new FrameLayout.LayoutParams(-1, -1));
+
+                homeDashboard = new HomeDashboard(this, new HomeDashboard.HomeActions() {
+            public void onOpenYoutube() {
+                homeDashboard.setVisibility(View.GONE);
+                if (!getPackageManager().hasSystemFeature("android.software.leanback")) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                ytBrowser.setVisibility(View.VISIBLE); ytBrowser.openHome();
+            }
+            public void onOpenLocalVideos() {
+                homeDashboard.setVisibility(View.GONE);
+                if (!getPackageManager().hasSystemFeature("android.software.leanback")) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
+            }
+            public void onOpenLinkSniffer() {
+                homeDashboard.setVisibility(View.GONE);
+                webSniffer.setVisibility(View.VISIBLE); webSniffer.openUrl("");
+            }
+            public void onPickWallpaper() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                startActivityForResult(i, 901);
+            }
+            public void onThemeOrDefaultsChanged() { applySavedPreferences(); }
+        });
+        root.addView(homeDashboard, new FrameLayout.LayoutParams(-1, -1));
+        applySavedPreferences();
 
         setContentView(root);
         getWindow().getDecorView().setSystemUiVisibility(5894);
@@ -282,7 +340,7 @@ public class MainActivity extends Activity {
             private int lastDir = 0, pendingDir = 0;
             private long pendingSince = 0;
             public void onOrientationChanged(int deg) {
-                if (deg == ORIENTATION_UNKNOWN || ytBrowser.getVisibility() == View.VISIBLE || gallery.getVisibility() == View.VISIBLE || webSniffer.getVisibility() == View.VISIBLE) return;
+                if (deg == ORIENTATION_UNKNOWN || ytBrowser.getVisibility() == View.VISIBLE || gallery.getVisibility() == View.VISIBLE || webSniffer.getVisibility() == View.VISIBLE || (homeDashboard != null && homeDashboard.getVisibility() == View.VISIBLE)) return;
                 if (deg >= 145 && deg <= 215) return;
                 int dir = lastDir;
                 if (deg >= 78 && deg <= 102) dir = 1;
@@ -460,12 +518,12 @@ public class MainActivity extends Activity {
         @Override
     public void onBackPressed() {
         if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) {
-            ytBrowser.setVisibility(View.GONE);
+            ytBrowser.setVisibility(View.GONE); if (homeDashboard != null) homeDashboard.setVisibility(View.VISIBLE);
             return;
         }
-        if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) { webSniffer.setVisibility(View.GONE); return; }
+        if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) { webSniffer.setVisibility(View.GONE); if (homeDashboard != null) homeDashboard.setVisibility(View.VISIBLE); return; }
         if (gallery != null && gallery.getVisibility() == View.VISIBLE) {
-            gallery.setVisibility(View.GONE);
+            gallery.setVisibility(View.GONE); if (homeDashboard != null) homeDashboard.setVisibility(View.VISIBLE);
             return;
         }
         super.onBackPressed();
