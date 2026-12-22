@@ -8,6 +8,10 @@ public class NativeEngine {
         try { System.loadLibrary("smooth_engine"); loaded = true; } catch (Throwable ignored) {}
     }
     public static native int nativeInitShader();
+    public static native void nativeComputeMemc(java.nio.ByteBuffer prev, java.nio.ByteBuffer curr, java.nio.ByteBuffer outVec);
+    public static void computeMemc(java.nio.ByteBuffer prev, java.nio.ByteBuffer curr, java.nio.ByteBuffer outVec) {
+        if (loaded) { try { nativeComputeMemc(prev, curr, outVec); } catch (Throwable ignored) {} }
+    }
 
     private static final String VS =
         "attribute vec4 aPosition;\n" +
@@ -21,6 +25,7 @@ public class NativeEngine {
         "varying vec2 vTexCoord;\n" +
         "uniform samplerExternalOES uCurrTex;\n" +
         "uniform sampler2D uPrevTex;\n" +
+"uniform sampler2D uMemcTex;\n" +
         "uniform float uBlendFactor;\n" +
         "uniform int uMode;\n" +
         "uniform int uGenMult;\n" +
@@ -45,6 +50,20 @@ public class NativeEngine {
         "            float t = clamp(pow(max(0.001, uBlendFactor), p), 0.0, 1.0);\n" +
         "            float gain = (uGenMult >= 4) ? 0.95 : (uGenMult == 3 ? 0.85 : 0.72);\n" +
         "            gl_FragColor = mix(curr, mix(prev, curr, t), antiGhost * gain);\n" +
+"        } else if (uMode == 4) {\n" +
+"            vec4 mv = texture2D(uMemcTex, clamp(vTexCoord, 0.001, 0.999));\n" +
+"            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(6.0 / 128.0, 6.0 / 72.0);\n" +
+"            float conf = mv.b;\n" +
+"            float t = clamp(uBlendFactor, 0.0, 1.0);\n" +
+"            vec2 uvF = clamp(vTexCoord - vel * t, 0.001, 0.999);\n" +
+"            vec2 uvB = clamp(vTexCoord + vel * (1.0 - t), 0.001, 0.999);\n" +
+"            vec4 pWarp = samplePrev(uvF);\n" +
+"            vec4 cWarp = texture2D(uCurrTex, uvB);\n" +
+"            float sad = length(pWarp.rgb - cWarp.rgb);\n" +
+"            float w = conf * (1.0 - smoothstep(0.08, 0.35, sad));\n" +
+"            vec4 comp = mix(pWarp, cWarp, t);\n" +
+"            vec4 fallback = mix(curr, prev, (1.0 - t) * 0.25);\n" +
+"            gl_FragColor = mix(fallback, comp, w);\n" +
         "        }\n" +
 "    }\n" +
                 "    int scaler = (uFsrMode > 0) ? uFsrMode : (uEnhance == 1 ? 1 : 0);\n" +

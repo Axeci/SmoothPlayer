@@ -439,14 +439,14 @@ public class MainActivity extends Activity {
         final android.app.Dialog d = new android.app.Dialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
-        final String[] mNames = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar"};
+        final String[] mNames = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar", "MEMC"};
         final String[] sNames = {"Original", "Zoom", "Pantalla completa"};
                 if (!qLabels.isEmpty()) {
             card.addView(LiquidGlass.makeRow(this, "🎞", "Calidad de video", shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
                 d.dismiss(); showQualityMenu();
             }}));
         }
-        card.addView(LiquidGlass.makeRow(this, "✦", "Efecto de video", mNames[curMode] + " ›", new View.OnClickListener(){public void onClick(View v){
+        card.addView(LiquidGlass.makeRow(this, "✦", "Efecto de video", mNames[Math.min(curMode, mNames.length - 1)] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect("Efecto de video", mNames, curMode, new java.util.function.IntConsumer(){public void accept(int i){curMode=i;renderer.setMode(i);}});
         }}));
         final String[] fsrNames = {"Off", "LS1 (Lossless)", "Anime4K (Bordes)", "NIS (NVIDIA)", "Bicubic (Suave)"};

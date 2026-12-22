@@ -15,7 +15,10 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public interface SurfaceReadyListener { void onSurfaceReady(Surface surface); }
 
     private final SurfaceReadyListener listener;
-    private int program, copyProgram, oesTexId, prevTexId, fboId;
+    private int program, copyProgram, oesTexId, prevTexId, fboId, memcFboId, memcCurrTexId, memcVecTexId;
+    private final ByteBuffer memcPrevBuf = ByteBuffer.allocateDirect(128 * 72 * 4).order(ByteOrder.nativeOrder());
+    private final ByteBuffer memcCurrBuf = ByteBuffer.allocateDirect(128 * 72 * 4).order(ByteOrder.nativeOrder());
+    private final ByteBuffer memcVecBuf = ByteBuffer.allocateDirect(16 * 9 * 4).order(ByteOrder.nativeOrder());
     private SurfaceTexture surfaceTexture;
     private volatile boolean frameAvailable = false;
     private long lastFrameTimeNs = 0, frameIntervalNs = 41666666L, lastFpsCalcTime = 0;
@@ -73,12 +76,20 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
         program = NativeEngine.initShader();
         copyProgram = buildSimpleProgram(COPY_VS, COPY_FS);
-        int[] tex = new int[2]; GLES20.glGenTextures(2, tex, 0);
-        oesTexId = tex[0]; prevTexId = tex[1];
+        int[] tex = new int[4]; GLES20.glGenTextures(4, tex, 0);
+        oesTexId = tex[0]; prevTexId = tex[1]; memcCurrTexId = tex[2]; memcVecTexId = tex[3];
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-        int[] fbo = new int[1]; GLES20.glGenFramebuffers(1, fbo, 0); fboId = fbo[0];
+        int[] fbo = new int[2]; GLES20.glGenFramebuffers(2, fbo, 0); fboId = fbo[0]; memcFboId = fbo[1];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcCurrTexId);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 128, 72, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcVecTexId);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 16, 9, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         surfaceTexture = new SurfaceTexture(oesTexId);
         surfaceTexture.setOnFrameAvailableListener(this);
         if (listener != null) listener.onSurfaceReady(new Surface(surfaceTexture));
@@ -124,6 +135,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
                 lastFrameTimeNs = now;
                 saveCurrentToPrevFBO();
                 surfaceTexture.updateTexImage();
+                if (mode == 4) updateMemcVectors();
                 frameAvailable = false;
                 newFrame = true;
             }
@@ -158,6 +170,9 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uFsrMode"), fsrMode);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uEnhance"), enhance ? 1 : 0);
         GLES20.glUniform2f(GLES20.glGetUniformLocation(program, "uTexelSize"), 1.0f / Math.max(1, videoWidth), 1.0f / Math.max(1, videoHeight));
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE2);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcVecTexId);
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uMemcTex"), 2);
         GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uBlendFactor"), blend);
         drawQuad(program, "aPosition", "aTexCoord", true);
         frameCounter++;
@@ -168,6 +183,25 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             }
             frameCounter = 0; lastFpsCalcTime = now;
         }
+    }
+
+    private void updateMemcVectors() {
+        memcPrevBuf.position(0); memcPrevBuf.put(memcCurrBuf); memcPrevBuf.position(0);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, memcFboId);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, memcCurrTexId, 0);
+        GLES20.glViewport(0, 0, 128, 72);
+        GLES20.glUseProgram(copyProgram);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(copyProgram, "uTex"), 0);
+        drawQuad(copyProgram, "aPos", "aTex", false);
+        memcCurrBuf.position(0);
+        GLES20.glReadPixels(0, 0, 128, 72, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, memcCurrBuf);
+        memcCurrBuf.position(0); memcVecBuf.position(0);
+        NativeEngine.computeMemc(memcPrevBuf, memcCurrBuf, memcVecBuf);
+        memcVecBuf.position(0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcVecTexId);
+        GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 16, 9, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, memcVecBuf);
     }
 
     private void saveCurrentToPrevFBO() {
