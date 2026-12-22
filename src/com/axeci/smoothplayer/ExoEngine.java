@@ -140,17 +140,23 @@ public class ExoEngine {
     public void seekTo(long ms) { player.seekTo(Math.max(0, ms)); }
     public String getVideoResolution() {
         try {
-            com.google.android.exoplayer2.Format f = player.getVideoFormat();
-            if (f != null && f.width > 0 && f.height > 0) return f.width + "x" + f.height;
+            Object f = player.getClass().getMethod("getVideoFormat").invoke(player);
+            if (f != null) {
+                int w = f.getClass().getField("width").getInt(f);
+                int h = f.getClass().getField("height").getInt(f);
+                if (w > 0 && h > 0) return w + "x" + h;
+            }
         } catch (Throwable ignored) {}
         return "N/A";
     }
 
     public String getVideoCodec() {
         try {
-            com.google.android.exoplayer2.Format f = player.getVideoFormat();
+            Object f = player.getClass().getMethod("getVideoFormat").invoke(player);
             if (f != null) {
-                String m = f.sampleMimeType != null ? f.sampleMimeType : (f.codecs != null ? f.codecs : "");
+                Object sm = f.getClass().getField("sampleMimeType").get(f);
+                Object cd = f.getClass().getField("codecs").get(f);
+                String m = sm != null ? sm.toString() : (cd != null ? cd.toString() : "");
                 if (m.contains("avc") || m.contains("h264")) return "H.264 (AVC)";
                 if (m.contains("hevc") || m.contains("h265")) return "H.265 (HEVC)";
                 if (m.contains("vp9") || m.contains("vp09")) return "VP9";
@@ -163,9 +169,11 @@ public class ExoEngine {
 
     public String getAudioCodec() {
         try {
-            com.google.android.exoplayer2.Format f = player.getAudioFormat();
+            Object f = player.getClass().getMethod("getAudioFormat").invoke(player);
             if (f != null) {
-                String m = f.sampleMimeType != null ? f.sampleMimeType : (f.codecs != null ? f.codecs : "");
+                Object sm = f.getClass().getField("sampleMimeType").get(f);
+                Object cd = f.getClass().getField("codecs").get(f);
+                String m = sm != null ? sm.toString() : (cd != null ? cd.toString() : "");
                 if (m.contains("mp4a") || m.contains("aac")) return "AAC";
                 if (m.contains("opus")) return "Opus";
                 if (m.contains("vorbis")) return "Vorbis";
@@ -178,16 +186,19 @@ public class ExoEngine {
 
     public int getDroppedFrames() {
         try {
-            com.google.android.exoplayer2.decoder.DecoderCounters dc = player.getVideoDecoderCounters();
-            if (dc != null) return dc.droppedBufferCount;
+            Object dc = player.getClass().getMethod("getVideoDecoderCounters").invoke(player);
+            if (dc != null) return dc.getClass().getField("droppedBufferCount").getInt(dc);
         } catch (Throwable ignored) {}
         return 0;
     }
 
     public int getBitrateKbps() {
         try {
-            com.google.android.exoplayer2.Format f = player.getVideoFormat();
-            if (f != null && f.bitrate > 0) return f.bitrate / 1000;
+            Object f = player.getClass().getMethod("getVideoFormat").invoke(player);
+            if (f != null) {
+                int br = f.getClass().getField("bitrate").getInt(f);
+                if (br > 0) return br / 1000;
+            }
         } catch (Throwable ignored) {}
         return 0;
     }
