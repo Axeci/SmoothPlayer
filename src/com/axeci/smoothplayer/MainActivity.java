@@ -143,8 +143,9 @@ public class MainActivity extends Activity {
 
         txtFps = new TextView(this); txtFps.setTextColor(0xFFE2E8F0); txtFps.setTextSize(11f); txtFps.setVisibility(View.GONE);
         txtFps.setPadding(dp(12), dp(6), dp(12), dp(6)); txtFps.setBackground(LiquidGlass.panelBg(14, this));
-        RelativeLayout.LayoutParams fpLp = new RelativeLayout.LayoutParams(-2, -2); fpLp.addRule(3, tl.getId()); fpLp.setMargins(dp(20), dp(8), 0, 0);
-        hud.addView(txtFps, fpLp);
+        FrameLayout.LayoutParams fpLp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        fpLp.setMargins(dp(18), dp(52), 0, 0);
+        root.addView(txtFps, fpLp);
 
         LinearLayout cRow = new LinearLayout(this); cRow.setOrientation(LinearLayout.HORIZONTAL); cRow.setGravity(Gravity.CENTER);
         btnRew = new TextView(this); btnRew.setText("- 10"); btnRew.setTextColor(Color.WHITE); btnRew.setTextSize(11.5f); btnRew.setTypeface(Typeface.DEFAULT_BOLD); btnRew.setGravity(Gravity.CENTER); btnRew.setBackground(circleBg());
@@ -529,7 +530,39 @@ public class MainActivity extends Activity {
         }
     }
 
-        private long lastBackPress = 0;
+        @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            int code = event.getKeyCode();
+            boolean overlayOpen = (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) || (gallery != null && gallery.getVisibility() == View.VISIBLE) || (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) || (homeDashboard != null && homeDashboard.getVisibility() == View.VISIBLE);
+            if (!overlayOpen) {
+                if (visible) resetHudTimer();
+                if (!visible && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_MENU)) {
+                    visible = true; hud.setVisibility(View.VISIBLE); btnPlay.requestFocus(); resetHudTimer(); return true;
+                }
+                if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                    btnPlay.performClick(); return true;
+                }
+                if (!visible && (code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_LEFT)) {
+                    boolean right = (code == KeyEvent.KEYCODE_DPAD_RIGHT);
+                    long now = System.currentTimeMillis();
+                    if (now - lastTapTime < 1100 && right == lastTapRight) seekAccum += 10;
+                    else seekAccum = 10;
+                    lastTapTime = now; lastTapRight = right;
+                    long target = engine.getCurrentPosition() + (right ? seekAccum * 1000L : -seekAccum * 1000L);
+                    engine.seekTo(Math.max(0, Math.min(engine.getDuration(), target)));
+                    txtGesture.setText((right ? "+" : "-") + seekAccum + "s");
+                    txtGesture.setVisibility(View.VISIBLE);
+                    handler.removeCallbacks(hideGesture);
+                    handler.postDelayed(hideGesture, 850);
+                    return true;
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private long lastBackPress = 0;
     @Override
     public void onBackPressed() {
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");

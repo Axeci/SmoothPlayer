@@ -90,7 +90,13 @@ public class YouTubeBrowser extends FrameLayout {
             }
         });
 
-        ListView listView = new ListView(ctx); listView.setDivider(null); listView.setItemsCanFocus(true); listView.setDividerHeight(dp(ctx, 14));
+        ListView listView = new ListView(ctx); listView.setDivider(null);
+        android.graphics.drawable.GradientDrawable sel = new android.graphics.drawable.GradientDrawable();
+        sel.setColor(0x223B82F6);
+        sel.setCornerRadius(dp(ctx, 12));
+        sel.setStroke(dp(ctx, 3), 0xFFFFFFFF);
+        listView.setSelector(sel);
+        listView.setDrawSelectorOnTop(true); listView.setDividerHeight(dp(ctx, 14));
         listView.setPadding(0, dp(ctx, 4), 0, dp(ctx, 20)); listView.setClipToPadding(false);
         adapter = new BaseAdapter() {
             public int getCount() { return items.size(); }
@@ -98,14 +104,21 @@ public class YouTubeBrowser extends FrameLayout {
             public long getItemId(int p) { return p; }
             public View getView(int p, View cv, ViewGroup vg) {
                 final YtItem it = items.get(p);
-                LinearLayout card = new LinearLayout(ctx); card.setOrientation(LinearLayout.VERTICAL);
+                boolean isLand = ctx.getResources().getDisplayMetrics().widthPixels > ctx.getResources().getDisplayMetrics().heightPixels;
+                LinearLayout card = new LinearLayout(ctx);
+                card.setOrientation(isLand ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER_VERTICAL);
+                card.setPadding(isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 8) : 0, isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 8) : 0);
                 card.setBackgroundColor(0xFF0F0F0F);
 
                 final ImageView th = new ImageView(ctx);
                 th.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 th.setBackgroundColor(0xFF1C1C1C);
                 th.setTag(it.thumb);
-                card.addView(th, new LinearLayout.LayoutParams(-1, dp(ctx, 198)));
+                LinearLayout.LayoutParams thLp = isLand
+                    ? new LinearLayout.LayoutParams(dp(ctx, 224), dp(ctx, 126))
+                    : new LinearLayout.LayoutParams(-1, dp(ctx, 198));
+                card.addView(th, thLp);
 
                 LinearLayout info = new LinearLayout(ctx); info.setOrientation(LinearLayout.VERTICAL);
                 info.setPadding(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 4));
@@ -190,7 +203,7 @@ public class YouTubeBrowser extends FrameLayout {
                                     if (!item.title.isEmpty()) { items.add(item); existing.add(vid); }
                                 }
                             }
-                            adapter.notifyDataSetChanged();
+                            adapter.notifyDataSetChanged(); if (listView.getVisibility() == View.VISIBLE && !listView.hasFocus() && !searchInput.hasFocus()) listView.requestFocus();
                         } catch (Throwable ignored) {}
                     }
                 });
@@ -282,10 +295,24 @@ public class YouTubeBrowser extends FrameLayout {
                 else if (idxMaxBelow != -1) defIdx = idxMaxBelow;
                 if (callback != null) callback.onStream(combinedUrls.get(defIdx), title, labels, combinedUrls);
             }
-            public void onError(String err) {
-                setVisibility(View.VISIBLE);
-                Toast.makeText(getContext(), "NewPipe: " + err, Toast.LENGTH_LONG).show();
-            }
+            public void onError(final String err) {
+                        engineWeb.loadUrl(ytBase() + "/watch?v=" + id);
+                        main.postDelayed(new Runnable() {
+                            public void run() {
+                                engineWeb.evaluateJavascript("(function(){var v=document.querySelector('video');return v?(v.currentSrc||v.src):'';})();", new android.webkit.ValueCallback<String>() {
+                                    public void onReceiveValue(String val) {
+                                        String u = val == null ? "" : val.replace("\"", "").trim();
+                                        if (u.startsWith("http") && callback != null) {
+                                            callback.onStream(u, t, Arrays.asList("Auto (TV)"), Arrays.asList(u));
+                                        } else {
+                                            setVisibility(View.VISIBLE);
+                                            Toast.makeText(getContext(), "No se pudo cargar este video", Toast.LENGTH_SHORT).show();
+                                        }
+                                    }
+                                });
+                            }
+                        }, 2600);
+                    }
         });
     }
 
