@@ -115,7 +115,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             if (frameAvailable) {
                 if (lastFrameTimeNs > 0) {
                     long delta = now - lastFrameTimeNs;
-                    if (delta > 10000000L && delta < 100000000L) {
+                    if (delta > 10000000L && delta < 250000000L) {
                         frameIntervalNs = (frameIntervalNs * 3 + delta) / 4;
                         sourceFps = 1000000000.0f / frameIntervalNs;
                     }

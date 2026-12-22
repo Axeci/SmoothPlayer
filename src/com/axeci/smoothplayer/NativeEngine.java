@@ -36,32 +36,30 @@ public class NativeEngine {
         "            float th = (uMode == 2) ? 0.14 : 0.16;\n" +
         "            float mask = 1.0 - smoothstep(0.02, th, length(curr.rgb - prev.rgb));\n" +
         "            gl_FragColor = mix(curr, mix(prev, curr, uBlendFactor), mask);\n" +
-                        "        } else if (uMode == 3) {\n" +
+                                "        } else if (uMode == 3) {\n" +
         "            vec3 W = vec3(0.299, 0.587, 0.114);\n" +
-        "            float cL = dot(curr.rgb, W);\n" +
-        "            float pL = dot(prev.rgb, W);\n" +
-        "            float dC = abs(cL - pL);\n" +
-        "            vec2 px = vec2(1.0 / 640.0, 1.0 / 360.0) * 6.5;\n" +
-        "            vec2 mv = vec2(0.0);\n" +
-        "            float best = dC * 0.92;\n" +
-        "            for (int i = 0; i < 4; i++) {\n" +
-        "                float a = float(i) * 1.570796;\n" +
-        "                vec2 d = vec2(cos(a), sin(a)) * px;\n" +
-        "                float e = abs(dot(samplePrev(vTexCoord - d * 0.5).rgb, W) - dot(texture2D(uCurrTex, clamp(vTexCoord + d * 0.5, 0.002, 0.998)).rgb, W)) + 0.004;\n" +
-        "                if (e < best) { best = e; mv = d; }\n" +
-        "            }\n" +
-        "            vec2 diag = vec2(mv.y, -mv.x) * 0.5;\n" +
-        "            vec2 d1 = mv + diag;\n" +
-        "            float e1 = abs(dot(samplePrev(vTexCoord - d1 * 0.5).rgb, W) - dot(texture2D(uCurrTex, clamp(vTexCoord + d1 * 0.5, 0.002, 0.998)).rgb, W)) + 0.004;\n" +
-        "            if (e1 < best) { best = e1; mv = d1; }\n" +
+        "            float dC = abs(dot(curr.rgb, W) - dot(prev.rgb, W));\n" +
+        "            float sceneCut = 1.0 - smoothstep(0.32, 0.55, dC);\n" +
+        "            vec2 px = vec2(1.0 / 960.0, 1.0 / 540.0);\n" +
+        "            vec3 cR = texture2D(uCurrTex, clamp(vTexCoord + vec2(px.x, 0.0), 0.001, 0.999)).rgb;\n" +
+        "            vec3 cD = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0, px.y), 0.001, 0.999)).rgb;\n" +
+        "            vec2 grad = vec2(dot(cR - curr.rgb, W), dot(cD - curr.rgb, W));\n" +
+        "            vec2 tangent = vec2(-grad.y, grad.x);\n" +
+        "            float gLen = length(tangent);\n" +
+        "            vec2 dir = (gLen > 0.005) ? (tangent / gLen) * px * 1.2 : vec2(0.0);\n" +
         "            float t = uBlendFactor * uBlendFactor * (3.0 - 2.0 * uBlendFactor);\n" +
-        "            vec4 fW = samplePrev(vTexCoord - mv * t);\n" +
-        "            vec4 bW = texture2D(uCurrTex, clamp(vTexCoord + mv * (1.0 - t), 0.001, 0.999));\n" +
-        "            float match = 1.0 - smoothstep(0.018, 0.065, length(fW.rgb - bW.rgb));\n" +
-        "            float sceneCut = 1.0 - smoothstep(0.25, 0.45, dC);\n" +
-        "            vec4 solidNearest = (t < 0.5) ? prev : curr;\n" +
-        "            vec4 warped = mix(fW, bW, t);\n" +
-        "            gl_FragColor = mix(curr, mix(solidNearest, warped, match), sceneCut);\n" +
+        "            vec4 p0 = prev;\n" +
+        "            vec4 p1 = samplePrev(vTexCoord + dir * (1.0 - t));\n" +
+        "            vec4 p2 = samplePrev(vTexCoord - dir * (1.0 - t));\n" +
+        "            vec4 c0 = curr;\n" +
+        "            vec4 c1 = texture2D(uCurrTex, clamp(vTexCoord + dir * t, 0.001, 0.999));\n" +
+        "            vec4 c2 = texture2D(uCurrTex, clamp(vTexCoord - dir * t, 0.001, 0.999));\n" +
+        "            vec4 prevSmooth = p0 * 0.5 + (p1 + p2) * 0.25;\n" +
+        "            vec4 currSmooth = c0 * 0.5 + (c1 + c2) * 0.25;\n" +
+        "            float lineProtect = 1.0 - smoothstep(0.04, 0.18, gLen);\n" +
+        "            vec4 blended = mix(prevSmooth, currSmooth, t);\n" +
+        "            vec4 crispBlend = mix(prev, curr, t);\n" +
+        "            gl_FragColor = mix(curr, mix(crispBlend, blended, lineProtect), sceneCut);\n" +
         "        }\n" +
 "    }\n" +
         "    int scaler = (uFsrMode > 0) ? uFsrMode : (uEnhance == 1 ? 1 : 0);\n" +
