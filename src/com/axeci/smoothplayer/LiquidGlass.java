@@ -39,7 +39,7 @@ public class LiquidGlass {
     }
 
     public static int getSubTextColor(Context c) {
-        return isLightMode(c) ? 0xFF374151 : 0xFFB0FFFFFF;
+        return isLightMode(c) ? 0xFF374151 : 0xB0FFFFFF;
     }
 
     public static GradientDrawable panelBg(float rDp, Context c) {
