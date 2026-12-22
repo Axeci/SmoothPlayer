@@ -195,11 +195,11 @@ public class RealYtExtractor {
                         else if (codec.contains("avc1")) { vUrls.set(idx, vs.getContent()); }
                     }
                 }
-            if (!vUrls.isEmpty()) {
-final String t = info.getName(), a = bestAudio;
+                    }
+                    if (!vUrls.isEmpty()) {
+                        final String t = info.getName(), a = bestAudio;
                         main.post(new Runnable() { public void run() { cb.onExtracted(t, labels, vUrls, a); } });
                         return;
-}
                     }
                 } catch (Throwable e) { lastErr = e.getClass().getSimpleName() + ": " + e.getMessage(); }
 
