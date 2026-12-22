@@ -296,7 +296,7 @@ public class YouTubeBrowser extends FrameLayout {
                 if (callback != null) callback.onStream(combinedUrls.get(defIdx), title, labels, combinedUrls);
             }
             public void onError(final String err) {
-                        engineWeb.loadUrl(ytBase() + "/watch?v=" + id);
+                        engineWeb.loadUrl(ytBase() + "/embed/" + id + "?autoplay=1");
                         main.postDelayed(new Runnable() {
                             public void run() {
                                 engineWeb.evaluateJavascript("(function(){var v=document.querySelector('video');return v?(v.currentSrc||v.src):'';})();", new android.webkit.ValueCallback<String>() {
@@ -306,7 +306,7 @@ public class YouTubeBrowser extends FrameLayout {
                                             callback.onStream(u, t, Arrays.asList("Auto (TV)"), Arrays.asList(u));
                                         } else {
                                             setVisibility(View.VISIBLE);
-                                            Toast.makeText(getContext(), "No se pudo cargar este video", Toast.LENGTH_SHORT).show();
+                                            Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : "No se pudo cargar este video", Toast.LENGTH_SHORT).show();
                                         }
                                     }
                                 });
