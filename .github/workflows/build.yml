@@ -49,6 +49,7 @@ jobs:
           name: SmoothPlayer-APK
           path: SmoothPlayer.apk
       - name: Publicar APK en GitHub Releases
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

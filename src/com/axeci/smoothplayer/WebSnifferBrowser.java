@@ -183,6 +183,7 @@ public class WebSnifferBrowser extends FrameLayout {
             thumbMap.clear();
             updateBadge();
             webView.loadUrl("about:blank");
+            webView.clearHistory();
             webView.setVisibility(View.INVISIBLE);
             emptyHint.setVisibility(View.VISIBLE);
             urlInput.requestFocus();
@@ -323,6 +324,14 @@ public class WebSnifferBrowser extends FrameLayout {
         b.setPadding(dp(c, 12), 0, dp(c, 12), 0);
         b.setBackground(boxBg(c, 18, bg, 0));
         return b;
+    }
+
+    public boolean goBackInPage() {
+        if (webView.getVisibility() == View.VISIBLE && webView.canGoBack()) {
+            webView.goBack();
+            return true;
+        }
+        return false;
     }
 
     private int dp(Context c, int v) { return (int) (v * c.getResources().getDisplayMetrics().density); }

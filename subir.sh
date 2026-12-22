@@ -31,14 +31,9 @@ git add .
 git commit -m "SmoothPlayer v${VER_NOW} (Build ${BUILD_NUM})" || echo "Subiendo..."
 git push origin main
 
-if [ $((BUILD_NUM % 5)) -eq 0 ] && [ "$BUILD_NUM" -gt 0 ]; then
-  git tag -f "v${VER_NOW}" -m "SmoothPlayer v${VER_NOW}"
-  git push -f origin "v${VER_NOW}"
-fi
-
-echo "⏳ Compilando en los servidores de GitHub (sin usar tu RAM)..."
+echo "⏳ Compilando APK privado en GitHub Actions..."
 sleep 4
-RUN_ID=$(gh run list -L 1 --json databaseId -q '.[0].databaseId')
+RUN_ID=$(gh run list --event push -L 1 --json databaseId -q '.[0].databaseId')
 gh run watch "$RUN_ID" --exit-status
 rm -rf /sdcard/Download/SmoothPlayer.apk /sdcard/Download/SmoothPlayer-APK
 gh run download "$RUN_ID" -n SmoothPlayer-APK -D /sdcard/Download/

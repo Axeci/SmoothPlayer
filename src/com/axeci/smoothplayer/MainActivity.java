@@ -573,6 +573,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) {
+            if (webSniffer.goBackInPage()) return;
             webSniffer.setVisibility(View.GONE);
             if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
