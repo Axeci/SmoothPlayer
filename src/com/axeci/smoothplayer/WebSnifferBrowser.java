@@ -174,7 +174,7 @@ public class WebSnifferBrowser extends FrameLayout {
                     Toast.makeText(getContext(), "🛡️ Anuncio bloqueado", Toast.LENGTH_SHORT).show();
                     return true;
                 }
-                if (req.isForMainFrame() && !currentPageUrl.isEmpty() && !isSameBaseDomain(currentPageUrl, u)) {
+                if (req.isForMainFrame() && !currentPageUrl.isEmpty() && !isYtUrl(low) && !isSameBaseDomain(currentPageUrl, u)) {
                     Toast.makeText(getContext(), "🛡️ Redirección bloqueada", Toast.LENGTH_SHORT).show();
                     return true;
                 }
@@ -259,7 +259,7 @@ public class WebSnifferBrowser extends FrameLayout {
 
     private void addStream(final String url, final long durationMs, final String previewHint) {
         String lchk = url == null ? "" : url.toLowerCase();
-        if (url == null || !url.startsWith("http") || url.contains("googlevideo.com") || lchk.contains(".html") || lchk.contains(".js") || lchk.contains(".css")) return;
+        if (url == null || !url.startsWith("http") || lchk.contains(".html") || lchk.contains(".js") || lchk.contains(".css") || (url.contains("googlevideo.com") && !lchk.contains("mime=video"))) return;
         final String refNow = currentPageUrl;
         main.post(new Runnable() {
             public void run() {
@@ -467,8 +467,12 @@ public class WebSnifferBrowser extends FrameLayout {
         "/popunder", "/popads", "/ads/", "/adserver", "pagead/js/adsbygoogle"
     };
 
+    private boolean isYtUrl(String lowUrl) {
+        return lowUrl != null && (lowUrl.contains("youtube.com") || lowUrl.contains("youtu.be") || lowUrl.contains("ytimg.com") || lowUrl.contains("googlevideo.com") || lowUrl.contains("youtube-nocookie.com"));
+    }
+
     private boolean isAdUrl(String lowUrl) {
-        if (lowUrl == null) return false;
+        if (lowUrl == null || isYtUrl(lowUrl)) return false;
         for (String p : AD_PATTERNS) {
             if (lowUrl.contains(p)) return true;
         }
