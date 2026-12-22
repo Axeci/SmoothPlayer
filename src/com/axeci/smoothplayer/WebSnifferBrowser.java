@@ -121,7 +121,13 @@ public class WebSnifferBrowser extends FrameLayout {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if ("about:blank".equals(url)) return;
-                String js = "(function(){var v=document.querySelectorAll('video,source');for(var i=0;i<v.length;i++){var s=v[i].currentSrc||v[i].src;if(s&&s.startsWith('http'))VideoSniffer.onDomVideo(s);}})();";
+                String js = "(function(){" +
+                "function scan(d){if(!d)return;var v=d.querySelectorAll('video,source,iframe');for(var i=0;i<v.length;i++){var el=v[i];if(el.tagName==='IFRAME'){try{scan(el.contentDocument);}catch(e){}if(el.src&&el.src.startsWith('http'))VideoSniffer.onDomVideo(el.src);}else{var s=el.currentSrc||el.src;if(s&&s.startsWith('http'))VideoSniffer.onDomVideo(s);}}}" +
+                "scan(document);" +
+                "if(!window._snifferHooked){window._snifferHooked=true;" +
+                "var oFetch=window.fetch;window.fetch=function(){var u=arguments[0];if(typeof u==='string'&&u.startsWith('http'))VideoSniffer.onDomVideo(u);return oFetch.apply(this,arguments);};" +
+                "var oOpen=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){if(typeof u==='string'&&u.startsWith('http'))VideoSniffer.onDomVideo(u);return oOpen.apply(this,arguments);};}" +
+                "})();";
                 view.evaluateJavascript(js, null);
             }
 
@@ -129,7 +135,7 @@ public class WebSnifferBrowser extends FrameLayout {
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 String u = req.getUrl().toString();
                 String low = u.toLowerCase();
-                if (low.contains(".m3u8") || low.contains(".mp4") || low.contains(".mpd") || low.contains(".webm") || low.contains("mime=video")) {
+                if (low.contains(".m3u8") || low.contains(".mp4") || low.contains(".mpd") || low.contains(".webm") || low.contains(".ts?") || low.contains("mime=video") || low.contains("videoplayback") || low.contains("/hls/") || low.contains("/playlist")) {
                     addStream(u);
                 }
                 return super.shouldInterceptRequest(view, req);

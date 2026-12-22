@@ -279,14 +279,19 @@ public class MainActivity extends Activity {
         });
 
                 new OrientationEventListener(this) {
-            private int lastDir = 0;
+            private int lastDir = 0, pendingDir = 0;
+            private long pendingSince = 0;
             public void onOrientationChanged(int deg) {
-                if (deg == ORIENTATION_UNKNOWN || ytBrowser.getVisibility() == View.VISIBLE || gallery.getVisibility() == View.VISIBLE) return;
-                if (deg >= 150 && deg <= 210) return;
+                if (deg == ORIENTATION_UNKNOWN || ytBrowser.getVisibility() == View.VISIBLE || gallery.getVisibility() == View.VISIBLE || webSniffer.getVisibility() == View.VISIBLE) return;
+                if (deg >= 145 && deg <= 215) return;
                 int dir = lastDir;
-                if (deg >= 68 && deg <= 112) dir = 1;
-                else if (deg >= 248 && deg <= 292) dir = 2;
-                else if (deg <= 22 || deg >= 338) dir = 0;
+                if (deg >= 78 && deg <= 102) dir = 1;
+                else if (deg >= 258 && deg <= 282) dir = 2;
+                else if (deg <= 14 || deg >= 346) dir = 0;
+                if (dir != lastDir) {
+                    if (dir != pendingDir) { pendingDir = dir; pendingSince = System.currentTimeMillis(); return; }
+                    if (System.currentTimeMillis() - pendingSince < 450) return;
+                } else { pendingDir = dir; }
                 if (dir != lastDir) {
                     lastDir = dir;
                     final boolean toLand = (dir == 1 || dir == 2);
