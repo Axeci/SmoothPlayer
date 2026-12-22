@@ -152,10 +152,9 @@ public class WebSnifferBrowser extends FrameLayout {
                 if (url != null && !"about:blank".equals(url) && !url.equals(currentPageUrl)) {
                     currentPageUrl = url;
                     urlInput.setText(url);
-                    detectedUrls.clear();
-                    detectedLabels.clear();
-                    thumbMap.clear();
-                    updateBadge();
+                    pageItems.clear();
+                    
+                                        updateBadge();
                     injectSnifferJs(view);
                 }
             }
@@ -234,10 +233,9 @@ public class WebSnifferBrowser extends FrameLayout {
     public void openUrl(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
             urlInput.setText("");
-            detectedUrls.clear();
-            detectedLabels.clear();
-            thumbMap.clear();
-            updateBadge();
+            pageItems.clear();
+            
+                        updateBadge();
             webView.loadUrl("about:blank");
             webView.clearHistory();
             webView.setVisibility(View.INVISIBLE);
