@@ -76,7 +76,6 @@ static const char* FRAGMENT_SHADER =
 "            vec4 comp = mix(pWarp, cWarp, t);\n"
 "            vec4 fallback = mix(curr, prev, (1.0 - t) * 0.25);\n"
 "            gl_FragColor = mix(fallback, comp, w);\n"
-"
 "        } else if (uMode == 4) {\n"
 "            vec4 mv = texture2D(uMemcTex, clamp(vTexCoord, 0.001, 0.999));\n"
 "            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(6.0 / 128.0, 6.0 / 72.0);\n"
