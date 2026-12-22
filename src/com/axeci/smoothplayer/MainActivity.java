@@ -1,0 +1,474 @@
+package com.axeci.smoothplayer;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.media.AudioManager;
+import android.graphics.Typeface;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.net.Uri;
+import android.opengl.GLSurfaceView;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.DisplayMetrics;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+
+public class MainActivity extends Activity {
+    private GLSurfaceView glView;
+    private VideoRenderer renderer;
+    private ExoEngine engine;
+    private VideoGallery gallery;
+    private YouTubeBrowser ytBrowser;
+    private WebSnifferBrowser webSniffer;
+    private RelativeLayout hud;
+    private SeekBar seekBar;
+        private TextView txtGesture;
+    private int seekAccum = 0;
+    private long lastTapTime = 0;
+    private boolean lastTapRight = false;
+    private final Runnable hideGesture = new Runnable() { public void run() { seekAccum = 0; if (txtGesture != null) txtGesture.setVisibility(View.GONE); } };
+    private TextView txtTime, txtFps, btnPlay, btnRew, btnFwd, btnYt, btnMode, btnQuality;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean visible = true, showStats = false, isLand = false, dragging = false;
+    private int scaleMode = 0, curMode = 0, curQuality = 0;
+    private List<String> qLabels = new ArrayList<>(), qVideo = new ArrayList<>();
+
+    private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density); }
+
+    private GradientDrawable circleBg() {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(0x55181C24);
+        g.setStroke(dp(1), 0x38FFFFFF);
+        return g;
+    }
+
+    private TextView pillBtn(String t) {
+        TextView b = new TextView(this); b.setText(t); b.setTextColor(Color.WHITE); b.setTextSize(12f);
+        b.setTypeface(Typeface.DEFAULT_BOLD); b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(14), 0, dp(14), 0);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0x99161922); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x33FFFFFF);
+        b.setBackground(g); b.setFocusable(true); b.setOnFocusChangeListener(new View.OnFocusChangeListener(){public void onFocusChange(View v, boolean f){v.setScaleX(f?1.08f:1f);v.setScaleY(f?1.08f:1f);}});
+        return b;
+    }
+
+    private void styleWhiteSeekBar(SeekBar sb) {
+        GradientDrawable bg = new GradientDrawable(); bg.setColor(0x44FFFFFF); bg.setCornerRadius(dp(2));
+        GradientDrawable fg = new GradientDrawable(); fg.setColor(0xFFFFFFFF); fg.setCornerRadius(dp(2));
+        ClipDrawable clip = new ClipDrawable(fg, Gravity.LEFT, ClipDrawable.HORIZONTAL);
+        LayerDrawable ld = new LayerDrawable(new Drawable[]{bg, clip});
+        ld.setId(0, android.R.id.background); ld.setId(1, android.R.id.progress);
+        sb.setProgressDrawable(ld);
+        GradientDrawable thumb = new GradientDrawable(); thumb.setShape(GradientDrawable.OVAL);
+        thumb.setColor(Color.WHITE); thumb.setSize(dp(14), dp(14));
+        sb.setThumb(thumb); sb.setSplitTrack(false); if (Build.VERSION.SDK_INT >= 29) { sb.setMaxHeight(dp(2)); sb.setMinHeight(dp(2)); }
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
+        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        if (Build.VERSION.SDK_INT >= 23) { WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.preferredRefreshRate = 60f; getWindow().setAttributes(lp); }
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 28) {
+            getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+        }
+        FrameLayout root = new FrameLayout(this); root.setBackgroundColor(Color.BLACK);
+        glView = new GLSurfaceView(this);
+        glView.setEGLContextClientVersion(2);
+        renderer = new VideoRenderer(new VideoRenderer.SurfaceReadyListener() {
+            public void onSurfaceReady(final Surface s) { handler.post(new Runnable(){public void run(){if(engine!=null)engine.setSurface(s);}}); }
+        });
+        glView.setRenderer(renderer);
+        glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+        root.addView(glView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+
+        hud = new RelativeLayout(this); hud.setBackgroundColor(0x55000000);
+        LinearLayout tl = new LinearLayout(this); tl.setId(View.generateViewId()); tl.setOrientation(LinearLayout.HORIZONTAL);
+        btnYt = pillBtn("YouTube"); tl.addView(btnYt, new LinearLayout.LayoutParams(-2, dp(32)));
+        btnMode = pillBtn("⚙  Menú"); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);
+        RelativeLayout.LayoutParams tlLp = new RelativeLayout.LayoutParams(-2, -2); tlLp.addRule(10); tlLp.addRule(9); tlLp.setMargins(dp(20), dp(14), 0, 0);
+        hud.addView(tl, tlLp);
+
+        btnQuality = pillBtn("Calidad"); btnQuality.setVisibility(View.GONE);
+        RelativeLayout.LayoutParams trLp = new RelativeLayout.LayoutParams(-2, dp(32)); trLp.addRule(10); trLp.addRule(11); trLp.setMargins(0, dp(14), dp(20), 0);
+        hud.addView(btnQuality, trLp);
+
+        txtFps = new TextView(this); txtFps.setTextColor(0xFFE2E8F0); txtFps.setTextSize(11f); txtFps.setVisibility(View.GONE);
+        txtFps.setPadding(dp(12), dp(6), dp(12), dp(6)); txtFps.setBackground(LiquidGlass.panelBg(14, this));
+        RelativeLayout.LayoutParams fpLp = new RelativeLayout.LayoutParams(-2, -2); fpLp.addRule(3, tl.getId()); fpLp.setMargins(dp(20), dp(8), 0, 0);
+        hud.addView(txtFps, fpLp);
+
+        LinearLayout cRow = new LinearLayout(this); cRow.setOrientation(LinearLayout.HORIZONTAL); cRow.setGravity(Gravity.CENTER);
+        btnRew = new TextView(this); btnRew.setText("- 10"); btnRew.setTextColor(Color.WHITE); btnRew.setTextSize(11.5f); btnRew.setTypeface(Typeface.DEFAULT_BOLD); btnRew.setGravity(Gravity.CENTER); btnRew.setBackground(circleBg());
+        btnRew.setVisibility(View.GONE); cRow.addView(btnRew, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        btnPlay = new TextView(this); btnPlay.setText("▶"); btnPlay.setTextColor(Color.WHITE); btnPlay.setTextSize(18f); btnPlay.setGravity(Gravity.CENTER); btnPlay.setBackground(circleBg()); btnPlay.setFocusable(true); btnPlay.setOnFocusChangeListener(new View.OnFocusChangeListener(){public void onFocusChange(View v, boolean f){v.setScaleX(f?1.12f:1f);v.setScaleY(f?1.12f:1f);}});
+        LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(dp(64), dp(64)); pLp.setMargins(dp(44),0,dp(44),0); cRow.addView(btnPlay, pLp);
+        btnFwd = new TextView(this); btnFwd.setText("10 +"); btnFwd.setTextColor(Color.WHITE); btnFwd.setTextSize(11.5f); btnFwd.setTypeface(Typeface.DEFAULT_BOLD); btnFwd.setGravity(Gravity.CENTER); btnFwd.setBackground(circleBg());
+        btnFwd.setVisibility(View.GONE); cRow.addView(btnFwd, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        RelativeLayout.LayoutParams cLp = new RelativeLayout.LayoutParams(-2, -2); cLp.addRule(13); hud.addView(cRow, cLp);
+
+        LinearLayout bot = new LinearLayout(this); bot.setOrientation(LinearLayout.VERTICAL);
+        bot.setPadding(dp(24), dp(8), dp(24), dp(14));
+        txtTime = new TextView(this); txtTime.setText("00:00 / 00:00"); txtTime.setTextColor(Color.WHITE); txtTime.setTextSize(11.5f);
+        txtTime.setTypeface(Typeface.DEFAULT_BOLD); txtTime.setPadding(dp(4), 0, 0, dp(4));
+        bot.addView(txtTime, new LinearLayout.LayoutParams(-2, -2));
+
+        seekBar = new SeekBar(this); seekBar.setMax(1000); styleWhiteSeekBar(seekBar);
+        bot.addView(seekBar, new LinearLayout.LayoutParams(-1, dp(22)));
+        RelativeLayout.LayoutParams bLp = new RelativeLayout.LayoutParams(-1, -2); bLp.addRule(12); hud.addView(bot, bLp);
+        root.addView(hud, new FrameLayout.LayoutParams(-1, -1));
+        txtGesture = new TextView(this); txtGesture.setTextColor(Color.WHITE); txtGesture.setTextSize(15f);
+        txtGesture.setTypeface(Typeface.DEFAULT_BOLD); txtGesture.setGravity(Gravity.CENTER);
+        txtGesture.setPadding(dp(20), dp(10), dp(20), dp(10));
+        GradientDrawable gBg = new GradientDrawable(); gBg.setColor(0x44141820); gBg.setCornerRadius(dp(20)); gBg.setStroke(dp(1), 0x28FFFFFF);
+        txtGesture.setBackground(gBg);
+        txtGesture.setVisibility(View.GONE);
+        FrameLayout.LayoutParams gLp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
+        gLp.setMargins(0, 0, 0, dp(90));
+        root.addView(txtGesture, gLp);
+
+        engine = new ExoEngine(this, new ExoEngine.Listener() {
+            public void onVideoSize(int w, int h) {
+                renderer.setVideoSize(w, h);
+                boolean isWide = renderer.getAspectRatio() >= 1.70f;
+                if (isWide) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                    glView.postDelayed(new Runnable(){public void run(){applyScreenScale(2);}}, 140);
+                } else {
+                    applyScreenScale(0);
+                }
+            }
+            public void onReady() { btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); }
+            public void onError(String msg) {
+                if (qVideo.size() > 1) {
+                    for (int k = 0; k < qVideo.size(); k++) {
+                        if (k != curQuality && !qVideo.get(k).contains("|||")) {
+                            curQuality = k; playStreamUrl(qVideo.get(k)); return;
+                        }
+                    }
+                    if (curQuality + 1 < qVideo.size()) { curQuality++; playStreamUrl(qVideo.get(curQuality)); return; }
+                }
+                Toast.makeText(MainActivity.this, msg, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        gallery = new VideoGallery(this, new VideoGallery.OnVideoSelected() {
+            public void onSelect(Uri uri) { gallery.setVisibility(View.GONE); qLabels.clear(); btnQuality.setVisibility(View.GONE); engine.playLocalOrUrl(uri); }
+            public void onClose() { gallery.setVisibility(View.GONE); }
+        });
+        gallery.setVisibility(View.GONE); root.addView(gallery, new FrameLayout.LayoutParams(-1, -1));
+
+        ytBrowser = new YouTubeBrowser(this, new YouTubeBrowser.OnStreamCaptured() {
+            public void onStream(String url, String title, List<String> labels, List<String> urls) {
+                if ("LOADING".equals(url)) { Toast.makeText(MainActivity.this, "Cargando video...", Toast.LENGTH_SHORT).show(); return; }
+                ytBrowser.setVisibility(View.GONE); qLabels = labels; qVideo = urls;
+                int idx = urls.indexOf(url); curQuality = idx >= 0 ? idx : 0;
+                btnQuality.setText(shortQuality(labels.get(curQuality))); btnQuality.setVisibility(labels.size() > 0 ? View.VISIBLE : View.GONE);
+                playStreamUrl(url);
+            }
+            public void onClose() { ytBrowser.setVisibility(View.GONE); }
+        });
+        ytBrowser.setVisibility(View.GONE); root.addView(ytBrowser, new FrameLayout.LayoutParams(-1, -1));
+                webSniffer = new WebSnifferBrowser(this, new WebSnifferBrowser.OnVideoPicked() {
+            public void onPick(String url, String referer) {
+                webSniffer.setVisibility(View.GONE);
+                qLabels.clear(); btnQuality.setVisibility(View.GONE);
+                engine.playLocalOrUrl(Uri.parse(url));
+            }
+            public void onClose() { webSniffer.setVisibility(View.GONE); }
+        });
+        webSniffer.setVisibility(View.GONE); root.addView(webSniffer, new FrameLayout.LayoutParams(-1, -1));
+
+        setContentView(root);
+        getWindow().getDecorView().setSystemUiVisibility(5894);
+
+                final AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        final GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            public boolean onSingleTapConfirmed(MotionEvent e) {
+                visible = !visible;
+                hud.setVisibility(visible ? View.VISIBLE : View.GONE);
+                return true;
+            }
+            public boolean onDoubleTap(MotionEvent e) {
+                int w = root.getWidth();
+                boolean right = e.getX() > w * 0.5f;
+                long now = System.currentTimeMillis();
+                if (now - lastTapTime < 950 && right == lastTapRight) seekAccum += 10;
+                else seekAccum = 10;
+                lastTapTime = now; lastTapRight = right;
+                long delta = (right ? 10000L : -10000L);
+                engine.seekTo(Math.max(0, Math.min(engine.getDuration(), engine.getCurrentPosition() + delta)));
+                txtGesture.setText(right ? ("+" + seekAccum + "s  ↻") : ("↺  -" + seekAccum + "s"));
+                txtGesture.setVisibility(View.VISIBLE);
+                handler.removeCallbacks(hideGesture);
+                handler.postDelayed(hideGesture, 950);
+                return true;
+            }
+        });
+        root.setOnTouchListener(new View.OnTouchListener() {
+            float startX = 0, startY = 0, startBright = 0.5f;
+            int startVol = 0, maxVol = 15, edgeMode = 0;
+            long downTime = 0;
+            public boolean onTouch(View v, MotionEvent ev) {
+                if (ytBrowser.getVisibility() == View.VISIBLE || gallery.getVisibility() == View.VISIBLE) return false;
+                gd.onTouchEvent(ev);
+                int w = root.getWidth(), h = root.getHeight();
+                boolean isLandNow = w > h;
+                if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+                    startX = ev.getX(); startY = ev.getY(); edgeMode = 0; downTime = System.currentTimeMillis();
+                    if (isLandNow && startY > h * 0.14f && startX < w * 0.14f) {
+                        edgeMode = 1;
+                        float curB = getWindow().getAttributes().screenBrightness;
+                        startBright = curB < 0 ? 0.5f : curB;
+                    } else if (isLandNow && startY > h * 0.14f && startX > w * 0.86f) {
+                        edgeMode = 2;
+                        maxVol = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+                        startVol = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                    }
+                } else if (ev.getAction() == MotionEvent.ACTION_MOVE && edgeMode != 0 && (System.currentTimeMillis() - downTime >= 180)) {
+                    float dy = startY - ev.getY();
+                    if (Math.abs(dy) > dp(10)) {
+                        float pctDelta = dy / (h * 0.65f);
+                        if (edgeMode == 1) {
+                            float nb = Math.max(0.02f, Math.min(1.0f, startBright + pctDelta));
+                            WindowManager.LayoutParams lp = getWindow().getAttributes();
+                            lp.screenBrightness = nb; getWindow().setAttributes(lp);
+                            txtGesture.setText("☀ Brillo: " + Math.round(nb * 100) + "%");
+                            txtGesture.setVisibility(View.VISIBLE);
+                        } else if (edgeMode == 2) {
+                            int nv = Math.max(0, Math.min(maxVol, Math.round(startVol + pctDelta * maxVol)));
+                            am.setStreamVolume(AudioManager.STREAM_MUSIC, nv, 0);
+                            txtGesture.setText("🔊 Volumen: " + Math.round((nv * 100f) / maxVol) + "%");
+                            txtGesture.setVisibility(View.VISIBLE);
+                        }
+                        handler.removeCallbacks(hideGesture);
+                        handler.postDelayed(hideGesture, 800);
+                    }
+                }
+                return true;
+            }
+        });
+        btnPlay.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(engine.isPlaying()){engine.pause();btnPlay.setText("▶");}else{engine.play();btnPlay.setText("❚❚");}}});
+        btnRew.setOnClickListener(new View.OnClickListener(){public void onClick(View v){engine.seekTo(engine.getCurrentPosition()-10000);}});
+        btnFwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){engine.seekTo(engine.getCurrentPosition()+10000);}});
+        btnYt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
+        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}});
+        btnMode.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMainMenu();}});
+        btnQuality.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showQualityMenu();}});
+
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar sb, int p, boolean u){if(u&&engine.getDuration()>0)engine.seekTo((engine.getDuration()*p)/1000);}
+            public void onStartTrackingTouch(SeekBar sb){dragging=true;}
+            public void onStopTrackingTouch(SeekBar sb){dragging=false;}
+        });
+
+                new OrientationEventListener(this) {
+            private int lastDir = 0;
+            public void onOrientationChanged(int deg) {
+                if (deg == ORIENTATION_UNKNOWN || ytBrowser.getVisibility() == View.VISIBLE || gallery.getVisibility() == View.VISIBLE) return;
+                if (deg >= 150 && deg <= 210) return;
+                int dir = lastDir;
+                if (deg >= 68 && deg <= 112) dir = 1;
+                else if (deg >= 248 && deg <= 292) dir = 2;
+                else if (deg <= 22 || deg >= 338) dir = 0;
+                if (dir != lastDir) {
+                    lastDir = dir;
+                    final boolean toLand = (dir == 1 || dir == 2);
+                    setRequestedOrientation(dir == 1 ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : (dir == 2 ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+                    glView.postDelayed(new Runnable(){public void run(){
+                        boolean isWide = renderer.getAspectRatio() >= 1.70f;
+                        applyScreenScale((toLand && isWide) ? 2 : 0);
+                    }}, 140);
+                }
+            }
+        }.enable();
+        applyScreenScale(0);
+        handleIntent(getIntent());
+        handler.post(tick);
+    }
+
+    private final Runnable tick = new Runnable() {
+        public void run() {
+            if (engine != null) {
+                long pos = engine.getCurrentPosition(), dur = engine.getDuration();
+                txtTime.setText(fmt(pos) + " / " + fmt(dur));
+                if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
+                if (showStats) txtFps.setText(String.format(Locale.US, "Fuente: %.1f FPS  •  Salida: %.1f FPS", renderer.getSourceFps(), renderer.getOutputFps()));
+            }
+            handler.postDelayed(this, 300);
+        }
+    };
+
+        private void playStreamUrl(String url) {
+        if (url == null || url.isEmpty() || "LOADING".equals(url)) return;
+        if (url.contains("|||")) {
+            String[] p = url.split("\\|\\|\\|");
+            engine.playMerged(p[0], p.length > 1 ? p[1] : "");
+        } else {
+            engine.playLocalOrUrl(Uri.parse(url));
+        }
+    }
+
+        private String shortQuality(String raw) {
+        if (raw == null) return "HD";
+        String q = raw.replace(" (HQ)", "").trim().toLowerCase();
+        boolean is60 = q.contains("60");
+        if (q.startsWith("2160p")) return is60 ? "4K 60" : "4K";
+        if (q.startsWith("1440p")) return is60 ? "2K 60" : "2K";
+        if (q.startsWith("1080p")) return is60 ? "FHD 60" : "FHD";
+        if (q.startsWith("720p")) return is60 ? "HD 60" : "HD";
+        if (q.startsWith("480p")) return "SD";
+        if (q.startsWith("360p")) return "LD";
+        return raw.replace(" (HQ)", "").trim();
+    }
+
+    private String fmt(long ms) { long s = ms / 1000; return String.format(Locale.US, "%02d:%02d", s / 60, s % 60); }
+
+    private void applyScreenScale(int mode) {
+        scaleMode = mode;
+        renderer.setScaleMode(mode);
+        DisplayMetrics dm = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+        int sw = dm.widthPixels, sh = dm.heightPixels;
+        int w = sw, h = sh;
+        if (mode == 0) {
+            float vR = renderer.getAspectRatio();
+            if (sw > sh) { w = (int)(sh * vR); h = sh; if (w > sw) { w = sw; h = (int)(sw / vR); } }
+            else { w = sw; h = (int)(sw / vR); if (h > sh) { h = sh; w = (int)(sh * vR); } }
+        } else if (mode == 1) {
+            w = (int)(sw * 1.25f); h = (int)(sh * 1.25f);
+        }
+        glView.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
+        glView.requestLayout();
+    }
+    private void showMainMenu() {
+        final android.app.Dialog d = new android.app.Dialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        final String[] mNames = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar"};
+        final String[] sNames = {"Original", "Zoom", "Pantalla completa"};
+                if (!qLabels.isEmpty()) {
+            card.addView(LiquidGlass.makeRow(this, "🎞", "Calidad de video", shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
+                d.dismiss(); showQualityMenu();
+            }}));
+        }
+        card.addView(LiquidGlass.makeRow(this, "✦", "Efecto de video", mNames[curMode] + " ›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showGlassSelect("Efecto de video", mNames, curMode, new java.util.function.IntConsumer(){public void accept(int i){curMode=i;renderer.setMode(i);}});
+        }}));
+        final String[] fsrNames = {"Off", "LS1 (Lossless)", "Anime4K (Bordes)", "NIS (NVIDIA)", "Bicubic (Suave)"};
+        card.addView(LiquidGlass.makeRow(this, "🔍", "Escalador Lossless", fsrNames[renderer.getFsrMode()] + " ›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showGlassSelect("Escalador Lossless", fsrNames, renderer.getFsrMode(), new java.util.function.IntConsumer(){public void accept(int i){
+                renderer.setFsrMode(i); if (i > 0) renderer.setEnhance(false);
+                
+            }});
+        }}));
+        card.addView(LiquidGlass.makeRow(this, "✨", "Mejorador", renderer.isEnhance() ? "Activado" : "Desactivado", new View.OnClickListener(){public void onClick(View v){
+            boolean nx = !renderer.isEnhance(); renderer.setEnhance(nx); if (nx) renderer.setFsrMode(0);
+            
+            d.dismiss();
+        }}));
+        card.addView(LiquidGlass.makeRow(this, "⛶", "Ajuste de pantalla", sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showGlassSelect("Ajuste de pantalla", sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
+        }}));
+        card.addView(LiquidGlass.makeRow(this, "📊", "Estadísticas FPS", showStats ? "Activado" : "Desactivado", new View.OnClickListener(){public void onClick(View v){
+            showStats = !showStats; txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE); d.dismiss();
+        }}));
+        card.addView(LiquidGlass.makeRow(this, "▣", "Videos locales", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openGal();}}));
+        card.addView(LiquidGlass.makeRow(this, "▶", "YouTube", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
+        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}}));
+        card.addView(LiquidGlass.makeRow(this, "🔗", "Enlace URL", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openLinkDialog();}}));
+        d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
+        if (d.getWindow()!=null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        d.show();
+    }
+
+    private void showGlassSelect(String title, String[] items, int sel, java.util.function.IntConsumer cb) {
+        final android.app.Dialog d = new android.app.Dialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        TextView h = new TextView(this); h.setText(title); h.setTextColor(Color.WHITE); h.setTextSize(15); h.setTypeface(Typeface.DEFAULT_BOLD); h.setPadding(0,0,0,dp(10)); card.addView(h);
+        for (int i = 0; i < items.length; i++) {
+            final int idx = i;
+            boolean isGen = "Generar".equals(items[i]);
+            LinearLayout row = LiquidGlass.makeRow(this, i == sel ? "✓" : "  ", items[i], isGen ? ("X" + renderer.getLsfgMult() + " (Mantener)") : "", new View.OnClickListener(){public void onClick(View v){cb.accept(idx);d.dismiss();}});
+            if (isGen) {
+                row.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){d.dismiss();showGenMultMenu();return true;}});
+            }
+            card.addView(row);
+        }
+        d.setContentView(card, new ViewGroup.LayoutParams(dp(320), -2));
+        if (d.getWindow()!=null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        d.show();
+    }
+
+    private void showGenMultMenu() {
+        final String[] mults = {"X2 (Fluido)", "X3 (Ultra)", "X4 (Máximo)"};
+        int curM = Math.max(0, Math.min(2, renderer.getLsfgMult() - 2));
+        showGlassSelect("Multiplicador Generar", mults, curM, new java.util.function.IntConsumer(){public void accept(int i){
+            curMode = 3; renderer.setMode(3); renderer.setLsfgMult(i + 2);
+        }});
+    }
+    private void showQualityMenu() {
+        if (qLabels.isEmpty()) return;
+        showGlassSelect("Calidad", qLabels.toArray(new String[0]), curQuality, new java.util.function.IntConsumer(){public void accept(int i){
+            curQuality = i; btnQuality.setText(shortQuality(qLabels.get(i))); long pos = engine.getCurrentPosition();
+            playStreamUrl(qVideo.get(i)); engine.seekTo(pos);
+        }});
+    }
+
+    private void openLinkDialog() {
+        webSniffer.setVisibility(View.VISIBLE);
+        webSniffer.openUrl("");
+    }
+
+    private void openGal() {
+        String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_EXTERNAL_STORAGE;
+        if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{p}, 10); return; }
+        boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
+        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); gallery.setVisibility(View.VISIBLE); gallery.reload(this);
+    }
+
+    private void handleIntent(Intent in) {
+        if (in == null) return;
+        if (Intent.ACTION_VIEW.equals(in.getAction()) && in.getData() != null) engine.playLocalOrUrl(in.getData());
+        else if (Intent.ACTION_SEND.equals(in.getAction()) && in.getStringExtra(Intent.EXTRA_TEXT) != null) {
+            ytBrowser.setVisibility(View.VISIBLE); ytBrowser.openHome();
+        }
+    }
+
+        @Override
+    public void onBackPressed() {
+        if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) {
+            ytBrowser.setVisibility(View.GONE);
+            return;
+        }
+        if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) { webSniffer.setVisibility(View.GONE); return; }
+        if (gallery != null && gallery.getVisibility() == View.VISIBLE) {
+            gallery.setVisibility(View.GONE);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override protected void onNewIntent(Intent in) { super.onNewIntent(in); handleIntent(in); }
+    @Override protected void onPause() { super.onPause(); if (engine != null) engine.pause(); glView.onPause(); }
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); glView.postDelayed(new Runnable(){public void run(){applyScreenScale(scaleMode);}}, 100); }
+    @Override protected void onResume() { super.onResume(); glView.onResume(); }
+    @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacks(tick); if (engine != null) engine.release(); }
+}

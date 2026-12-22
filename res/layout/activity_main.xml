@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://android.com"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#050B14">
+
+    <android.opengl.GLSurfaceView
+        android:id="@+id/glSurfaceView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Barra Superior Liquid Glass Azul -->
+    <LinearLayout
+        android:id="@+id/topBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_margin="14dp"
+        android:padding="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@drawable/liquid_glass_blue">
+
+        <Button
+            android:id="@+id/btnPickVideo"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="📂 Videos"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/liquid_glass_blue"
+            android:paddingLeft="14dp" />
+
+        <TextView
+            android:id="@+id/txtFpsInfo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="60 FPS • Modo: Crear"
+            android:textColor="#E0F7FA"
+            android:textStyle="bold"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnMode"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="Modo: Crear"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/liquid_glass_blue"
+            android:paddingLeft="12dp" />
+    </LinearLayout>
+
+    <!-- Controles Centrales: -10s | Play/Pausa | +10s -->
+    <LinearLayout
+        android:id="@+id/centerControls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:padding="16dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:background="@drawable/liquid_glass_blue">
+
+        <Button
+            android:id="@+id/btnRewind"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:text="-10s"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:background="@drawable/liquid_glass_btn" />
+
+        <Button
+            android:id="@+id/btnPlayPause"
+            android:layout_width="82dp"
+            android:layout_height="82dp"
+            android:layout_marginLeft="24dp"
+            android:text="❚❚"
+            android:textSize="22sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:background="@drawable/liquid_glass_btn" />
+
+        <Button
+            android:id="@+id/btnForward"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:text="+10s"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:background="@drawable/liquid_glass_btn" />
+    </LinearLayout>
+
+    <!-- Barra Inferior de Progreso -->
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_margin="14dp"
+        android:padding="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@drawable/liquid_glass_blue">
+
+        <TextView
+            android:id="@+id/txtTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="00:00 / 00:00"
+            android:textColor="#E0F7FA"
+            android:textSize="12sp"
+            android:layout_marginEnd="10dp" />
+
+        <SeekBar
+            android:id="@+id/seekBar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+    </LinearLayout>
+</FrameLayout>
