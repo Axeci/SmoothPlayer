@@ -151,6 +151,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uPrevTex"), 1);
 
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uMode"), mode);
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uGenMult"), lsfgMult);
         GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uFlowScale"), flowScale);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uLsfgScaleType"), lsfgScaleType);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uFsrMode"), fsrMode);

@@ -23,6 +23,7 @@ public class NativeEngine {
         "uniform sampler2D uPrevTex;\n" +
         "uniform float uBlendFactor;\n" +
         "uniform int uMode;\n" +
+        "uniform int uGenMult;\n" +
         "uniform int uEnhance;\n" +
         "uniform int uFsrMode;\n" +
         "uniform vec2 uTexelSize;\n" +
@@ -36,11 +37,12 @@ public class NativeEngine {
         "            float th = (uMode == 2) ? 0.14 : 0.16;\n" +
         "            float mask = 1.0 - smoothstep(0.02, th, length(curr.rgb - prev.rgb));\n" +
         "            gl_FragColor = mix(curr, mix(prev, curr, uBlendFactor), mask);\n" +
-                                                        "        } else if (uMode == 3) {\n" +
+                                                                "        } else if (uMode == 3) {\n" +
         "            vec3 W = vec3(0.299, 0.587, 0.114);\n" +
         "            float dC = abs(dot(curr.rgb, W) - dot(prev.rgb, W));\n" +
         "            float sceneCut = 1.0 - smoothstep(0.28, 0.50, dC);\n" +
-        "            vec2 px = vec2(1.0 / 640.0, 1.0 / 360.0) * 4.5;\n" +
+        "            float multScale = (uGenMult >= 4) ? 2.2 : (uGenMult == 3 ? 1.6 : 1.0);\n" +
+        "            vec2 px = vec2(1.0 / 640.0, 1.0 / 360.0) * (4.5 * multScale);\n" +
         "            vec2 mv = vec2(0.0);\n" +
         "            float best = dC * 0.94;\n" +
         "            for (int i = 0; i < 4; i++) {\n" +
@@ -50,12 +52,21 @@ public class NativeEngine {
         "                float e = abs(dot(samplePrev(vTexCoord - h).rgb, W) - dot(texture2D(uCurrTex, clamp(vTexCoord + h, 0.002, 0.998)).rgb, W)) + 0.004;\n" +
         "                if (e < best) { best = e; mv = d; }\n" +
         "            }\n" +
-        "            float t = uBlendFactor * uBlendFactor * (3.0 - 2.0 * uBlendFactor);\n" +
+        "            float t = (uGenMult >= 3) ? uBlendFactor : (uBlendFactor * uBlendFactor * (3.0 - 2.0 * uBlendFactor));\n" +
         "            vec4 fW = samplePrev(vTexCoord - mv * t);\n" +
         "            vec4 bW = texture2D(uCurrTex, clamp(vTexCoord + mv * (1.0 - t), 0.001, 0.999));\n" +
-        "            float match = 1.0 - smoothstep(0.02, 0.08, length(fW.rgb - bW.rgb));\n" +
+        "            vec4 res = mix(fW, bW, t);\n" +
+        "            if (uGenMult >= 3) {\n" +
+        "                float span = (uGenMult >= 4) ? 0.18 : 0.12;\n" +
+        "                float tA = clamp(t - span, 0.0, 1.0);\n" +
+        "                float tB = clamp(t + span, 0.0, 1.0);\n" +
+        "                vec4 sA = mix(samplePrev(vTexCoord - mv * tA), texture2D(uCurrTex, clamp(vTexCoord + mv * (1.0 - tA), 0.001, 0.999)), tA);\n" +
+        "                vec4 sB = mix(samplePrev(vTexCoord - mv * tB), texture2D(uCurrTex, clamp(vTexCoord + mv * (1.0 - tB), 0.001, 0.999)), tB);\n" +
+        "                res = (uGenMult >= 4) ? (sA * 0.30 + res * 0.40 + sB * 0.30) : (sA * 0.25 + res * 0.50 + sB * 0.25);\n" +
+        "            }\n" +
+        "            float match = 1.0 - smoothstep(0.02, 0.09, length(fW.rgb - bW.rgb));\n" +
         "            vec4 linear = mix(prev, curr, t);\n" +
-        "            gl_FragColor = mix(curr, mix(linear, mix(fW, bW, t), match), sceneCut);\n" +
+        "            gl_FragColor = mix(curr, mix(linear, res, match), sceneCut);\n" +
         "        }\n" +
 "    }\n" +
         "    int scaler = (uFsrMode > 0) ? uFsrMode : (uEnhance == 1 ? 1 : 0);\n" +
