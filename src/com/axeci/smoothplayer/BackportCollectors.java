@@ -5,17 +5,37 @@ import java.util.function.*;
 import java.util.stream.*;
 
 public class BackportCollectors {
-    public static <T> Collector<T, ?, List<T>> toUnmodifiableList() {
-        return Collectors.collectingAndThen(Collectors.toList(), Collections::unmodifiableList);
+    public static <T> Collector<T, List<T>, List<T>> toUnmodifiableList() {
+        return Collector.of(
+            new Supplier<List<T>>() { public List<T> get() { return new ArrayList<T>(); } },
+            new BiConsumer<List<T>, T>() { public void accept(List<T> l, T t) { l.add(t); } },
+            new BinaryOperator<List<T>>() { public List<T> apply(List<T> a, List<T> b) { a.addAll(b); return a; } },
+            new Function<List<T>, List<T>>() { public List<T> apply(List<T> l) { return Collections.unmodifiableList(l); } }
+        );
     }
-    public static <T> Collector<T, ?, Set<T>> toUnmodifiableSet() {
-        return Collectors.collectingAndThen(Collectors.toSet(), Collections::unmodifiableSet);
+    public static <T> Collector<T, Set<T>, Set<T>> toUnmodifiableSet() {
+        return Collector.of(
+            new Supplier<Set<T>>() { public Set<T> get() { return new HashSet<T>(); } },
+            new BiConsumer<Set<T>, T>() { public void accept(Set<T> s, T t) { s.add(t); } },
+            new BinaryOperator<Set<T>>() { public Set<T> apply(Set<T> a, Set<T> b) { a.addAll(b); return a; } },
+            new Function<Set<T>, Set<T>>() { public Set<T> apply(Set<T> s) { return Collections.unmodifiableSet(s); } }
+        );
     }
-    public static <T, K, U> Collector<T, ?, Map<K, U>> toUnmodifiableMap(Function<? super T, ? extends K> k, Function<? super T, ? extends U> v) {
-        return Collectors.collectingAndThen(Collectors.toMap(k, v), Collections::unmodifiableMap);
+    public static <T, K, U> Collector<T, Map<K, U>, Map<K, U>> toUnmodifiableMap(final Function<? super T, ? extends K> k, final Function<? super T, ? extends U> v) {
+        return Collector.of(
+            new Supplier<Map<K, U>>() { public Map<K, U> get() { return new HashMap<K, U>(); } },
+            new BiConsumer<Map<K, U>, T>() { public void accept(Map<K, U> m, T t) { m.put(k.apply(t), v.apply(t)); } },
+            new BinaryOperator<Map<K, U>>() { public Map<K, U> apply(Map<K, U> a, Map<K, U> b) { a.putAll(b); return a; } },
+            new Function<Map<K, U>, Map<K, U>>() { public Map<K, U> apply(Map<K, U> m) { return Collections.unmodifiableMap(m); } }
+        );
     }
-    public static <T, K, U> Collector<T, ?, Map<K, U>> toUnmodifiableMap(Function<? super T, ? extends K> k, Function<? super T, ? extends U> v, BinaryOperator<U> m) {
-        return Collectors.collectingAndThen(Collectors.toMap(k, v, m), Collections::unmodifiableMap);
+    public static <T, K, U> Collector<T, Map<K, U>, Map<K, U>> toUnmodifiableMap(final Function<? super T, ? extends K> k, final Function<? super T, ? extends U> v, final BinaryOperator<U> mg) {
+        return Collector.of(
+            new Supplier<Map<K, U>>() { public Map<K, U> get() { return new HashMap<K, U>(); } },
+            new BiConsumer<Map<K, U>, T>() { public void accept(Map<K, U> m, T t) { K key = k.apply(t); U val = v.apply(t); m.put(key, m.containsKey(key) ? mg.apply(m.get(key), val) : val); } },
+            new BinaryOperator<Map<K, U>>() { public Map<K, U> apply(Map<K, U> a, Map<K, U> b) { for (Map.Entry<K, U> e : b.entrySet()) { K key = e.getKey(); a.put(key, a.containsKey(key) ? mg.apply(a.get(key), e.getValue()) : e.getValue()); } return a; } },
+            new Function<Map<K, U>, Map<K, U>>() { public Map<K, U> apply(Map<K, U> m) { return Collections.unmodifiableMap(m); } }
+        );
     }
     public static <T> Collector<T, ?, List<T>> toList() { return Collectors.toList(); }
     public static <T> Collector<T, ?, Set<T>> toSet() { return Collectors.toSet(); }
