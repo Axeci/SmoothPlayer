@@ -191,7 +191,7 @@ public class YouTubeBrowser extends FrameLayout {
                                 }
                             }
                             adapter.notifyDataSetChanged();
-                        } catch (Exception ignored) {}
+                        } catch (Throwable ignored) {}
                     }
                 });
             }
@@ -238,14 +238,14 @@ public class YouTubeBrowser extends FrameLayout {
     }
 
     public void openHome() {
-        new Thread(new Runnable() { public void run() { try { RealYtExtractor.init(); } catch (Exception e) {} } }).start();
+        new Thread(new Runnable() { public void run() { try { RealYtExtractor.init(); } catch (Throwable e) {} } }).start();
         if (items.isEmpty()) loadSection("");
     }
     private String ytBase() { String d = String.valueOf((char)46); return "https://m" + d + "youtube" + d + "com"; }
     private void loadSection(String p) { isPlayingTarget = false; isAppending = false; engineWeb.loadUrl(ytBase() + p); }
     private void searchYouTube(String q) {
         try { isPlayingTarget = false; isAppending = false; engineWeb.loadUrl(ytBase() + "/results?search_query=" + URLEncoder.encode(q, "UTF-8")); }
-        catch (Exception e) {}
+        catch (Throwable e) {}
     }
     private void playVideoById(String id, final String t) {
         setVisibility(View.GONE);
@@ -268,7 +268,7 @@ public class YouTubeBrowser extends FrameLayout {
                             try {
                                 int r = Integer.parseInt(lb.substring(0, pPos).trim());
                                 if (r < 1080 && r > maxBelow) { maxBelow = r; idxMaxBelow = i; }
-                            } catch (Exception ignored) {}
+                            } catch (Throwable ignored) {}
                         }
                     }
                 }
@@ -321,7 +321,7 @@ public class YouTubeBrowser extends FrameLayout {
             opt.inPreferredConfig = Bitmap.Config.RGB_565;
             Bitmap b = BitmapFactory.decodeStream(i, null, opt);
             i.close(); return b;
-        } catch (Exception e) { return null; }
+        } catch (Throwable e) { return null; }
     }
     private GradientDrawable ytBox(Context c, int r, int bg, int st) {
         float d = c.getResources().getDisplayMetrics().density;

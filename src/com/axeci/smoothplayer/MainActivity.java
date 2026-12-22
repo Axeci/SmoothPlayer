@@ -178,15 +178,20 @@ public class MainActivity extends Activity {
         engine = new ExoEngine(this, new ExoEngine.Listener() {
             public void onVideoSize(int w, int h) {
                 renderer.setVideoSize(w, h);
+                int defZ = LiquidGlass.prefs(MainActivity.this).getInt("def_zoom", 0);
                 boolean isWide = renderer.getAspectRatio() >= 1.70f;
-                if (isWide) {
+                if (defZ > 0) {
+                    final int fixedScale = defZ - 1;
+                    if (isWide || fixedScale == 2) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                    glView.postDelayed(new Runnable(){public void run(){applyScreenScale(fixedScale);}}, 140);
+                } else if (isWide) {
                     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
                     glView.postDelayed(new Runnable(){public void run(){applyScreenScale(2);}}, 140);
                 } else {
                     applyScreenScale(0);
                 }
             }
-            public void onReady() { btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); }
+            public void onReady() { btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
             public void onError(String msg) {
                 if (qVideo.size() > 1) {
                     for (int k = 0; k < qVideo.size(); k++) {
@@ -261,6 +266,7 @@ public class MainActivity extends Activity {
             public boolean onSingleTapConfirmed(MotionEvent e) {
                 visible = !visible;
                 hud.setVisibility(visible ? View.VISIBLE : View.GONE);
+                resetHudTimer();
                 return true;
             }
             public boolean onDoubleTap(MotionEvent e) {
@@ -364,6 +370,14 @@ public class MainActivity extends Activity {
         applyScreenScale(0);
         handleIntent(getIntent());
         handler.post(tick);
+    }
+
+        private final Runnable hideHudTask = new Runnable() {
+        public void run() { visible = false; if (hud != null) hud.setVisibility(View.GONE); }
+    };
+    private void resetHudTimer() {
+        handler.removeCallbacks(hideHudTask);
+        if (visible) handler.postDelayed(hideHudTask, 3000);
     }
 
     private final Runnable tick = new Runnable() {

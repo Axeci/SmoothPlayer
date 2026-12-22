@@ -33,7 +33,7 @@ public class RealYtExtractor {
                     String d = String.valueOf((char)46);
                     String ck = CookieManager.getInstance().getCookie("https://www" + d + "youtube" + d + "com");
                     if (ck != null && !ck.isEmpty()) rb.addHeader("Cookie", ck);
-                } catch (Exception ignored) {}
+                } catch (Throwable ignored) {}
                 for (Map.Entry<String, List<String>> e : request.headers().entrySet()) {
                     for (String val : e.getValue()) rb.addHeader(e.getKey(), val);
                 }
@@ -59,7 +59,7 @@ public class RealYtExtractor {
                     if ("video/av01".equalsIgnoreCase(type)) return true;
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
         return false;
     }
 
@@ -110,7 +110,7 @@ final String t = info.getName(), a = bestAudio;
                         return;
 }
                     }
-                } catch (Exception ignored) {}
+                } catch (Throwable ignored) {}
 
                 // Intento 2 (Respaldo automatico): Invidious / Piped JSON API via OkHttp
                 String[] apis = new String[]{
@@ -176,7 +176,7 @@ final String t = info.getName(), a = bestAudio;
                                 main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, vUrls, fAudio); } });
                                 return;
                             }
-                        } catch (Exception ignored) {}
+                        } catch (Throwable ignored) {}
                 }
 
                 initialized = false; client.connectionPool().evictAll();

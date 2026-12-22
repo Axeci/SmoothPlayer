@@ -287,6 +287,16 @@ public class HomeDashboard extends FrameLayout {
             }
         }));
 
+                final String[] zooms = {"Automático", "Original", "Estirar", "Pantalla completa"};
+        int defZoom = sp.getInt("def_zoom", 0);
+        card.addView(LiquidGlass.makeRow(ctx, "📐", "Zoom por defecto", zooms[defZoom] + " ›", new OnClickListener() {
+            public void onClick(View v) {
+                int nxt = (sp.getInt("def_zoom", 0) + 1) % zooms.length;
+                sp.edit().putInt("def_zoom", nxt).apply();
+                d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+            }
+        }));
+
         boolean defEnh = sp.getBoolean("def_enhance", false);
         card.addView(LiquidGlass.makeRow(ctx, "✨", "Mejorador por defecto", defEnh ? "Activado" : "Desactivado", new OnClickListener() {
             public void onClick(View v) {
