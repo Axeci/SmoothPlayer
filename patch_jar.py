@@ -4,7 +4,9 @@ def patch_class(data):
     old_dec = b"java/net/URLDecoder"
     old_enc = b"java/net/URLEncoder"
     new_cls = b"com/axeci/smoothplayer/BackportUrlCodec"
-    if old_dec not in data and old_enc not in data:
+    old_col = b"java/util/stream/Collectors"
+    new_col = b"com/axeci/smoothplayer/BackportCollectors"
+    if old_dec not in data and old_enc not in data and old_col not in data:
         return data
     if len(data) < 10 or data[:4] != b"\xca\xfe\xba\xbe":
         return data
@@ -41,6 +43,9 @@ def patch_class(data):
         ent = entries[idx]
         if ent and ent[0] == 1 and ent[1] in (old_dec, old_enc):
             entries[idx] = (1, new_cls)
+            changed = True
+        elif ent and ent[0] == 1 and ent[1] == old_col:
+            entries[idx] = (1, new_col)
             changed = True
     if not changed:
         return data
