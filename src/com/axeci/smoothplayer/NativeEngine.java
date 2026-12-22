@@ -36,30 +36,31 @@ public class NativeEngine {
         "            float th = (uMode == 2) ? 0.14 : 0.16;\n" +
         "            float mask = 1.0 - smoothstep(0.02, th, length(curr.rgb - prev.rgb));\n" +
         "            gl_FragColor = mix(curr, mix(prev, curr, uBlendFactor), mask);\n" +
-                                "        } else if (uMode == 3) {\n" +
+                                        "        } else if (uMode == 3) {\n" +
         "            vec3 W = vec3(0.299, 0.587, 0.114);\n" +
         "            float dC = abs(dot(curr.rgb, W) - dot(prev.rgb, W));\n" +
-        "            float sceneCut = 1.0 - smoothstep(0.32, 0.55, dC);\n" +
-        "            vec2 px = vec2(1.0 / 960.0, 1.0 / 540.0);\n" +
-        "            vec3 cR = texture2D(uCurrTex, clamp(vTexCoord + vec2(px.x, 0.0), 0.001, 0.999)).rgb;\n" +
-        "            vec3 cD = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0, px.y), 0.001, 0.999)).rgb;\n" +
-        "            vec2 grad = vec2(dot(cR - curr.rgb, W), dot(cD - curr.rgb, W));\n" +
-        "            vec2 tangent = vec2(-grad.y, grad.x);\n" +
-        "            float gLen = length(tangent);\n" +
-        "            vec2 dir = (gLen > 0.005) ? (tangent / gLen) * px * 1.2 : vec2(0.0);\n" +
-        "            float t = uBlendFactor * uBlendFactor * (3.0 - 2.0 * uBlendFactor);\n" +
-        "            vec4 p0 = prev;\n" +
-        "            vec4 p1 = samplePrev(vTexCoord + dir * (1.0 - t));\n" +
-        "            vec4 p2 = samplePrev(vTexCoord - dir * (1.0 - t));\n" +
-        "            vec4 c0 = curr;\n" +
-        "            vec4 c1 = texture2D(uCurrTex, clamp(vTexCoord + dir * t, 0.001, 0.999));\n" +
-        "            vec4 c2 = texture2D(uCurrTex, clamp(vTexCoord - dir * t, 0.001, 0.999));\n" +
-        "            vec4 prevSmooth = p0 * 0.5 + (p1 + p2) * 0.25;\n" +
-        "            vec4 currSmooth = c0 * 0.5 + (c1 + c2) * 0.25;\n" +
-        "            float lineProtect = 1.0 - smoothstep(0.04, 0.18, gLen);\n" +
-        "            vec4 blended = mix(prevSmooth, currSmooth, t);\n" +
-        "            vec4 crispBlend = mix(prev, curr, t);\n" +
-        "            gl_FragColor = mix(curr, mix(crispBlend, blended, lineProtect), sceneCut);\n" +
+        "            float sceneCut = 1.0 - smoothstep(0.30, 0.52, dC);\n" +
+        "            vec2 px = vec2(1.0 / 320.0, 1.0 / 180.0) * 3.8;\n" +
+        "            vec2 off = px * 0.65;\n" +
+        "            vec2 mv = vec2(0.0);\n" +
+        "            float best = dC * 0.96;\n" +
+        "            for (int i = 0; i < 8; i++) {\n" +
+        "                float a = float(i) * 0.785398;\n" +
+        "                vec2 d = vec2(cos(a), sin(a)) * px;\n" +
+        "                vec2 h = d * 0.5;\n" +
+        "                float e0 = abs(dot(samplePrev(vTexCoord - h).rgb, W) - dot(texture2D(uCurrTex, clamp(vTexCoord + h, 0.002, 0.998)).rgb, W));\n" +
+        "                float e1 = abs(dot(samplePrev(vTexCoord + off - h).rgb, W) - dot(texture2D(uCurrTex, clamp(vTexCoord + off + h, 0.002, 0.998)).rgb, W));\n" +
+        "                float e2 = abs(dot(samplePrev(vTexCoord - off - h).rgb, W) - dot(texture2D(uCurrTex, clamp(vTexCoord - off + h, 0.002, 0.998)).rgb, W));\n" +
+        "                float sad = (e0 + e1 + e2) * 0.3333 + 0.005;\n" +
+        "                if (sad < best) { best = sad; mv = d; }\n" +
+        "            }\n" +
+        "            float t = clamp(pow(max(0.001, uBlendFactor), 0.88), 0.0, 1.0);\n" +
+        "            vec4 fW = samplePrev(vTexCoord - mv * t);\n" +
+        "            vec4 bW = texture2D(uCurrTex, clamp(vTexCoord + mv * (1.0 - t), 0.001, 0.999));\n" +
+        "            float match = 1.0 - smoothstep(0.025, 0.11, length(fW.rgb - bW.rgb));\n" +
+        "            vec4 warped = mix(fW, bW, t);\n" +
+        "            vec4 linear = mix(prev, curr, t);\n" +
+        "            gl_FragColor = mix(curr, mix(linear, warped, match), sceneCut);\n" +
         "        }\n" +
 "    }\n" +
         "    int scaler = (uFsrMode > 0) ? uFsrMode : (uEnhance == 1 ? 1 : 0);\n" +
