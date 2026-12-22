@@ -29,7 +29,7 @@ public class VideoGallery extends LinearLayout {
         top.addView(close, new LayoutParams(-2, dp(c, 34)));
         addView(top, new LayoutParams(-1, -2));
 
-        GridView grid = new GridView(c); grid.setNumColumns(2); grid.setItemsCanFocus(true);
+        GridView grid = new GridView(c); grid.setNumColumns(2);
         grid.setHorizontalSpacing(dp(c, 10)); grid.setVerticalSpacing(dp(c, 10));
         grid.setPadding(0, dp(c, 12), 0, 0);
 
