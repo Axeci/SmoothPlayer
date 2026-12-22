@@ -98,14 +98,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public synchronized void onFrameAvailable(SurfaceTexture st) {
         frameAvailable = true;
         long now = System.nanoTime();
-        long pts = st.getTimestamp();
-        if (pts > 0 && lastPtsNs > 0 && pts > lastPtsNs) {
-            long dPts = pts - lastPtsNs;
-            if (dPts > 10000000L && dPts < 250000000L) {
-                frameIntervalNs = (frameIntervalNs * 3 + dPts) / 4;
-            }
-        }
-        if (pts > 0) lastPtsNs = pts;
+
         srcCounter++;
         if (lastSrcCalcTime == 0) lastSrcCalcTime = now;
         else if (now - lastSrcCalcTime >= 500000000L) {
@@ -124,7 +117,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
                 if (lastFrameTimeNs > 0) {
                     long delta = now - lastFrameTimeNs;
                     if (delta > 10000000L && delta < 250000000L) {
-                        frameIntervalNs = (frameIntervalNs * 3 + delta) / 4;
+                        frameIntervalNs = (frameIntervalNs * 7 + delta) / 8;
                         sourceFps = 1000000000.0f / frameIntervalNs;
                     }
                 }
