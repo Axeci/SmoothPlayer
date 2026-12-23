@@ -22,7 +22,10 @@ import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.SeekParameters;
+import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
@@ -67,9 +70,13 @@ public class ExoEngine {
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
-        player = new ExoPlayer.Builder(appCtx)
+        DefaultRenderersFactory rf = new DefaultRenderersFactory(appCtx)
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
+        player = new ExoPlayer.Builder(appCtx, rf)
             .setMediaSourceFactory(mediaFactory)
             .setLoadControl(loadControl)
+            .setSeekParameters(SeekParameters.CLOSEST_SYNC)
             .build();
 
         player.setRepeatMode(Player.REPEAT_MODE_ONE);
@@ -142,6 +149,11 @@ public class ExoEngine {
             String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            boolean isLocalStream = lowU.contains("127.0.0.1") || lowU.contains("localhost") || lowU.contains("192.168.") || lowU.contains("10.");
+            if (isLocalStream) {
+                h.put("Accept-Encoding", "identity");
+                h.put("Connection", "close");
+            } Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
             if (ref != null) {
                 String orig = ref;
                 try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
@@ -157,7 +169,12 @@ public class ExoEngine {
                     .setConnectTimeoutMs(20000)
                     .setReadTimeoutMs(25000)
                     .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
+            DefaultExtractorsFactory ef = new DefaultExtractorsFactory()
+                .setConstantBitrateSeekingEnabled(true)
+                .setConstantBitrateSeekingAlwaysEnabled(true);
+            mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
         }
         MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
         if (extSubs != null && !extSubs.isEmpty()) {
