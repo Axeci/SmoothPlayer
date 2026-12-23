@@ -12,7 +12,7 @@ cur_code = int(m_code.group(1))
 new_code = cur_code + 1
 builds = new_code - 10
 minor = max(0, builds // 5)
-ver_name = f"1.{minor}"
+ver_name = "1.1"
 
 xml = re.sub(r'android:versionCode="\d+"', f'android:versionCode="{new_code}"', xml, count=1)
 xml = re.sub(r'android:versionName="[^"]*"', f'android:versionName="{ver_name}"', xml, count=1)

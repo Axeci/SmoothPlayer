@@ -28,6 +28,7 @@ public class HomeDashboard extends FrameLayout {
 
     public HomeDashboard(final Context ctx, final HomeActions act) {
         super(ctx);
+        Lang.init(ctx);
         this.actions = act;
         setBackgroundColor(0xFF121013);
 
@@ -51,7 +52,7 @@ public class HomeDashboard extends FrameLayout {
         contentCol.addView(appTitle);
 
         appSub = new TextView(ctx);
-        appSub.setText("Reproductor fluido • 60 FPS & Lossless");
+        appSub.setText(Lang.t("sub"));
         appSub.setTextSize(13f);
         appSub.setPadding(0, dp(ctx, 2), 0, dp(ctx, 18));
         contentCol.addView(appSub);
@@ -106,7 +107,7 @@ public class HomeDashboard extends FrameLayout {
 
         // Tarjeta Principal Grande (Estilo Pixel Launcher) -> YouTube
         int heroColor = Color.argb(235, Color.red(acc), Color.green(acc), Color.blue(acc));
-        LinearLayout ytCard = makeTile(ctx, "▶", "YouTube", "Explora y reproduce en FHD con fluidez", heroColor, Color.WHITE, 0xEEFFFFFF, true, new OnClickListener() {
+        LinearLayout ytCard = makeTile(ctx, "▶", "YouTube", Lang.t("yt_desc"), heroColor, Color.WHITE, 0xEEFFFFFF, true, new OnClickListener() {
             public void onClick(View v) { if (actions != null) actions.onOpenYoutube(); }
         });
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, dp(ctx, 138));
@@ -119,14 +120,14 @@ public class HomeDashboard extends FrameLayout {
         int cardBg1 = light ? 0xCCFFFFFF : 0xCC241F24;
         int cardBg2 = light ? 0xCCFFFFFF : 0xCC2D1E26;
 
-        LinearLayout locCard = makeTile(ctx, "🎬", "Videos", "Archivos del dispositivo", cardBg1, txt, sub, false, new OnClickListener() {
+        LinearLayout locCard = makeTile(ctx, "🎬", Lang.t("videos"), Lang.t("videos_desc"), cardBg1, txt, sub, false, new OnClickListener() {
             public void onClick(View v) { if (actions != null) actions.onOpenLocalVideos(); }
         });
         LinearLayout.LayoutParams c1Lp = new LinearLayout.LayoutParams(0, dp(ctx, 132), 1f);
         c1Lp.setMargins(0, 0, dp(ctx, 6), 0);
         row2.addView(locCard, c1Lp);
 
-        LinearLayout linkCard = makeTile(ctx, "🔗", "Enlace URL", "Detector de videos web", cardBg2, txt, sub, false, new OnClickListener() {
+        LinearLayout linkCard = makeTile(ctx, "🔗", Lang.t("link"), Lang.t("link_desc"), cardBg2, txt, sub, false, new OnClickListener() {
             public void onClick(View v) { if (actions != null) actions.onOpenLinkSniffer(); }
         });
         LinearLayout.LayoutParams c2Lp = new LinearLayout.LayoutParams(0, dp(ctx, 132), 1f);
@@ -138,7 +139,7 @@ public class HomeDashboard extends FrameLayout {
         contentCol.addView(row2, r2Lp);
 
         // Fila 3: Tarjeta de Ajustes
-        LinearLayout setCard = makeTile(ctx, "⚙", "Ajustes", "Efectos por defecto, colores del Liquid Glass, modo claro y fondo", cardBg1, txt, sub, false, new OnClickListener() {
+        LinearLayout setCard = makeTile(ctx, "⚙", Lang.t("settings"), "Efectos por defecto, colores del Liquid Glass, modo claro y fondo", cardBg1, txt, sub, false, new OnClickListener() {
             public void onClick(View v) { showSettingsDialog(); }
         });
         contentCol.addView(setCard, new LinearLayout.LayoutParams(-1, dp(ctx, 108)));
@@ -201,7 +202,7 @@ public class HomeDashboard extends FrameLayout {
 
         int txt = LiquidGlass.getTextColor(ctx);
         TextView h = new TextView(ctx);
-        h.setText("Ajustes de SmoothPlayer");
+        h.setText(Lang.t("st_title"));
         h.setTextColor(txt);
         h.setTextSize(16.5f);
         h.setTypeface(Typeface.DEFAULT_BOLD);
@@ -210,7 +211,7 @@ public class HomeDashboard extends FrameLayout {
 
         // 1. Apariencia Liquid Glass
         boolean light = LiquidGlass.isLightMode(ctx);
-        card.addView(LiquidGlass.makeRow(ctx, "☀", "Modo claro (Liquid Glass)", light ? "Activado" : "Oscuro", new OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "☀", Lang.t("light_mode"), light ? Lang.t("on") : Lang.t("dark"), new OnClickListener() {
             public void onClick(View v) {
                 sp.edit().putBoolean("glass_light", !LiquidGlass.isLightMode(ctx)).apply();
                 d.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
@@ -218,7 +219,7 @@ public class HomeDashboard extends FrameLayout {
         }));
 
         int accIdx = sp.getInt("glass_accent_idx", 0);
-        card.addView(LiquidGlass.makeRow(ctx, "🎨", "Color del Glass", LiquidGlass.ACCENT_NAMES[accIdx] + " ›", new OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "🎨", Lang.t("glass_col"), LiquidGlass.ACCENT_NAMES[accIdx] + " ›", new OnClickListener() {
             public void onClick(View v) {
                 int next = (sp.getInt("glass_accent_idx", 0) + 1) % LiquidGlass.ACCENTS.length;
                 sp.edit().putInt("glass_accent_idx", next).apply();
@@ -227,7 +228,7 @@ public class HomeDashboard extends FrameLayout {
         }));
 
         // 2. Fondo personalizado + Opacidad
-        card.addView(LiquidGlass.makeRow(ctx, "🖼", "Fondo de inicio", sp.getString("home_wallpaper", "").isEmpty() ? "Elegir imagen ›" : "Cambiar imagen ›", new OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "🖼", Lang.t("wall"), sp.getString("home_wallpaper", "").isEmpty() ? Lang.t("pick_img") : Lang.t("chg_img"), new OnClickListener() {
             public void onClick(View v) { d.dismiss(); if (actions != null) actions.onPickWallpaper(); }
         }));
 
@@ -260,7 +261,7 @@ public class HomeDashboard extends FrameLayout {
 
         final String[] modes = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar"};
         int defMode = sp.getInt("def_mode", 0);
-        card.addView(LiquidGlass.makeRow(ctx, "✦", "Efecto por defecto", modes[defMode] + " ›", new OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "✦", Lang.t("def_eff"), modes[defMode] + " ›", new OnClickListener() {
             public void onClick(View v) {
                 int nxt = (sp.getInt("def_mode", 0) + 1) % modes.length;
                 sp.edit().putInt("def_mode", nxt).apply();
@@ -277,19 +278,23 @@ public class HomeDashboard extends FrameLayout {
             }
         }));
 
-        final String[] scalers = {"Off", "LS1 (Lossless)", "Anime4K (Bordes)", "NIS (NVIDIA)", "Bicubic (Suave)"};
-        int defSc = sp.getInt("def_scaler", 0);
-        card.addView(LiquidGlass.makeRow(ctx, "🔍", "Escalador por defecto", scalers[defSc] + " ›", new OnClickListener() {
+        final String[] lCodes = {"auto", "es", "en", "zh", "pt"};
+        final String[] lNames = {"Auto", "Español", "English", "中文", "Português"};
+        String curL = sp.getString("app_lang", "auto");
+        int lIdx = 0;
+        for (int i = 0; i < lCodes.length; i++) if (lCodes[i].equals(curL)) lIdx = i;
+        card.addView(LiquidGlass.makeRow(ctx, "🌐", Lang.t("lang_lbl"), lNames[lIdx] + " ›", new OnClickListener() {
             public void onClick(View v) {
-                int nxt = (sp.getInt("def_scaler", 0) + 1) % scalers.length;
-                sp.edit().putInt("def_scaler", nxt).apply();
-                d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+                int nx = 0;
+                String c = sp.getString("app_lang", "auto");
+                for (int i = 0; i < lCodes.length; i++) if (lCodes[i].equals(c)) nx = (i + 1) % lCodes.length;
+                Lang.setCode(ctx, lCodes[nx]);
+                d.dismiss(); refreshUI(); showSettingsDialog();
             }
         }));
-
-                final String[] zooms = {"Automático", "Original", "Estirar", "Pantalla completa"};
+        final String[] zooms = {"Automático", "Original", "Estirar", "Pantalla completa"};
         int defZoom = sp.getInt("def_zoom", 0);
-        card.addView(LiquidGlass.makeRow(ctx, "📐", "Zoom por defecto", zooms[defZoom] + " ›", new OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "📐", Lang.t("def_zoom"), zooms[defZoom] + " ›", new OnClickListener() {
             public void onClick(View v) {
                 int nxt = (sp.getInt("def_zoom", 0) + 1) % zooms.length;
                 sp.edit().putInt("def_zoom", nxt).apply();
@@ -297,16 +302,17 @@ public class HomeDashboard extends FrameLayout {
             }
         }));
 
-        boolean defEnh = sp.getBoolean("def_enhance", false);
-        card.addView(LiquidGlass.makeRow(ctx, "✨", "Mejorador por defecto", defEnh ? "Activado" : "Desactivado", new OnClickListener() {
+        final String[] recons = {Lang.t("recon_off"), Lang.t("recon_deblock"), Lang.t("recon_temp")};
+        int defRec = sp.getInt("def_recon", 0) % recons.length;
+        card.addView(LiquidGlass.makeRow(ctx, "✨", Lang.t("recon"), recons[defRec] + " ›", new OnClickListener() {
             public void onClick(View v) {
-                sp.edit().putBoolean("def_enhance", !sp.getBoolean("def_enhance", false)).apply();
-                d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+                int nx = (sp.getInt("def_recon", 0) + 1) % recons.length;
+                sp.edit().putInt("def_recon", nx).apply();
+                d.dismiss(); showSettingsDialog();
             }
         }));
-
         boolean defFps = sp.getBoolean("def_fps", false);
-        card.addView(LiquidGlass.makeRow(ctx, "📊", "Estadísticas FPS al iniciar", defFps ? "Activado" : "Desactivado", new OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "📊", Lang.t("def_fps"), defFps ? Lang.t("on") : Lang.t("off"), new OnClickListener() {
             public void onClick(View v) {
                 sp.edit().putBoolean("def_fps", !sp.getBoolean("def_fps", false)).apply();
                 d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();

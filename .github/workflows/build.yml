@@ -53,8 +53,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest SmoothPlayer.apk --clobber
+          VER=$(grep -o 'android:versionName="[^"]*"' AndroidManifest.xml | cut -d'"' -f2)
+          TAG="v${VER}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" SmoothPlayer.apk --clobber
           else
-            gh release create latest SmoothPlayer.apk --title "SmoothPlayer (Última versión)" --notes "Descarga directa de SmoothPlayer.apk para Android y Google TV (ARM64 y ARMv7)."
+            gh release create "$TAG" SmoothPlayer.apk --title "SmoothPlayer ${TAG}" --notes "Lanzamiento independiente SmoothPlayer ${TAG} para Android y Google TV (ARM64 y ARMv7). Las versiones anteriores siguen disponibles."
           fi

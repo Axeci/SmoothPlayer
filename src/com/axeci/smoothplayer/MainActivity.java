@@ -53,8 +53,9 @@ public class MainActivity extends Activity {
         curMode = sp.getInt("def_mode", 0);
         renderer.setMode(curMode);
         renderer.setLsfgMult(sp.getInt("def_gen_mult", 2));
-        renderer.setFsrMode(sp.getInt("def_scaler", 0));
-        renderer.setEnhance(sp.getBoolean("def_enhance", false));
+        renderer.setReconMode(sp.getInt("def_recon", 0));
+        renderer.setColorParams(sp.getFloat("col_c", 1.0f), sp.getFloat("col_s", 1.0f), sp.getFloat("col_sh", 0.0f));
+        
         showStats = sp.getBoolean("def_fps", false);
         stFps = sp.getBoolean("st_fps", true);
         stDrop = sp.getBoolean("st_drop", true);
@@ -121,6 +122,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Lang.init(this);
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         if (Build.VERSION.SDK_INT >= 23) { WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.preferredRefreshRate = 60f; getWindow().setAttributes(lp); }
@@ -452,39 +454,34 @@ public class MainActivity extends Activity {
         final String[] mNames = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar", "MEMC"};
         final String[] sNames = {"Original", "Zoom", "Pantalla completa"};
                 if (!qLabels.isEmpty()) {
-            card.addView(LiquidGlass.makeRow(this, "🎞", "Calidad de video", shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
+            card.addView(LiquidGlass.makeRow(this, "🎞", Lang.t("quality"), shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
                 d.dismiss(); showQualityMenu();
             }}));
         }
-        card.addView(LiquidGlass.makeRow(this, "✦", "Efecto de video", mNames[Math.min(curMode, mNames.length - 1)] + " ›", new View.OnClickListener(){public void onClick(View v){
-            d.dismiss(); showGlassSelect("Efecto de video", mNames, curMode, new java.util.function.IntConsumer(){public void accept(int i){curMode=i;renderer.setMode(i);}});
+        card.addView(LiquidGlass.makeRow(this, "✦", Lang.t("fx_video"), mNames[Math.min(curMode, mNames.length - 1)] + " ›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showGlassSelect(Lang.t("fx_video"), mNames, curMode, new java.util.function.IntConsumer(){public void accept(int i){curMode=i;renderer.setMode(i);}});
         }}));
-        final String[] fsrNames = {"Off", "LS1 (Lossless)", "Anime4K (Bordes)", "NIS (NVIDIA)", "Bicubic (Suave)"};
-        card.addView(LiquidGlass.makeRow(this, "🔍", "Escalador Lossless", fsrNames[renderer.getFsrMode()] + " ›", new View.OnClickListener(){public void onClick(View v){
-            d.dismiss(); showGlassSelect("Escalador Lossless", fsrNames, renderer.getFsrMode(), new java.util.function.IntConsumer(){public void accept(int i){
-                renderer.setFsrMode(i); if (i > 0) renderer.setEnhance(false);
-                
-            }});
+        card.addView(LiquidGlass.makeRow(this, "🎨", Lang.t("color"), Math.round(renderer.getContrast()*100) + "% / " + Math.round(renderer.getSaturation()*100) + "% ›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showColorDialog();
         }}));
-        card.addView(LiquidGlass.makeRow(this, "✨", "Mejorador", renderer.isEnhance() ? "Activado" : "Desactivado", new View.OnClickListener(){public void onClick(View v){
-            boolean nx = !renderer.isEnhance(); renderer.setEnhance(nx); if (nx) renderer.setFsrMode(0);
-            
-            d.dismiss();
+        final String[] recNames = {Lang.t("recon_off"), Lang.t("recon_deblock"), Lang.t("recon_temp")};
+        card.addView(LiquidGlass.makeRow(this, "✨", Lang.t("recon"), recNames[renderer.getReconMode() % recNames.length] + " ›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showGlassSelect(Lang.t("recon"), recNames, renderer.getReconMode(), new java.util.function.IntConsumer(){public void accept(int i){renderer.setReconMode(i);}});
         }}));
-        card.addView(LiquidGlass.makeRow(this, "⛶", "Ajuste de pantalla", sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
-            d.dismiss(); showGlassSelect("Ajuste de pantalla", sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
+        card.addView(LiquidGlass.makeRow(this, "⛶", Lang.t("screen_fit"), sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showGlassSelect(Lang.t("screen_fit"), sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
         }}));
-        LinearLayout statsRow = LiquidGlass.makeRow(this, "📊", "Estadísticas FPS", (showStats ? "Activado" : "Desactivado") + " (Mantener)", new View.OnClickListener(){public void onClick(View v){
+        LinearLayout statsRow = LiquidGlass.makeRow(this, "📊", Lang.t("stats_fps"), (showStats ? Lang.t("on") : Lang.t("off")) + " " + Lang.t("hold"), new View.OnClickListener(){public void onClick(View v){
             showStats = !showStats; txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE); d.dismiss();
         }});
         statsRow.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){
             d.dismiss(); showStatsConfigMenu(); return true;
         }});
         card.addView(statsRow);
-        card.addView(LiquidGlass.makeRow(this, "▣", "Videos locales", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openGal();}}));
+        card.addView(LiquidGlass.makeRow(this, "▣", Lang.t("local_vids"), "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openGal();}}));
         card.addView(LiquidGlass.makeRow(this, "▶", "YouTube", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}}));
-        card.addView(LiquidGlass.makeRow(this, "🔗", "Enlace URL", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openLinkDialog();}}));
+        card.addView(LiquidGlass.makeRow(this, "🔗", Lang.t("link"), "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openLinkDialog();}}));
         d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
         if (d.getWindow()!=null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
@@ -499,7 +496,7 @@ public class MainActivity extends Activity {
             final int idx = i;
             boolean isGen = "Generar".equals(items[i]);
             boolean isMemc = "MEMC".equals(items[i]);
-            String subTxt = isGen ? ("X" + renderer.getLsfgMult() + " (Mantener)") : (isMemc ? (renderer.getMemcTargetFps() + " FPS (Mantener)") : "");
+            String subTxt = isGen ? ("X" + renderer.getLsfgMult() + " " + Lang.t("hold")) : (isMemc ? (renderer.getMemcTargetFps() + " FPS (Mantener)") : "");
             LinearLayout row = LiquidGlass.makeRow(this, i == sel ? "✓" : "  ", items[i], subTxt, new View.OnClickListener(){public void onClick(View v){cb.accept(idx);d.dismiss();}});
             if (isGen) {
                 row.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){d.dismiss();showGenMultMenu();return true;}});
@@ -569,7 +566,7 @@ public class MainActivity extends Activity {
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
-        TextView h = new TextView(this); h.setText("Configurar estadísticas"); h.setTextColor(Color.WHITE);
+        TextView h = new TextView(this); h.setText(Lang.t("cfg_stats")); h.setTextColor(Color.WHITE);
         h.setTextSize(15f); h.setTypeface(Typeface.DEFAULT_BOLD); h.setPadding(0, 0, 0, dp(10));
         card.addView(h);
         final String[] opts = {"FPS Fuente / Salida", "Pérdida de FPS y caídos", "Calidad y resolución", "Códec Video y Audio", "Bitrate y Búfer", "Motor activo (MEMC / GPU)"};
@@ -586,6 +583,58 @@ public class MainActivity extends Activity {
                 d.dismiss(); showStatsConfigMenu();
             }}));
         }
+        d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        d.show();
+    }
+
+    private void showColorDialog() {
+        final android.app.Dialog d = new android.app.Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        TextView h = new TextView(this); h.setText(Lang.t("color")); h.setTextColor(Color.WHITE);
+        h.setTextSize(15.5f); h.setTypeface(Typeface.DEFAULT_BOLD); h.setPadding(0, 0, 0, dp(10));
+        card.addView(h);
+
+        final float[] vals = {renderer.getContrast(), renderer.getSaturation(), renderer.getSharpness()};
+        final String[] names = {Lang.t("contrast"), Lang.t("saturation"), Lang.t("sharpness")};
+        final int[] mins = {50, 0, 0}, maxs = {150, 180, 100};
+        final TextView[] lbls = new TextView[3];
+        final SeekBar[] bars = new SeekBar[3];
+
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            lbls[i] = new TextView(this);
+            lbls[i].setText(names[i] + ": " + Math.round(vals[i] * 100) + "%");
+            lbls[i].setTextColor(Color.WHITE); lbls[i].setTextSize(12.5f);
+            card.addView(lbls[i]);
+            bars[i] = new SeekBar(this);
+            bars[i].setMax(maxs[i] - mins[i]);
+            bars[i].setProgress(Math.max(0, Math.min(maxs[i] - mins[i], Math.round(vals[i] * 100) - mins[i])));
+            bars[i].setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar sb, int p, boolean u) {
+                    if (!u) return;
+                    vals[idx] = (mins[idx] + p) / 100f;
+                    lbls[idx].setText(names[idx] + ": " + (mins[idx] + p) + "%");
+                    renderer.setColorParams(vals[0], vals[1], vals[2]);
+                    LiquidGlass.prefs(MainActivity.this).edit().putFloat("col_c", vals[0]).putFloat("col_s", vals[1]).putFloat("col_sh", vals[2]).apply();
+                }
+                public void onStartTrackingTouch(SeekBar sb) {}
+                public void onStopTrackingTouch(SeekBar sb) {}
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(0, dp(2), 0, dp(8));
+            card.addView(bars[i], lp);
+        }
+
+        card.addView(LiquidGlass.makeRow(this, "↺", Lang.t("reset"), "", new View.OnClickListener(){public void onClick(View v){
+            vals[0] = 1.0f; vals[1] = 1.0f; vals[2] = 0.0f;
+            renderer.setColorParams(1.0f, 1.0f, 0.0f);
+            LiquidGlass.prefs(MainActivity.this).edit().putFloat("col_c", 1.0f).putFloat("col_s", 1.0f).putFloat("col_sh", 0.0f).apply();
+            d.dismiss(); showColorDialog();
+        }}));
+
         d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
@@ -620,7 +669,7 @@ public class MainActivity extends Activity {
         final String[] labels = {"60 FPS (Estándar)", "72 FPS (Cine 3x)", "90 FPS (Fluido)", "100 FPS (Alto)", "120 FPS (Ultra)", "144+ FPS (Máximo)"};
         int curT = renderer.getMemcTargetFps(), sel = 4;
         for (int i = 0; i < targets.length; i++) if (targets[i] == curT) sel = i;
-        showGlassSelect("Objetivo FPS MEMC", labels, sel, new java.util.function.IntConsumer(){public void accept(int i){
+        showGlassSelect(Lang.t("memc_goal"), labels, sel, new java.util.function.IntConsumer(){public void accept(int i){
             curMode = 4; renderer.setMode(4);
             renderer.setMemcTargetFps(targets[i]); applyDisplayRefreshRate(targets[i]);
             LiquidGlass.prefs(MainActivity.this).edit().putInt("memc_target_fps", targets[i]).apply();

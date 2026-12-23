@@ -26,7 +26,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private int mode = 0, frameCounter = 0, srcCounter = 0;
     private long lastSrcCalcTime = 0, lastPtsNs = 0;
     private int scaleMode = 0;
-    private boolean enhance = false;
+    private int reconMode = 0;
+    private float contrast = 1.0f, saturation = 1.0f, sharpness = 0.0f;
     private volatile float sourceFps = 24.0f, outputFps = 60.0f;
 
     private final FloatBuffer quadBuffer;
@@ -41,8 +42,10 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     }
 
     public void setMode(int m) { this.mode = m; }
-    public void setEnhance(boolean e) { this.enhance = e; }
-    public boolean isEnhance() { return enhance; }
+    public void setReconMode(int r) { this.reconMode = r; }
+    public int getReconMode() { return reconMode; }
+    public void setColorParams(float c, float s, float sh) { this.contrast = c; this.saturation = s; this.sharpness = sh; }
+    public float getContrast() { return contrast; } public float getSaturation() { return saturation; } public float getSharpness() { return sharpness; }
     public int getMode() { return mode; }
     public float getSourceFps() { return sourceFps; }
     public float getOutputFps() { return outputFps; }
@@ -165,7 +168,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uCurrTex"), 0);
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uEnhance"), enhance ? 1 : 0);
+        
 
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, prevTexId);
@@ -175,8 +178,11 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uGenMult"), lsfgMult);
         GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uFlowScale"), flowScale);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uLsfgScaleType"), lsfgScaleType);
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uFsrMode"), fsrMode);
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uEnhance"), enhance ? 1 : 0);
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uReconMode"), reconMode);
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uContrast"), contrast);
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uSaturation"), saturation);
+        GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "uSharpness"), sharpness);
+        
         GLES20.glUniform2f(GLES20.glGetUniformLocation(program, "uTexelSize"), 1.0f / Math.max(1, videoWidth), 1.0f / Math.max(1, videoHeight));
         GLES20.glActiveTexture(GLES20.GL_TEXTURE2);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcVecTexId);
