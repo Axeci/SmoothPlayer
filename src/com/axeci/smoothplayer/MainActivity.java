@@ -103,6 +103,11 @@ public class MainActivity extends Activity {
         if (webSniffer != null) webSniffer.setVisibility(View.GONE);
         if (gallery != null) gallery.setVisibility(View.GONE);
         if (txtSubs != null) txtSubs.setVisibility(View.GONE);
+        boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
+        if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        visible = true;
+        if (hud != null) hud.setVisibility(View.VISIBLE);
+        resetHudTimer();
         qLabels.clear();
         if (btnQuality != null) btnQuality.setVisibility(View.GONE);
 
@@ -463,7 +468,7 @@ public class MainActivity extends Activity {
             }
         }.enable();
         applyScreenScale(0);
-        handleIntent(getIntent());
+        
         handler.post(tick);
     }
 

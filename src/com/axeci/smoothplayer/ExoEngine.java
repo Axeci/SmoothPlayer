@@ -113,22 +113,26 @@ public class ExoEngine {
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         String u = uri.toString();
         if (u.startsWith("http")) {
-            String ref = (referer != null && referer.startsWith("http")) ? referer : "https://youtube.com";
-            String orig = ref;
-            try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
+            String lowU = u.toLowerCase(Locale.US);
+            boolean isYt = lowU.contains("googlevideo.com") || lowU.contains("youtube.com") || lowU.contains("youtu.be");
+            String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
-            h.put("Referer", ref);
-            h.put("Origin", orig);
-            try {
-                String ck = CookieManager.getInstance().getCookie(ref);
-                if (ck != null && !ck.isEmpty()) h.put("Cookie", ck);
-            } catch (Exception ignored) {}
+            if (ref != null) {
+                String orig = ref;
+                try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
+                h.put("Referer", ref);
+                h.put("Origin", orig);
+                try {
+                    String ck = CookieManager.getInstance().getCookie(ref);
+                    if (ck != null && !ck.isEmpty()) h.put("Cookie", ck);
+                } catch (Exception ignored) {}
+            }
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
-                .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(12000)
-                .setReadTimeoutMs(15000)
-                .setDefaultRequestProperties(h);
+                    .setAllowCrossProtocolRedirects(true)
+                    .setConnectTimeoutMs(20000)
+                    .setReadTimeoutMs(25000)
+                    .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf));
         }
         MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
