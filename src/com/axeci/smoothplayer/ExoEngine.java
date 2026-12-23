@@ -238,7 +238,7 @@ public class ExoEngine {
             player.play();
         }
         if (lastUri != null && lastUri.toString().contains("127.0.0.1")) {
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() {
                 if (!userPaused && player != null && player.getPlaybackState() == Player.STATE_BUFFERING
                         && Math.abs(player.getCurrentPosition() - target) < 1500) {
                     player.prepare();
@@ -246,7 +246,7 @@ public class ExoEngine {
                     player.setPlayWhenReady(true);
                     player.play();
                 }
-            }, 3500);
+            } }, 3500);
         }
     }
     public String getVideoResolution() {
