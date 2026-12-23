@@ -246,11 +246,23 @@ public class ExoEngine {
     public long getDuration() { return Math.max(0, player.getDuration()); }
     public void seekTo(long ms) {
         long target = Math.max(0, ms);
-        player.seekTo(target);
+        long dur = getDuration();
+        if (dur > 0 && target > dur - 500) target = dur - 500;
+        boolean isStremio = lastUri != null && (lastUri.toString().contains("127.0.0.1") || lastUri.toString().contains("localhost"));
+        long buf = player.getBufferedPosition();
+        long cur = getCurrentPosition();
+        if (isStremio && (target > buf || target < cur - 15000)) {
+            player.stop();
+            player.seekTo(target);
+            player.prepare();
+        } else {
+            player.seekTo(target);
+        }
         if (!userPaused) {
             player.setPlayWhenReady(true);
             player.play();
         }
+    }
     }
     public String getVideoResolution() {
         try {
