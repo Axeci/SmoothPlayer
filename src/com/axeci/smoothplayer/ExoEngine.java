@@ -263,7 +263,6 @@ public class ExoEngine {
             player.play();
         }
     }
-    }
     public String getVideoResolution() {
         try {
             Object f = player.getClass().getMethod("getVideoFormat").invoke(player);
