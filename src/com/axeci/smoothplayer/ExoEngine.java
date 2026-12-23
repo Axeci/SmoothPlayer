@@ -26,7 +26,6 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.SeekParameters;
 import androidx.media3.extractor.DefaultExtractorsFactory;
-import androidx.media3.extractor.mkv.MatroskaExtractor;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
@@ -190,7 +189,7 @@ public class ExoEngine {
                     .setConnectTimeoutMs(20000)
                     .setReadTimeoutMs((lowU.contains("127.0.0.1") || lowU.contains("localhost")) ? 6000 : 25000)
                     .setDefaultRequestProperties(h);
-            DefaultExtractorsFactory ef = new DefaultExtractorsFactory().setMatroskaExtractorFlags(MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES);
+            DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
             mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
                 .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
