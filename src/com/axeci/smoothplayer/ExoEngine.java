@@ -40,6 +40,9 @@ public class ExoEngine {
     private final ExoPlayer player;
     private final Context appCtx;
     private DefaultMediaSourceFactory mediaFactory;
+    private Uri lastUri;
+    private String lastReferer;
+    private boolean hadExtSubs = false;
 
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
@@ -97,6 +100,13 @@ public class ExoEngine {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+                if (hadExtSubs && lastUri != null) {
+                    hadExtSubs = false;
+                    long pos = getCurrentPosition();
+                    playUrlWithHeadersAndSubs(lastUri, lastReferer, null);
+                    if (pos > 0) seekTo(pos);
+                    return;
+                }
                 if (listener != null) {
                     listener.onError(error.getMessage() != null ? error.getMessage() : "Error ExoPlayer");
                 }
@@ -111,6 +121,9 @@ public class ExoEngine {
     public void playLocalOrUrl(Uri uri) { playUrlWithHeadersAndSubs(uri, null, null); }
     public void playUrlWithHeaders(Uri uri, String referer) { playUrlWithHeadersAndSubs(uri, referer, null); }
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
+        this.lastUri = uri;
+        this.lastReferer = referer;
+        this.hadExtSubs = (extSubs != null && !extSubs.isEmpty());
         String u = uri.toString();
         if (u.startsWith("http")) {
             String lowU = u.toLowerCase(Locale.US);
@@ -141,7 +154,7 @@ public class ExoEngine {
             for (int i = 0; i < extSubs.size(); i++) {
                 Uri su = extSubs.get(i);
                 String sLow = su.toString().toLowerCase(Locale.US);
-                String mime = sLow.contains(".vtt") ? MimeTypes.TEXT_VTT : (sLow.contains(".ass") || sLow.contains(".ssa") ? MimeTypes.TEXT_SSA : MimeTypes.APPLICATION_SUBRIP);
+                String mime = sLow.contains(".srt") ? MimeTypes.APPLICATION_SUBRIP : ((sLow.contains(".ass") || sLow.contains(".ssa")) ? MimeTypes.TEXT_SSA : MimeTypes.TEXT_VTT);
                 subCfgs.add(new MediaItem.SubtitleConfiguration.Builder(su)
                     .setMimeType(mime)
                     .setLanguage("es")
