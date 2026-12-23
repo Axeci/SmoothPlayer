@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
         stCodec = sp.getBoolean("st_codec", true);
         stBitrate = sp.getBoolean("st_bitrate", false);
         stMode = sp.getBoolean("st_mode", false);
-        renderer.setMemcTargetFps(sp.getInt("memc_target_fps", 120));
+        int tf = sp.getInt("memc_target_fps", 120); renderer.setMemcTargetFps(tf); if (curMode == 4) applyDisplayRefreshRate(tf);
         if (txtFps != null) txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE);
         int txtCol = LiquidGlass.getTextColor(this);
         if (btnYt != null) { btnYt.setBackground(pillBgDynamic()); btnYt.setTextColor(txtCol); }
@@ -591,6 +591,30 @@ public class MainActivity extends Activity {
         d.show();
     }
 
+    private void applyDisplayRefreshRate(int targetFps) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 23 && getWindow() != null) {
+                android.view.Display disp = getWindowManager().getDefaultDisplay();
+                android.view.Display.Mode[] modes = disp.getSupportedModes();
+                android.view.Display.Mode best = null;
+                float bestDiff = 9999f;
+                for (android.view.Display.Mode m : modes) {
+                    if (m.getPhysicalWidth() == disp.getMode().getPhysicalWidth() && m.getPhysicalHeight() == disp.getMode().getPhysicalHeight()) {
+                        float diff = Math.abs(m.getRefreshRate() - targetFps);
+                        if (best == null || (m.getRefreshRate() >= 60f && diff < bestDiff)) {
+                            best = m; bestDiff = diff;
+                        }
+                    }
+                }
+                if (best != null) {
+                    android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.preferredDisplayModeId = best.getModeId();
+                    getWindow().setAttributes(lp);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private void showMemcTargetMenu() {
         final int[] targets = {60, 72, 90, 100, 120, 144};
         final String[] labels = {"60 FPS (Estándar)", "72 FPS (Cine 3x)", "90 FPS (Fluido)", "100 FPS (Alto)", "120 FPS (Ultra)", "144+ FPS (Máximo)"};
@@ -598,7 +622,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < targets.length; i++) if (targets[i] == curT) sel = i;
         showGlassSelect("Objetivo FPS MEMC", labels, sel, new java.util.function.IntConsumer(){public void accept(int i){
             curMode = 4; renderer.setMode(4);
-            renderer.setMemcTargetFps(targets[i]);
+            renderer.setMemcTargetFps(targets[i]); applyDisplayRefreshRate(targets[i]);
             LiquidGlass.prefs(MainActivity.this).edit().putInt("memc_target_fps", targets[i]).apply();
         }});
     }

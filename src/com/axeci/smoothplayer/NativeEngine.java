@@ -52,7 +52,7 @@ public class NativeEngine {
         "            gl_FragColor = mix(curr, mix(prev, curr, t), antiGhost * gain);\n" +
 "        } else if (uMode == 4) {\n" +
 "            vec4 mv = texture2D(uMemcTex, clamp(vTexCoord, 0.001, 0.999));\n" +
-"            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(6.0 / 128.0, 6.0 / 72.0);\n" +
+"            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(10.0 / 256.0, 10.0 / 144.0);\n" +
 "            float conf = mv.b;\n" +
 "            float t = clamp(uBlendFactor, 0.0, 1.0);\n" +
 "            vec2 uvF = clamp(vTexCoord - vel * t, 0.001, 0.999);\n" +

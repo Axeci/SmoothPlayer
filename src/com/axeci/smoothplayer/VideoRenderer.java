@@ -16,9 +16,9 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
 
     private final SurfaceReadyListener listener;
     private int program, copyProgram, oesTexId, prevTexId, fboId, memcFboId, memcCurrTexId, memcVecTexId;
-    private final ByteBuffer memcPrevBuf = ByteBuffer.allocateDirect(128 * 72 * 4).order(ByteOrder.nativeOrder());
-    private final ByteBuffer memcCurrBuf = ByteBuffer.allocateDirect(128 * 72 * 4).order(ByteOrder.nativeOrder());
-    private final ByteBuffer memcVecBuf = ByteBuffer.allocateDirect(16 * 9 * 4).order(ByteOrder.nativeOrder());
+    private final ByteBuffer memcPrevBuf = ByteBuffer.allocateDirect(256 * 144 * 4).order(ByteOrder.nativeOrder());
+    private final ByteBuffer memcCurrBuf = ByteBuffer.allocateDirect(256 * 144 * 4).order(ByteOrder.nativeOrder());
+    private final ByteBuffer memcVecBuf = ByteBuffer.allocateDirect(32 * 18 * 4).order(ByteOrder.nativeOrder());
     private SurfaceTexture surfaceTexture;
     private volatile boolean frameAvailable = false;
     private long lastFrameTimeNs = 0, frameIntervalNs = 41666666L, lastFpsCalcTime = 0;
@@ -91,11 +91,11 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcCurrTexId);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 128, 72, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 256, 144, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcVecTexId);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 16, 9, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 32, 18, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         surfaceTexture = new SurfaceTexture(oesTexId);
@@ -220,19 +220,19 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         memcPrevBuf.position(0); memcPrevBuf.put(memcCurrBuf); memcPrevBuf.position(0);
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, memcFboId);
         GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, memcCurrTexId, 0);
-        GLES20.glViewport(0, 0, 128, 72);
+        GLES20.glViewport(0, 0, 256, 144);
         GLES20.glUseProgram(copyProgram);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(copyProgram, "uTex"), 0);
         drawQuad(copyProgram, "aPos", "aTex", false);
         memcCurrBuf.position(0);
-        GLES20.glReadPixels(0, 0, 128, 72, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, memcCurrBuf);
+        GLES20.glReadPixels(0, 0, 256, 144, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, memcCurrBuf);
         memcCurrBuf.position(0); memcVecBuf.position(0);
         NativeEngine.computeMemc(memcPrevBuf, memcCurrBuf, memcVecBuf);
         memcVecBuf.position(0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, memcVecTexId);
-        GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 16, 9, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, memcVecBuf);
+        GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 32, 18, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, memcVecBuf);
     }
 
     private void saveCurrentToPrevFBO() {

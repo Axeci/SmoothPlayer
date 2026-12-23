@@ -64,7 +64,7 @@ static const char* FRAGMENT_SHADER =
 "            gl_FragColor = mix(curr, mix(prev, curr, t), antiGhost * gain);\n"
 "        } else if (uMode == 4) {\n"
 "            vec4 mv = texture2D(uMemcTex, clamp(vTexCoord, 0.001, 0.999));\n"
-"            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(6.0 / 128.0, 6.0 / 72.0);\n"
+"            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(10.0 / 256.0, 10.0 / 144.0);\n"
 "            float conf = mv.b;\n"
 "            float t = clamp(uBlendFactor, 0.0, 1.0);\n"
 "            vec2 uvF = clamp(vTexCoord - vel * t, 0.001, 0.999);\n"
@@ -146,11 +146,11 @@ extern "C" JNIEXPORT jint JNICALL Java_com_axeci_smoothplayer_NativeEngine_initS
 #include <stdlib.h>
 #include <string.h>
 
-static uint8_t g_luma_prev[128 * 72];
-static uint8_t g_luma_curr[128 * 72];
-static float g_vx[16 * 9];
-static float g_vy[16 * 9];
-static float g_conf[16 * 9];
+static uint8_t g_luma_prev[256 * 144];
+static uint8_t g_luma_curr[256 * 144];
+static float g_vx[32 * 18];
+static float g_vy[32 * 18];
+static float g_conf[32 * 18];
 
 extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativeComputeMemc(
     JNIEnv* env, jclass clazz, jobject prevBuf, jobject currBuf, jobject outVecBuf) {
@@ -160,16 +160,16 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
     uint8_t* pOut = (uint8_t*)env->GetDirectBufferAddress(outVecBuf);
     if (!pPrev || !pCurr || !pOut) return;
 
-    const int W = 128, H = 72;
+    const int W = 256, H = 144;
     for (int i = 0; i < W * H; i++) {
         int idx = i * 4;
         g_luma_prev[i] = (uint8_t)((pPrev[idx] * 77 + pPrev[idx + 1] * 150 + pPrev[idx + 2] * 29) >> 8);
         g_luma_curr[i] = (uint8_t)((pCurr[idx] * 77 + pCurr[idx + 1] * 150 + pCurr[idx + 2] * 29) >> 8);
     }
 
-    const int BW = 8, BH = 8, GX = 16, GY = 9, R = 6;
-    static const int stepDx[9] = {0, -2, 2, 0, 0, -2, 2, -2, 2};
-    static const int stepDy[9] = {0, 0, 0, -2, 2, -2, -2, 2, 2};
+    const int BW = 8, BH = 8, GX = 32, GY = 18, R = 10;
+    static const int stepDx[13] = {0, -3, 3, 0, 0, -3, 3, -3, 3, -6, 6, 0, 0};
+    static const int stepDy[13] = {0, 0, 0, -3, 3, -3, -3, 3, 3, 0, 0, -6, 6};
     long totalBestSad = 0;
 
     for (int by = 0; by < GY; by++) {
@@ -177,7 +177,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
             int x0 = bx * BW, y0 = by * BH;
             int bestSad = 1 << 30, bdx = 0, bdy = 0;
 
-            for (int k = 0; k < 9; k++) {
+            for (int k = 0; k < 13; k++) {
                 int dx = stepDx[k], dy = stepDy[k];
                 int sx0 = x0 + dx, sy0 = y0 + dy;
                 if (sx0 < 0 || sx0 + BW > W || sy0 < 0 || sy0 + BH > H) continue;
@@ -221,13 +221,13 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
             totalBestSad += bestSad;
             g_vx[bi] = (float)bdx / (float)R;
             g_vy[bi] = (float)bdy / (float)R;
-            float errNorm = (float)bestSad / (64.0f * 26.0f);
+            float errNorm = (float)bestSad / (64.0f * 28.0f);
             float c = 1.0f - errNorm;
             g_conf[bi] = c < 0.0f ? 0.0f : (c > 1.0f ? 1.0f : c);
         }
     }
 
-    bool sceneCut = (totalBestSad / (GX * GY)) > (64 * 32);
+    bool sceneCut = (totalBestSad / (GX * GY)) > (64 * 34);
     for (int by = 0; by < GY; by++) {
         for (int bx = 0; bx < GX; bx++) {
             int bi = by * GX + bx;
@@ -240,7 +240,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
                         int nx = bx + ox;
                         if (nx < 0 || nx >= GX) continue;
                         int ni = ny * GX + nx;
-                        float w = (ox == 0 && oy == 0) ? 3.0f : 1.0f;
+                        float w = (ox == 0 && oy == 0) ? 3.5f : 1.0f;
                         sx += g_vx[ni] * w; sy += g_vy[ni] * w; sw += w;
                     }
                 }
