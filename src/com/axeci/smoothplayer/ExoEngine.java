@@ -34,6 +34,7 @@ import java.util.Map;
 import android.webkit.CookieManager;
 
 public class ExoEngine {
+    private volatile boolean userPaused = false;
     public interface Listener {
         void onVideoSize(int w, int h);
         void onReady();
@@ -48,7 +49,6 @@ public class ExoEngine {
     private String lastReferer;
     private boolean hadExtSubs = false;
     private int streamRetryCount = 0;
-    private volatile boolean userPaused = false;
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
         Map<String, String> headers = new HashMap<>();
