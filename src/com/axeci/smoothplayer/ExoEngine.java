@@ -26,6 +26,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.SeekParameters;
 import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.extractor.mkv.MatroskaExtractor;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
@@ -66,7 +67,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15000, 35000, 1000, 2000)
+            .setBufferDurationsMs(12000, 30000, 500, 1000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -81,6 +82,20 @@ public class ExoEngine {
 
         player.setRepeatMode(Player.REPEAT_MODE_ONE);
         player.addListener(new Player.Listener() {
+            @Override
+            public void onRenderedFirstFrame() {
+                if (!userPaused && player != null && !player.getPlayWhenReady()) {
+                    player.setPlayWhenReady(true);
+                    player.play();
+                }
+            }
+            @Override
+            public void onPositionDiscontinuity(Player.PositionInfo oldPos, Player.PositionInfo newPos, int reason) {
+                if (!userPaused && player != null) {
+                    player.setPlayWhenReady(true);
+                    player.play();
+                }
+            }
             @Override
             public void onVideoSizeChanged(VideoSize videoSize) {
                 if (listener != null && videoSize.width > 0 && videoSize.height > 0) {
@@ -175,7 +190,7 @@ public class ExoEngine {
                     .setConnectTimeoutMs(20000)
                     .setReadTimeoutMs((lowU.contains("127.0.0.1") || lowU.contains("localhost")) ? 6000 : 25000)
                     .setDefaultRequestProperties(h);
-            DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
+            DefaultExtractorsFactory ef = new DefaultExtractorsFactory().setMatroskaExtractorFlags(MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES);
             mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
                 .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
