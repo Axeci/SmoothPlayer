@@ -23,7 +23,10 @@ import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.SeekParameters;
+import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.exoplayer.SeekParameters;
 import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -154,6 +157,11 @@ public class ExoEngine {
                 h.put("Accept-Encoding", "identity");
                 h.put("Connection", "close");
             } Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            boolean isLocalStream = lowU.contains("127.0.0.1") || lowU.contains("localhost") || lowU.contains("192.168.") || lowU.contains("10.");
+            if (isLocalStream) {
+                h.put("Accept-Encoding", "identity");
+                h.put("Connection", "close");
+            }
             if (ref != null) {
                 String orig = ref;
                 try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
@@ -208,7 +216,12 @@ public class ExoEngine {
                     .setConnectTimeoutMs(12000)
                     .setReadTimeoutMs(15000)
                     .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
+            DefaultExtractorsFactory ef = new DefaultExtractorsFactory()
+                .setConstantBitrateSeekingEnabled(true)
+                .setConstantBitrateSeekingAlwaysEnabled(true);
+            mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
             MediaSource vSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(videoUrl)));
             if (audioUrl != null && !audioUrl.isEmpty()) {
                 MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
