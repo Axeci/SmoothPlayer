@@ -187,12 +187,12 @@ public class ExoEngine {
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                     .setAllowCrossProtocolRedirects(true)
                     .setConnectTimeoutMs(20000)
-                    .setReadTimeoutMs((lowU.contains("127.0.0.1") || lowU.contains("localhost")) ? 6000 : 25000)
+                    .setReadTimeoutMs((lowU.contains("127.0.0.1") || lowU.contains("localhost")) ? 45000 : 25000)
                     .setDefaultRequestProperties(h);
             DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
             mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
-                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
         }
         MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
         if (extSubs != null && !extSubs.isEmpty()) {
@@ -245,12 +245,13 @@ public class ExoEngine {
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
     public long getDuration() { return Math.max(0, player.getDuration()); }
     public void seekTo(long ms) {
-        final long target = Math.max(0, ms);
+        long target = Math.max(0, ms);
         player.seekTo(target);
         if (!userPaused) {
             player.setPlayWhenReady(true);
             player.play();
         }
+    }
         if (lastUri != null && lastUri.toString().contains("127.0.0.1")) {
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { @Override public void run() {
                 if (!userPaused && player != null && player.getPlaybackState() == Player.STATE_BUFFERING
