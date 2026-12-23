@@ -49,7 +49,6 @@ public class ExoEngine {
     private boolean hadExtSubs = false;
     private int streamRetryCount = 0;
     private volatile boolean userPaused = false;
-
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
         Map<String, String> headers = new HashMap<>();
