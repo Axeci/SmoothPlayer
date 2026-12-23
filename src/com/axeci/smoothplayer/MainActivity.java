@@ -350,8 +350,8 @@ public class MainActivity extends Activity {
         txtSubs.setTypeface(Typeface.DEFAULT_BOLD);
         txtSubs.setGravity(Gravity.CENTER);
         txtSubs.setPadding(dp(14), dp(6), dp(14), dp(6));
-        txtSubs.setBackgroundColor(0x99000000);
-        txtSubs.setShadowLayer(4f, 1f, 1f, Color.BLACK);
+        txtSubs.setBackgroundColor(Color.TRANSPARENT);
+        txtSubs.setShadowLayer(6f, 0f, 2f, Color.BLACK);
         txtSubs.setVisibility(View.GONE);
         FrameLayout.LayoutParams subLp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         subLp.setMargins(dp(24), 0, dp(24), dp(54));

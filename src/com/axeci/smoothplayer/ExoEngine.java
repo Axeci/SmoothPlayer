@@ -21,6 +21,7 @@ import java.util.Locale;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
@@ -43,6 +44,7 @@ public class ExoEngine {
     private Uri lastUri;
     private String lastReferer;
     private boolean hadExtSubs = false;
+    private int streamRetryCount = 0;
 
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
@@ -61,7 +63,8 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(25000, 60000, 1200, 2000)
+            .setBufferDurationsMs(30000, 90000, 1500, 3000)
+                .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
         player = new ExoPlayer.Builder(appCtx)
@@ -79,6 +82,7 @@ public class ExoEngine {
             }
             @Override
             public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_READY) streamRetryCount = 0;
                 if (state == Player.STATE_READY && listener != null) {
                     listener.onReady();
                 }
@@ -102,6 +106,13 @@ public class ExoEngine {
             public void onPlayerError(PlaybackException error) {
                 if (hadExtSubs && lastUri != null) {
                     hadExtSubs = false;
+                    long pos = getCurrentPosition();
+                    playUrlWithHeadersAndSubs(lastUri, lastReferer, null);
+                    if (pos > 0) seekTo(pos);
+                    return;
+                }
+                if (lastUri != null && streamRetryCount < 3) {
+                    streamRetryCount++;
                     long pos = getCurrentPosition();
                     playUrlWithHeadersAndSubs(lastUri, lastReferer, null);
                     if (pos > 0) seekTo(pos);
@@ -146,7 +157,7 @@ public class ExoEngine {
                     .setConnectTimeoutMs(20000)
                     .setReadTimeoutMs(25000)
                     .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf));
+            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
         }
         MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
         if (extSubs != null && !extSubs.isEmpty()) {
@@ -180,7 +191,7 @@ public class ExoEngine {
                     .setConnectTimeoutMs(12000)
                     .setReadTimeoutMs(15000)
                     .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf));
+            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
             MediaSource vSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(videoUrl)));
             if (audioUrl != null && !audioUrl.isEmpty()) {
                 MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
