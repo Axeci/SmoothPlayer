@@ -53,6 +53,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void setScaleMode(int m) { this.scaleMode = m; updateQuad(); }
     public int getScaleMode() { return this.scaleMode; }
     private int lsfgMult = 2, lsfgScaleType = 0, fsrMode = 0, memcTargetFps = 120;
+    private float memcFracAccum = 0.0f;
     private int memcFboSubId, memcSubTexId;
     public void setMemcTargetFps(int fps) { this.memcTargetFps = fps; }
     public int getMemcTargetFps() { return memcTargetFps; }
@@ -182,7 +183,12 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uMemcTex"), 2);
         int subPasses = 1;
         if (mode == 4 && memcTargetFps > 60) {
-            subPasses = Math.max(1, Math.min(4, Math.round(memcTargetFps / 60.0f)));
+            float ratio = memcTargetFps / 60.0f;
+            int base = (int) Math.floor(ratio);
+            memcFracAccum += (ratio - base);
+            int extra = (int) Math.floor(memcFracAccum + 0.001f);
+            if (extra > 0) memcFracAccum -= extra;
+            subPasses = Math.max(1, Math.min(5, base + extra));
         }
         if (subPasses > 1) {
             float dt = (1.0f / Math.max(24.0f, sourceFps)) / (float) subPasses;

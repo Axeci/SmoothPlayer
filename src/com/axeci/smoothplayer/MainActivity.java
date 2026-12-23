@@ -519,7 +519,8 @@ public class MainActivity extends Activity {
         if (stFps) sb.append(String.format(Locale.US, "Fuente: %.1f FPS  •  Salida: %.1f FPS", src, out));
         if (stDrop) {
             if (sb.length() > 0) sb.append("\n");
-            int lost = Math.max(0, Math.round(60.0f - out));
+            float refGoal = (curMode == 4) ? (float) renderer.getMemcTargetFps() : 60.0f;
+            int lost = Math.max(0, Math.round(refGoal - out));
             sb.append("Pérdida FPS: ").append(lost).append("  •  Frames caídos: ").append(engine.getDroppedFrames());
         }
         if (stRes) {
