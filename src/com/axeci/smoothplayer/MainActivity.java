@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     private long lastTapTime = 0;
     private boolean lastTapRight = false;
     private final Runnable hideGesture = new Runnable() { public void run() { seekAccum = 0; if (txtGesture != null) txtGesture.setVisibility(View.GONE); } };
-    private TextView txtTime, txtFps, btnPlay, btnRew, btnFwd, btnYt, btnMode, btnQuality;
+    private TextView txtTime, txtFps, txtSubs, btnPlay, btnRew, btnFwd, btnYt, btnMode, btnQuality;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean visible = true, showStats = false, isLand = false, dragging = false;
     private boolean stFps = true, stDrop = true, stRes = true, stCodec = true, stBitrate = false, stMode = false;
@@ -77,6 +77,60 @@ public class MainActivity extends Activity {
         g.setStroke(dp(1), 0x33FFFFFF);
         return g;
     }
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingIntent(intent);
+    }
+
+    private void handleIncomingIntent(Intent intent) {
+        if (intent == null) return;
+        Uri data = intent.getData();
+        if (data == null && intent.hasExtra(Intent.EXTRA_STREAM)) {
+            Object st = intent.getExtras().get(Intent.EXTRA_STREAM);
+            if (st instanceof Uri) data = (Uri) st;
+            else if (st instanceof String) data = Uri.parse((String) st);
+        }
+        if (data == null && intent.hasExtra(Intent.EXTRA_TEXT)) {
+            String txt = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (txt != null && txt.trim().startsWith("http")) data = Uri.parse(txt.trim());
+        }
+        if (data == null) return;
+
+        if (homeDashboard != null) homeDashboard.setVisibility(View.GONE);
+        if (ytBrowser != null) ytBrowser.setVisibility(View.GONE);
+        if (webSniffer != null) webSniffer.setVisibility(View.GONE);
+        if (gallery != null) gallery.setVisibility(View.GONE);
+        if (txtSubs != null) txtSubs.setVisibility(View.GONE);
+        qLabels.clear();
+        if (btnQuality != null) btnQuality.setVisibility(View.GONE);
+
+        List<Uri> extSubs = new ArrayList<>();
+        try {
+            String[] keys = {"subs", "subtitles", "subtitles_location", "subtitle"};
+            for (String k : keys) {
+                if (!intent.hasExtra(k)) continue;
+                Object val = intent.getExtras().get(k);
+                if (val instanceof Uri) extSubs.add((Uri) val);
+                else if (val instanceof String && !((String) val).isEmpty()) extSubs.add(Uri.parse((String) val));
+                else if (val instanceof Uri[]) {
+                    for (Uri u : (Uri[]) val) if (u != null) extSubs.add(u);
+                } else if (val instanceof ArrayList) {
+                    for (Object o : (ArrayList<?>) val) {
+                        if (o instanceof Uri) extSubs.add((Uri) o);
+                        else if (o instanceof String && !((String) o).isEmpty()) extSubs.add(Uri.parse((String) o));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        String ref = intent.getStringExtra("referer");
+        if (ref == null) ref = intent.getStringExtra("Referer");
+        engine.playUrlWithHeadersAndSubs(data, ref, extSubs);
+        if (btnPlay != null) btnPlay.setText("❚❚");
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
@@ -205,6 +259,20 @@ public class MainActivity extends Activity {
                 }
             }
             public void onReady() { btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
+            public void onCueText(final String text) {
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (txtSubs == null) return;
+                        if (text == null || text.isEmpty()) {
+                            txtSubs.setVisibility(View.GONE);
+                        } else {
+                            txtSubs.setText(text);
+                            txtSubs.setVisibility(View.VISIBLE);
+                        }
+                    }
+                });
+            }
+
             public void onError(String msg) {
                 if (qVideo.size() > 1) {
                     for (int k = 0; k < qVideo.size(); k++) {
@@ -271,7 +339,21 @@ public class MainActivity extends Activity {
         root.addView(homeDashboard, new FrameLayout.LayoutParams(-1, -1));
         applySavedPreferences();
 
+        txtSubs = new TextView(this);
+        txtSubs.setTextColor(Color.WHITE);
+        txtSubs.setTextSize(17f);
+        txtSubs.setTypeface(Typeface.DEFAULT_BOLD);
+        txtSubs.setGravity(Gravity.CENTER);
+        txtSubs.setPadding(dp(14), dp(6), dp(14), dp(6));
+        txtSubs.setBackgroundColor(0x99000000);
+        txtSubs.setShadowLayer(4f, 1f, 1f, Color.BLACK);
+        txtSubs.setVisibility(View.GONE);
+        FrameLayout.LayoutParams subLp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        subLp.setMargins(dp(24), 0, dp(24), dp(54));
+        root.addView(txtSubs, root.indexOfChild(hud), subLp);
+
         setContentView(root);
+        handleIncomingIntent(getIntent());
         getWindow().getDecorView().setSystemUiVisibility(5894);
 
                 final AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -468,6 +550,12 @@ public class MainActivity extends Activity {
         card.addView(LiquidGlass.makeRow(this, "✨", Lang.t("recon"), recNames[renderer.getReconMode() % recNames.length] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect(Lang.t("recon"), recNames, renderer.getReconMode(), new java.util.function.IntConsumer(){public void accept(int i){renderer.setReconMode(i);}});
         }}));
+        card.addView(LiquidGlass.makeRow(this, "🔊", Lang.t("audio_trk"), "›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showTrackSelectorDialog(androidx.media3.common.C.TRACK_TYPE_AUDIO, Lang.t("audio_trk"));
+        }}));
+        card.addView(LiquidGlass.makeRow(this, "💬", Lang.t("sub_trk"), "›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showTrackSelectorDialog(androidx.media3.common.C.TRACK_TYPE_TEXT, Lang.t("sub_trk"));
+        }}));
         card.addView(LiquidGlass.makeRow(this, "⛶", Lang.t("screen_fit"), sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect(Lang.t("screen_fit"), sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
         }}));
@@ -586,6 +674,38 @@ public class MainActivity extends Activity {
         d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
+    }
+
+    private void showTrackSelectorDialog(final int trackType, String title) {
+        final List<ExoEngine.TrackInfoItem> tracks = engine.getTracksByType(trackType);
+        boolean isSub = (trackType == androidx.media3.common.C.TRACK_TYPE_TEXT);
+        if (tracks.isEmpty() && !isSub) {
+            Toast.makeText(this, Lang.t("no_tracks"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        List<String> labels = new ArrayList<>();
+        int sel = 0;
+        if (isSub) {
+            labels.add(Lang.t("off"));
+            sel = 0;
+        }
+        for (int i = 0; i < tracks.size(); i++) {
+            ExoEngine.TrackInfoItem item = tracks.get(i);
+            labels.add(item.label);
+            if (item.selected) sel = isSub ? (i + 1) : i;
+        }
+        String[] arr = labels.toArray(new String[0]);
+        showGlassSelect(title, arr, sel, new java.util.function.IntConsumer(){public void accept(int idx){
+            if (isSub && idx == 0) {
+                engine.selectTrack(trackType, null);
+                if (txtSubs != null) txtSubs.setVisibility(View.GONE);
+            } else {
+                int realIdx = isSub ? (idx - 1) : idx;
+                if (realIdx >= 0 && realIdx < tracks.size()) {
+                    engine.selectTrack(trackType, tracks.get(realIdx));
+                }
+            }
+        }});
     }
 
     private void showColorDialog() {

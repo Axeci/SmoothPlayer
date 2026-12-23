@@ -47,6 +47,9 @@ public class Lang {
         D.put("hold", new String[]{"(Mantener)", "(Hold)", "(长按)", "(Segurar)"});
         D.put("cfg_stats", new String[]{"Configurar estadísticas", "Configure Statistics", "配置统计信息", "Configurar estatísticas"});
         D.put("memc_goal", new String[]{"Objetivo FPS MEMC", "MEMC Target FPS", "MEMC 目标帧率", "Meta FPS MEMC"});
+        D.put("audio_trk", new String[]{"Audio", "Audio Track", "音轨", "Áudio"});
+        D.put("sub_trk", new String[]{"Subtítulos", "Subtitles", "字幕", "Legendas"});
+        D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 
     public static void init(Context c) {

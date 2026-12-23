@@ -6,7 +6,18 @@ import android.view.Surface;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
+import androidx.media3.common.text.Cue;
+import androidx.media3.common.text.CueGroup;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.TrackSelectionParameters;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
@@ -23,6 +34,7 @@ public class ExoEngine {
         void onVideoSize(int w, int h);
         void onReady();
         void onError(String msg);
+        void onCueText(String text);
     }
 
     private final ExoPlayer player;
@@ -69,6 +81,21 @@ public class ExoEngine {
                 }
             }
             @Override
+            public void onCues(CueGroup cueGroup) {
+                if (listener == null) return;
+                StringBuilder sb = new StringBuilder();
+                if (cueGroup != null && cueGroup.cues != null) {
+                    for (Cue c : cueGroup.cues) {
+                        if (c.text != null && c.text.length() > 0) {
+                            if (sb.length() > 0) sb.append("\n");
+                            sb.append(c.text.toString());
+                        }
+                    }
+                }
+                listener.onCueText(sb.toString());
+            }
+
+            @Override
             public void onPlayerError(PlaybackException error) {
                 if (listener != null) {
                     listener.onError(error.getMessage() != null ? error.getMessage() : "Error ExoPlayer");
@@ -81,8 +108,9 @@ public class ExoEngine {
         player.setVideoSurface(s);
     }
 
-    public void playLocalOrUrl(Uri uri) { playUrlWithHeaders(uri, null); }
-    public void playUrlWithHeaders(Uri uri, String referer) {
+    public void playLocalOrUrl(Uri uri) { playUrlWithHeadersAndSubs(uri, null, null); }
+    public void playUrlWithHeaders(Uri uri, String referer) { playUrlWithHeadersAndSubs(uri, referer, null); }
+    public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         String u = uri.toString();
         if (u.startsWith("http")) {
             String ref = (referer != null && referer.startsWith("http")) ? referer : "https://youtube.com";
@@ -103,7 +131,23 @@ public class ExoEngine {
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf));
         }
-        MediaSource src = mediaFactory.createMediaSource(MediaItem.fromUri(uri));
+        MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
+        if (extSubs != null && !extSubs.isEmpty()) {
+            List<MediaItem.SubtitleConfiguration> subCfgs = new ArrayList<>();
+            for (int i = 0; i < extSubs.size(); i++) {
+                Uri su = extSubs.get(i);
+                String sLow = su.toString().toLowerCase(Locale.US);
+                String mime = sLow.contains(".vtt") ? MimeTypes.TEXT_VTT : (sLow.contains(".ass") || sLow.contains(".ssa") ? MimeTypes.TEXT_SSA : MimeTypes.APPLICATION_SUBRIP);
+                subCfgs.add(new MediaItem.SubtitleConfiguration.Builder(su)
+                    .setMimeType(mime)
+                    .setLanguage("es")
+                    .setLabel("Stremio Sub #" + (i + 1))
+                    .setSelectionFlags(i == 0 ? C.SELECTION_FLAG_DEFAULT : 0)
+                    .build());
+            }
+            mb.setSubtitleConfigurations(subCfgs);
+        }
+        MediaSource src = mediaFactory.createMediaSource(mb.build());
         player.setMediaSource(src);
         player.prepare();
         player.play();
@@ -205,6 +249,54 @@ public class ExoEngine {
 
     public int getBufferedPercent() {
         try { return player.getBufferedPercentage(); } catch (Throwable ignored) { return 0; }
+    }
+
+    public static class TrackInfoItem {
+        public String label;
+        public Tracks.Group group;
+        public int trackIndex;
+        public boolean selected;
+        public TrackInfoItem(String l, Tracks.Group g, int idx, boolean sel) {
+            label = l; group = g; trackIndex = idx; selected = sel;
+        }
+    }
+
+    public List<TrackInfoItem> getTracksByType(int trackType) {
+        List<TrackInfoItem> out = new ArrayList<>();
+        try {
+            Tracks tracks = player.getCurrentTracks();
+            int count = 0;
+            for (Tracks.Group g : tracks.getGroups()) {
+                if (g.getType() != trackType) continue;
+                for (int i = 0; i < g.length; i++) {
+                    if (!g.isTrackSupported(i)) continue;
+                    count++;
+                    Format f = g.getTrackFormat(i);
+                    String lang = (f.language != null && !f.language.isEmpty() && !"und".equals(f.language)) ? new Locale(f.language).getDisplayLanguage() : "";
+                    if (!lang.isEmpty()) lang = lang.substring(0, 1).toUpperCase(Locale.US) + lang.substring(1);
+                    String lbl = (f.label != null && !f.label.isEmpty()) ? f.label : (!lang.isEmpty() ? lang : ("Pista #" + count));
+                    if (f.label != null && !f.label.isEmpty() && !lang.isEmpty() && !f.label.toLowerCase(Locale.US).contains(lang.toLowerCase(Locale.US))) {
+                        lbl = lang + " • " + f.label;
+                    }
+                    out.add(new TrackInfoItem(lbl, g, i, g.isTrackSelected(i)));
+                }
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    public void selectTrack(int trackType, TrackInfoItem chosen) {
+        try {
+            TrackSelectionParameters.Builder b = player.getTrackSelectionParameters().buildUpon();
+            b.clearOverridesOfType(trackType);
+            if (chosen == null) {
+                b.setTrackTypeDisabled(trackType, true);
+            } else {
+                b.setTrackTypeDisabled(trackType, false);
+                b.addOverride(new TrackSelectionOverride(chosen.group.getMediaTrackGroup(), chosen.trackIndex));
+            }
+            player.setTrackSelectionParameters(b.build());
+        } catch (Throwable ignored) {}
     }
 
     public void release() { player.release(); }
