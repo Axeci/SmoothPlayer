@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
         LinearLayout tl = new LinearLayout(this); tl.setId(View.generateViewId()); tl.setOrientation(LinearLayout.HORIZONTAL);
         btnYt = pillBtn("YouTube"); tl.addView(btnYt, new LinearLayout.LayoutParams(-2, dp(32)));
         btnMode = pillBtn("⚙  Menú"); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);
-        btnTracks = pillBtn("🔊 💬"); LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(-2, dp(32)); trLp.setMargins(dp(8),0,0,0); tl.addView(btnTracks, trLp);
+        btnTracks = pillBtn("🔊 💬"); LinearLayout.LayoutParams tkLp = new LinearLayout.LayoutParams(-2, dp(32)); trLp.setMargins(dp(8),0,0,0); tl.addView(btnTracks, tkLp);
         RelativeLayout.LayoutParams tlLp = new RelativeLayout.LayoutParams(-2, -2); tlLp.addRule(10); tlLp.addRule(9); tlLp.setMargins(dp(20), dp(14), 0, 0);
         hud.addView(tl, tlLp);
 
