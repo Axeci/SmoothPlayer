@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private final Runnable hideGesture = new Runnable() { public void run() { seekAccum = 0; if (txtGesture != null) txtGesture.setVisibility(View.GONE); } };
     private TextView txtTime, txtFps, txtSubs, btnPlay, btnRew, btnFwd, btnYt, btnMode, btnTracks, btnQuality;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean visible = true, showStats = false, isLand = false, dragging = false;
+    private boolean visible = true, showStats = false, isLand = false, dragging = false, autoResume = false;
     private boolean stFps = true, stDrop = true, stRes = true, stCodec = true, stBitrate = false, stMode = false;
     private final float[] fpsHistory = new float[22];
     private int fpsHistIdx = 0;
@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
 
         String ref = intent.getStringExtra("referer");
         if (ref == null) ref = intent.getStringExtra("Referer");
+        autoResume = true;
         engine.playUrlWithHeadersAndSubs(data, ref, extSubs);
         if (btnPlay != null) btnPlay.setText("❚❚");
     }
@@ -265,7 +266,7 @@ public class MainActivity extends Activity {
                     applyScreenScale(0);
                 }
             }
-            public void onReady() { btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
+            public void onReady() { if (autoResume && engine != null) { autoResume = false; engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
             public void onCueText(final String text) {
                 runOnUiThread(new Runnable() {
                     public void run() {
@@ -922,6 +923,6 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); if (engine != null) engine.pause(); glView.onPause(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); glView.postDelayed(new Runnable(){public void run(){applyScreenScale(scaleMode);}}, 100); }
-    @Override protected void onResume() { super.onResume(); glView.onResume(); }
+    @Override protected void onResume() { super.onResume(); glView.onResume(); if (autoResume && engine != null) { engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } }
     @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacks(tick); if (engine != null) engine.release(); }
 }
