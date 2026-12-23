@@ -48,6 +48,7 @@ public class ExoEngine {
     private String lastReferer;
     private boolean hadExtSubs = false;
     private int streamRetryCount = 0;
+    private volatile boolean userPaused = false;
 
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
@@ -87,8 +88,7 @@ public class ExoEngine {
                     listener.onVideoSize(videoSize.width, videoSize.height);
                 }
             }
-            private boolean userPaused = false;
-            @Override
+                        @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 if (isPlaying) userPaused = false;
             }
