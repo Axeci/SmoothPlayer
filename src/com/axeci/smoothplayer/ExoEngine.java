@@ -204,9 +204,9 @@ public class ExoEngine {
         } catch (Throwable ignored) {}
     }
 
-    public boolean isPlaying() { return player.isPlaying(); }
-    public void play() { player.play(); }
-    public void pause() { player.pause(); }
+    public boolean isPlaying() { return player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED; }
+    public void play() { player.setPlayWhenReady(true); player.play(); }
+    public void pause() { player.setPlayWhenReady(false); player.pause(); }
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
     public long getDuration() { return Math.max(0, player.getDuration()); }
     public void seekTo(long ms) { player.seekTo(Math.max(0, ms)); }
