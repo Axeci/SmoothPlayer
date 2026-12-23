@@ -432,8 +432,8 @@ public class MainActivity extends Activity {
             }
         });
         btnPlay.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(engine.isPlaying()){engine.pause();btnPlay.setText("▶");}else{engine.play();btnPlay.setText("❚❚");}}});
-        btnRew.setOnClickListener(new View.OnClickListener(){public void onClick(View v){engine.seekTo(engine.getCurrentPosition()-10000);}});
-        btnFwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){engine.seekTo(engine.getCurrentPosition()+10000);}});
+        btnRew.setOnClickListener(new View.OnClickListener(){public void onClick(View v){engine.seekTo(Math.max(0, engine.getCurrentPosition() - 10000)); engine.play();}});
+        btnFwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){long dur = engine.getDuration(); long nxt = engine.getCurrentPosition() + 10000; engine.seekTo(dur > 0 ? Math.min(dur - 500, nxt) : nxt); engine.play();}});
         btnYt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}});
         btnMode.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMainMenu();}});

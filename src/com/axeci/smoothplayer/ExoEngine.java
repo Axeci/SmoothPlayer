@@ -66,7 +66,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(30000, 90000, 1500, 3000)
+            .setBufferDurationsMs(15000, 35000, 1000, 2000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -87,9 +87,20 @@ public class ExoEngine {
                     listener.onVideoSize(videoSize.width, videoSize.height);
                 }
             }
+            private boolean userPaused = false;
+            @Override
+            public void onIsPlayingChanged(boolean isPlaying) {
+                if (isPlaying) userPaused = false;
+            }
             @Override
             public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_READY) streamRetryCount = 0;
+                if (state == Player.STATE_READY) {
+                    streamRetryCount = 0;
+                    if (!userPaused && !player.getPlayWhenReady()) {
+                        player.setPlayWhenReady(true);
+                        player.play();
+                    }
+                }
                 if (state == Player.STATE_READY && listener != null) {
                     listener.onReady();
                 }
@@ -149,11 +160,7 @@ public class ExoEngine {
             String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
-            boolean isLocalStream = lowU.contains("127.0.0.1") || lowU.contains("localhost") || lowU.contains("192.168.") || lowU.contains("10.");
-            if (isLocalStream) {
-                h.put("Accept-Encoding", "identity");
-                h.put("Connection", "close");
-            }
+            if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) { h.put("Connection", "keep-alive"); }
             if (ref != null) {
                 String orig = ref;
                 try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
