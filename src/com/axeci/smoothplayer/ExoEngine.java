@@ -174,11 +174,9 @@ public class ExoEngine {
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                     .setAllowCrossProtocolRedirects(true)
                     .setConnectTimeoutMs(20000)
-                    .setReadTimeoutMs(25000)
+                    .setReadTimeoutMs((lowU.contains("127.0.0.1") || lowU.contains("localhost")) ? 6000 : 25000)
                     .setDefaultRequestProperties(h);
-            DefaultExtractorsFactory ef = new DefaultExtractorsFactory()
-                .setConstantBitrateSeekingEnabled(true)
-                .setConstantBitrateSeekingAlwaysEnabled(true);
+            DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
             mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
                 .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
@@ -233,7 +231,25 @@ public class ExoEngine {
     public void pause() { player.setPlayWhenReady(false); player.pause(); }
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
     public long getDuration() { return Math.max(0, player.getDuration()); }
-    public void seekTo(long ms) { player.seekTo(Math.max(0, ms)); }
+    public void seekTo(long ms) {
+        final long target = Math.max(0, ms);
+        player.seekTo(target);
+        if (!userPaused) {
+            player.setPlayWhenReady(true);
+            player.play();
+        }
+        if (lastUri != null && lastUri.toString().contains("127.0.0.1")) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                if (!userPaused && player != null && player.getPlaybackState() == Player.STATE_BUFFERING
+                        && Math.abs(player.getCurrentPosition() - target) < 1500) {
+                    player.prepare();
+                    player.seekTo(target);
+                    player.setPlayWhenReady(true);
+                    player.play();
+                }
+            }, 3500);
+        }
+    }
     public String getVideoResolution() {
         try {
             Object f = player.getClass().getMethod("getVideoFormat").invoke(player);
