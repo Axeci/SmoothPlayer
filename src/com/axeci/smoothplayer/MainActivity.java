@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     private long lastTapTime = 0;
     private boolean lastTapRight = false;
     private final Runnable hideGesture = new Runnable() { public void run() { seekAccum = 0; if (txtGesture != null) txtGesture.setVisibility(View.GONE); } };
-    private TextView txtTime, txtFps, txtSubs, btnPlay, btnRew, btnFwd, btnYt, btnMode, btnQuality;
+    private TextView txtTime, txtFps, txtSubs, btnPlay, btnRew, btnFwd, btnYt, btnMode, btnTracks, btnQuality;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean visible = true, showStats = false, isLand = false, dragging = false;
     private boolean stFps = true, stDrop = true, stRes = true, stCodec = true, stBitrate = false, stMode = false;
@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
         if (btnYt != null) { btnYt.setBackground(pillBgDynamic()); btnYt.setTextColor(txtCol); }
         if (btnMode != null) { btnMode.setBackground(pillBgDynamic()); btnMode.setTextColor(txtCol); }
         if (btnQuality != null) { btnQuality.setBackground(pillBgDynamic()); btnQuality.setTextColor(txtCol); }
+        if (btnTracks != null) { btnTracks.setBackground(pillBgDynamic()); btnTracks.setTextColor(txtCol); }
     }
     private GradientDrawable pillBgDynamic() {
         GradientDrawable g = new GradientDrawable();
@@ -205,6 +206,7 @@ public class MainActivity extends Activity {
         LinearLayout tl = new LinearLayout(this); tl.setId(View.generateViewId()); tl.setOrientation(LinearLayout.HORIZONTAL);
         btnYt = pillBtn("YouTube"); tl.addView(btnYt, new LinearLayout.LayoutParams(-2, dp(32)));
         btnMode = pillBtn("⚙  Menú"); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);
+        btnTracks = pillBtn("🔊 💬"); LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(-2, dp(32)); trLp.setMargins(dp(8),0,0,0); tl.addView(btnTracks, trLp);
         RelativeLayout.LayoutParams tlLp = new RelativeLayout.LayoutParams(-2, -2); tlLp.addRule(10); tlLp.addRule(9); tlLp.setMargins(dp(20), dp(14), 0, 0);
         hud.addView(tl, tlLp);
 
@@ -434,6 +436,7 @@ public class MainActivity extends Activity {
         btnYt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}});
         btnMode.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMainMenu();}});
+        btnTracks.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showTracksHubMenu();}});
         btnQuality.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showQualityMenu();}});
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -555,12 +558,6 @@ public class MainActivity extends Activity {
         card.addView(LiquidGlass.makeRow(this, "✨", Lang.t("recon"), recNames[renderer.getReconMode() % recNames.length] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect(Lang.t("recon"), recNames, renderer.getReconMode(), new java.util.function.IntConsumer(){public void accept(int i){renderer.setReconMode(i);}});
         }}));
-        card.addView(LiquidGlass.makeRow(this, "🔊", Lang.t("audio_trk"), "›", new View.OnClickListener(){public void onClick(View v){
-            d.dismiss(); showTrackSelectorDialog(androidx.media3.common.C.TRACK_TYPE_AUDIO, Lang.t("audio_trk"));
-        }}));
-        card.addView(LiquidGlass.makeRow(this, "💬", Lang.t("sub_trk"), "›", new View.OnClickListener(){public void onClick(View v){
-            d.dismiss(); showTrackSelectorDialog(androidx.media3.common.C.TRACK_TYPE_TEXT, Lang.t("sub_trk"));
-        }}));
         card.addView(LiquidGlass.makeRow(this, "⛶", Lang.t("screen_fit"), sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect(Lang.t("screen_fit"), sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
         }}));
@@ -677,6 +674,22 @@ public class MainActivity extends Activity {
             }}));
         }
         d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        d.show();
+    }
+
+    private void showTracksHubMenu() {
+        final android.app.Dialog d = new android.app.Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
+        card.addView(LiquidGlass.makeRow(this, "🔊", Lang.t("audio_trk"), "›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showTrackSelectorDialog(androidx.media3.common.C.TRACK_TYPE_AUDIO, Lang.t("audio_trk"));
+        }}));
+        card.addView(LiquidGlass.makeRow(this, "💬", Lang.t("sub_trk"), "›", new View.OnClickListener(){public void onClick(View v){
+            d.dismiss(); showTrackSelectorDialog(androidx.media3.common.C.TRACK_TYPE_TEXT, Lang.t("sub_trk"));
+        }}));
+        d.setContentView(card, new ViewGroup.LayoutParams(dp(320), -2));
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
     }
