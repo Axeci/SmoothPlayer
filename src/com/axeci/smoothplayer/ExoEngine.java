@@ -162,7 +162,8 @@ public class ExoEngine {
 
     public void playLocalOrUrl(Uri uri) { playUrlWithHeadersAndSubs(uri, null, null); }
     public void playUrlWithHeaders(Uri uri, String referer) { playUrlWithHeadersAndSubs(uri, referer, null); }
-    public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
+    public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) { playUrlAtPosition(uri, referer, extSubs, 0); }
+    public void playUrlAtPosition(Uri uri, String referer, List<Uri> extSubs, long startMs) {
         this.lastUri = uri;
         this.lastReferer = referer;
         this.hadExtSubs = (extSubs != null && !extSubs.isEmpty());
@@ -211,7 +212,7 @@ public class ExoEngine {
             mb.setSubtitleConfigurations(subCfgs);
         }
         MediaSource src = mediaFactory.createMediaSource(mb.build());
-        player.setMediaSource(src);
+        if (startMs > 0) player.setMediaSource(src, startMs); else player.setMediaSource(src);
         player.prepare();
         player.play();
     }
@@ -248,13 +249,11 @@ public class ExoEngine {
         long target = Math.max(0, ms);
         long dur = getDuration();
         if (dur > 0 && target > dur - 500) target = dur - 500;
-        boolean isStremio = lastUri != null && (lastUri.toString().contains("127.0.0.1") || lastUri.toString().contains("localhost"));
+        boolean isHttp = lastUri != null && lastUri.toString().startsWith("http");
         long buf = player.getBufferedPosition();
         long cur = getCurrentPosition();
-        if (isStremio && (target > buf || target < cur - 15000)) {
-            player.stop();
-            player.seekTo(target);
-            player.prepare();
+        if (isHttp && (target > buf + 5000 || target < cur - 15000)) {
+            playUrlAtPosition(lastUri, lastReferer, null, target);
         } else {
             player.seekTo(target);
         }
