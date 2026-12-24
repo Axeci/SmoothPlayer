@@ -193,7 +193,6 @@ public class ExoEngine {
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         this.lastUri = uri;
         this.lastReferer = referer;
-        this.lastExtSubs = extSubs;
         this.userPaused = false;
         this.streamRetryCount = 0;
         this.initialFlushDone = true;
@@ -242,7 +241,7 @@ public class ExoEngine {
             player.setPlayWhenReady(true);
             player.play();
         } catch (Throwable t) {
-            lastErrorStr = String.valueOf(t.getMessage());
+            if (listener != null) listener.onError(String.valueOf(t.getMessage()));
         }
     }
 
