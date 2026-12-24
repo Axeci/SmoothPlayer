@@ -85,6 +85,70 @@ public class MainActivity extends Activity {
         handleIncomingIntent(intent);
     }
 
+    
+    private Thread logcatThread;
+    private void startDebugLogger(final Uri uri) {
+        try {
+            if (logcatThread != null && logcatThread.isAlive()) return;
+            final java.io.File outDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+            final java.io.File logFile = (outDir != null && outDir.canWrite())
+                ? new java.io.File(outDir, "smoothplayer_log.txt")
+                : new java.io.File(getExternalFilesDir(null), "smoothplayer_log.txt");
+            logcatThread = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    Process proc = null;
+                    java.io.PrintWriter pw = null;
+                    try {
+                        pw = new java.io.PrintWriter(new java.io.FileWriter(logFile, false), true);
+                        pw.println("=== SmoothPlayer Debug Log ===");
+                        pw.println("URI: " + uri);
+                        pw.println("Path: " + logFile.getAbsolutePath());
+                        proc = Runtime.getRuntime().exec(new String[]{"logcat", "-v", "time", "*:V"});
+                        final java.io.PrintWriter fpw = pw;
+                        Thread ticker = new Thread(new Runnable() {
+                            @Override
+                            public void run() {
+                                long lastP = -1;
+                                while (!Thread.currentThread().isInterrupted()) {
+                                    try {
+                                        Thread.sleep(1000);
+                                        if (engine != null) {
+                                            long cur = engine.getCurrentPosition();
+                                            long dur = engine.getDuration();
+                                            fpw.println("[TICK] pos=" + cur + " dur=" + dur + " delta=" + (lastP >= 0 ? (cur - lastP) : 0));
+                                            lastP = cur;
+                                        }
+                                    } catch (InterruptedException ie) { break; }
+                                    catch (Throwable ignored) {}
+                                }
+                            }
+                        });
+                        ticker.setDaemon(true);
+                        ticker.start();
+                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(proc.getInputStream()));
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            if (line.contains("ExoPlayer") || line.contains("MediaCodec") || line.contains("AudioTrack")
+                                || line.contains("SmoothPlayer") || line.contains("VideoRenderer") || line.contains("HttpDataSource")
+                                || line.contains("Exception") || line.contains("Error") || line.contains("avc") || line.contains("hevc")) {
+                                pw.println(line);
+                            }
+                        }
+                    } catch (Throwable t) {
+                        if (pw != null) pw.println("LOGGER_ERR: " + t);
+                    } finally {
+                        if (proc != null) try { proc.destroy(); } catch (Throwable ignored) {}
+                        if (pw != null) try { pw.close(); } catch (Throwable ignored) {}
+                    }
+                }
+            });
+            logcatThread.setDaemon(true);
+            logcatThread.start();
+            android.widget.Toast.makeText(this, "Log activo: " + logFile.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
+        } catch (Throwable ignored) {}
+    }
+
     private void handleIncomingIntent(Intent intent) {
         if (intent == null) return;
         Uri data = intent.getData();
@@ -98,6 +162,7 @@ public class MainActivity extends Activity {
             if (txt != null && txt.trim().startsWith("http")) data = Uri.parse(txt.trim());
         }
         if (data == null) return;
+        startDebugLogger(data);
 
         if (homeDashboard != null) homeDashboard.setVisibility(View.GONE);
         if (ytBrowser != null) ytBrowser.setVisibility(View.GONE);
