@@ -638,10 +638,8 @@ public class MainActivity extends Activity {
                 d.dismiss(); showQualityMenu();
             }}));
         }
-        }}));
         card.addView(LiquidGlass.makeRow(this, "🎨", Lang.t("color"), Math.round(renderer.getContrast()*100) + "% / " + Math.round(renderer.getSaturation()*100) + "% ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showColorDialog();
-        }}));
         }}));
         card.addView(LiquidGlass.makeRow(this, "⛶", Lang.t("screen_fit"), sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect(Lang.t("screen_fit"), sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
