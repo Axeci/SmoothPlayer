@@ -710,8 +710,8 @@ public class MainActivity extends Activity {
     }
 
     private void showTrackSelectorDialog(final int trackType, String title) {
-        final boolean isSub = (trackType == androidx.media3.common.C.TRACK_TYPE_TEXT);
-        if (!isSub && RealYtExtractor.lastAudioLabels.size() > 1 && !qVideo.isEmpty()) {
+        final boolean ytIsSub = (trackType == androidx.media3.common.C.TRACK_TYPE_TEXT);
+        if (!ytIsSub && RealYtExtractor.lastAudioLabels.size() > 1 && !qVideo.isEmpty()) {
             final android.app.Dialog d = new android.app.Dialog(this);
             d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
             LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
@@ -734,7 +734,7 @@ public class MainActivity extends Activity {
             d.show();
             return;
         }
-        if (isSub && !RealYtExtractor.lastSubLabels.isEmpty() && !qVideo.isEmpty()) {
+        if (ytIsSub && !RealYtExtractor.lastSubLabels.isEmpty() && !qVideo.isEmpty()) {
             final android.app.Dialog d = new android.app.Dialog(this);
             d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
             LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
@@ -742,7 +742,7 @@ public class MainActivity extends Activity {
             card.addView(LiquidGlass.makeRow(this, "🚫", Lang.t("off"), "", new View.OnClickListener() {
                 public void onClick(View v) {
                     d.dismiss();
-                    engine.setTrackDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT);
+                    String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1)); long pos = engine.getCurrentPosition(); engine.playMerged(vUrl, RealYtExtractor.lastAudioUrls.isEmpty() ? "" : RealYtExtractor.lastAudioUrls.get(0)); engine.seekTo(pos);
                     if (txtSubs != null) txtSubs.setVisibility(View.GONE);
                 }
             }));
