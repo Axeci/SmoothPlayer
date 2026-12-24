@@ -12,6 +12,7 @@ import java.io.InputStream;
 public class HomeDashboard extends FrameLayout {
     public interface HomeActions {
         void onOpenYoutube();
+        void onOpenPlayer();
         void onOpenLocalVideos();
         void onOpenLinkSniffer();
         void onPickWallpaper();
@@ -138,11 +139,25 @@ public class HomeDashboard extends FrameLayout {
         r2Lp.setMargins(0, 0, 0, dp(ctx, 12));
         contentCol.addView(row2, r2Lp);
 
-        // Fila 3: Tarjeta de Ajustes
-        LinearLayout setCard = makeTile(ctx, "⚙", Lang.t("settings"), Lang.t("settings_desc"), cardBg1, txt, sub, false, new OnClickListener() {
+        // Fila 3: Reproductor + Ajustes
+        LinearLayout row3 = new LinearLayout(ctx);
+        row3.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout playCard = makeTile(ctx, "📺", Lang.t("player_btn"), Lang.t("player_desc"), cardBg1, txt, sub, false, new OnClickListener() {
+            public void onClick(View v) { if (actions != null) actions.onOpenPlayer(); }
+        });
+        LinearLayout.LayoutParams p1Lp = new LinearLayout.LayoutParams(0, dp(ctx, 132), 1f);
+        p1Lp.setMargins(0, 0, dp(ctx, 6), 0);
+        row3.addView(playCard, p1Lp);
+
+        LinearLayout setCard = makeTile(ctx, "⚙", Lang.t("settings"), Lang.t("settings_desc"), cardBg2, txt, sub, false, new OnClickListener() {
             public void onClick(View v) { showSettingsDialog(); }
         });
-        contentCol.addView(setCard, new LinearLayout.LayoutParams(-1, dp(ctx, 118)));
+        LinearLayout.LayoutParams p2Lp = new LinearLayout.LayoutParams(0, dp(ctx, 132), 1f);
+        p2Lp.setMargins(dp(ctx, 6), 0, 0, 0);
+        row3.addView(setCard, p2Lp);
+
+        contentCol.addView(row3, new LinearLayout.LayoutParams(-1, -2));
         if (contentCol.getChildCount() > 2) contentCol.getChildAt(2).requestFocus();
     }
 

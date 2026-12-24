@@ -172,6 +172,8 @@ public class Lang {
         D.put("rot_land_l", new String[]{"Horizontal izquierda", "Landscape Left", "横向左旋", "Paisagem esquerda"});
         D.put("rot_land_r", new String[]{"Horizontal derecha", "Landscape Right", "横向右旋", "Paisagem direita"});
         D.put("rot_port", new String[]{"Vertical", "Portrait", "竖屏", "Retrato"});
+        D.put("player_btn", new String[]{"Reproductor", "Player", "播放器", "Reprodutor"});
+        D.put("player_desc", new String[]{"Abrir vista de reproducción", "Open player view", "打开播放界面", "Abrir tela do player"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 
