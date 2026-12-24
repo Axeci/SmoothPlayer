@@ -260,10 +260,38 @@ public class ExoEngine {
                     .setReadTimeoutMs(15000)
                     .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
-            MediaSource vSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(videoUrl)));
-            if (audioUrl != null && !audioUrl.isEmpty()) {
-                MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
-                player.setMediaSource(new MergingMediaSource(true, vSrc, aSrc));
+            java.util.List<MediaItem.SubtitleConfiguration> subCfgs = new java.util.ArrayList<>();
+            for (int si = 0; si < RealYtExtractor.lastSubUrls.size(); si++) {
+                String su = RealYtExtractor.lastSubUrls.get(si);
+                String sl = RealYtExtractor.lastSubLabels.get(si);
+                subCfgs.add(new MediaItem.SubtitleConfiguration.Builder(Uri.parse(su))
+                    .setMimeType(MimeTypes.TEXT_VTT)
+                    .setLanguage(sl.toLowerCase().contains("espa") ? "es" : "und")
+                    .setLabel(sl)
+                    .setSelectionFlags(si == 0 ? C.SELECTION_FLAG_DEFAULT : 0)
+                    .build());
+            }
+            MediaItem.Builder vBuilder = new MediaItem.Builder().setUri(Uri.parse(videoUrl));
+            if (!subCfgs.isEmpty()) vBuilder.setSubtitleConfigurations(subCfgs);
+            MediaSource vSrc = mediaFactory.createMediaSource(vBuilder.build());
+
+            java.util.List<MediaSource> sources = new java.util.ArrayList<>();
+            sources.add(vSrc);
+            if (!RealYtExtractor.lastAudioUrls.isEmpty()) {
+                for (int ai = 0; ai < RealYtExtractor.lastAudioUrls.size(); ai++) {
+                    String au = RealYtExtractor.lastAudioUrls.get(ai);
+                    String al = RealYtExtractor.lastAudioLabels.get(ai);
+                    MediaItem aItem = new MediaItem.Builder()
+                        .setUri(Uri.parse(au))
+                        .setMediaMetadata(new androidx.media3.common.MediaMetadata.Builder().setTitle(al).build())
+                        .build();
+                    sources.add(mediaFactory.createMediaSource(aItem));
+                }
+            } else if (audioUrl != null && !audioUrl.isEmpty()) {
+                sources.add(mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl))));
+            }
+            if (sources.size() > 1) {
+                player.setMediaSource(new MergingMediaSource(true, sources.toArray(new MediaSource[0])));
             } else {
                 player.setMediaSource(vSrc);
             }

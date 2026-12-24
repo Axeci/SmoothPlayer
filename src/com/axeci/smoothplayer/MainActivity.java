@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private final Runnable hideGesture = new Runnable() { public void run() { seekAccum = 0; if (txtGesture != null) txtGesture.setVisibility(View.GONE); } };
     private TextView txtTime, txtFps, txtSubs, btnPlay, btnRew, btnFwd, btnYt, btnMode, btnTracks, btnQuality;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private boolean visible = true, showStats = false, isLand = false, dragging = false, autoResume = false;
+    private boolean visible = true, showStats = false, isLand = false, dragging = false, autoResume = false, ytFromPlayer = false;
     private boolean stFps = true, stDrop = true, stRes = true, stCodec = true, stBitrate = false, stMode = false;
     private final float[] fpsHistory = new float[22];
     private int fpsHistIdx = 0;
@@ -272,8 +272,11 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         if (ytBrowser != null) {
+                            boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
+                            setRequestedOrientation(isTv ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                             ytBrowser.setVisibility(View.VISIBLE);
                             ytBrowser.bringToFront();
+                            ytBrowser.openHome();
                         }
                     }
                 });
@@ -446,7 +449,7 @@ public class MainActivity extends Activity {
         btnRew.setOnClickListener(new View.OnClickListener(){public void onClick(View v){engine.seekTo(Math.max(0, engine.getCurrentPosition() - 10000)); engine.play();}});
         btnFwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){long dur = engine.getDuration(); long nxt = engine.getCurrentPosition() + 10000; engine.seekTo(dur > 0 ? Math.min(dur - 500, nxt) : nxt); engine.play();}});
         btnYt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}});
+        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytFromPlayer = true; ytBrowser.setVisibility(View.VISIBLE); ytBrowser.bringToFront(); ytBrowser.openHome();}});
         btnMode.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMainMenu();}});
         btnTracks.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showTracksHubMenu();}});
         btnQuality.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showQualityMenu();}});
@@ -897,7 +900,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) {
+        if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) { if (ytFromPlayer && !ytBrowser.canGoBack()) { ytFromPlayer = false; ytBrowser.setVisibility(View.GONE); return; }
             ytBrowser.setVisibility(View.GONE);
             if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }

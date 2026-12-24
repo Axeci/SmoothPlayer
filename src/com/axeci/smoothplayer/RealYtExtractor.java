@@ -11,6 +11,11 @@ import org.schabi.newpipe.extractor.localization.Localization;
 import org.schabi.newpipe.extractor.stream.*;
 
 public class RealYtExtractor {
+    public static final List<String> lastAudioLabels = new ArrayList<>();
+    public static final List<String> lastAudioUrls = new ArrayList<>();
+    public static final List<String> lastSubLabels = new ArrayList<>();
+    public static final List<String> lastSubUrls = new ArrayList<>();
+
     public interface Callback {
         void onExtracted(String title, List<String> labels, List<String> videoUrls, String audioUrl);
         void onError(String err);
@@ -112,7 +117,36 @@ public class RealYtExtractor {
                 okhttp3.Response resp = client.newCall(rb.build()).execute();
                 if (!resp.isSuccessful() || resp.body() == null) continue;
                 JSONObject root = new JSONObject(resp.body().string());
-                JSONObject sd = root.optJSONObject("streamingData");
+                lastAudioLabels.clear(); lastAudioUrls.clear(); lastSubLabels.clear(); lastSubUrls.clear();
+                    try {
+                        org.json.JSONObject caps = root.optJSONObject("captions");
+                        if (caps != null) {
+                            org.json.JSONObject ptr = caps.optJSONObject("playerCaptionsTracklistRenderer");
+                            org.json.JSONArray cts = ptr != null ? ptr.optJSONArray("captionTracks") : null;
+                            if (cts != null && cts.length() > 0) {
+                                String firstBase = "";
+                                for (int ci = 0; ci < cts.length(); ci++) {
+                                    org.json.JSONObject ct = cts.getJSONObject(ci);
+                                    String bUrl = ct.optString("baseUrl", "");
+                                    if (bUrl.isEmpty()) continue;
+                                    if (firstBase.isEmpty()) firstBase = bUrl;
+                                    org.json.JSONObject nm = ct.optJSONObject("name");
+                                    String sLbl = nm != null ? nm.optString("simpleText", ct.optString("languageCode", "Sub")) : ct.optString("languageCode", "Sub");
+                                    String vttUrl = bUrl.contains("fmt=") ? bUrl : (bUrl + "&fmt=vtt");
+                                    if (!lastSubLabels.contains(sLbl)) {
+                                        lastSubLabels.add(sLbl);
+                                        lastSubUrls.add(vttUrl);
+                                    }
+                                }
+                                if (!firstBase.isEmpty() && !lastSubLabels.contains("Español (Traducido auto)")) {
+                                    String trUrl = (firstBase.contains("fmt=") ? firstBase : (firstBase + "&fmt=vtt")) + "&tlang=es";
+                                    lastSubLabels.add(0, "Español (Traducido auto)");
+                                    lastSubUrls.add(0, trUrl);
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                    JSONObject sd = root.optJSONObject("streamingData");
                 if (sd == null) continue;
                 final String title = root.optJSONObject("videoDetails") != null ? root.getJSONObject("videoDetails").optString("title", "YouTube Video") : "YouTube Video";
                 final List<String> labels = new ArrayList<>(), vUrls = new ArrayList<>();
