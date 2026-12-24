@@ -202,7 +202,7 @@ public class ExoEngine {
             player.setRepeatMode(isYt ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
             String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
             if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) { h.put("Connection", "keep-alive"); }
             if (ref != null) {
                 String orig = ref;
@@ -252,7 +252,7 @@ public class ExoEngine {
         this.initialAutoUnstuckDone = false;
                 try {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
             h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                     .setAllowCrossProtocolRedirects(true)
@@ -283,7 +283,8 @@ public class ExoEngine {
                     String al = RealYtExtractor.lastAudioLabels.get(ai);
                     MediaItem aItem = new MediaItem.Builder()
                         .setUri(Uri.parse(au))
-                        .setMediaMetadata(new androidx.media3.common.MediaMetadata.Builder().setTitle(al).build())
+                        .setMediaId("yt_audio_" + ai + "_" + al)
+                        .setMediaMetadata(new androidx.media3.common.MediaMetadata.Builder().setTitle(al).setDisplayTitle(al).build())
                         .build();
                     sources.add(mediaFactory.createMediaSource(aItem));
                 }

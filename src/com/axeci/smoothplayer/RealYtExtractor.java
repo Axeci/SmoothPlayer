@@ -89,9 +89,9 @@ public class RealYtExtractor {
         String ck = "";
         try { ck = CookieManager.getInstance().getCookie("https:" + s + s + "www" + d + "youtube" + d + "com"); } catch (Throwable ignored) {}
         String[][] clients = new String[][]{
-            {"ANDROID", "19.29.37", "3", "com.google.android.youtube/19.29.37 (Linux; U; Android 11) gzip"},
+            {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"},
             {"IOS", "19.29.1", "5", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"},
-            {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"}
+            {"ANDROID", "19.29.37", "3", "com.google.android.youtube/19.29.37 (Linux; U; Android 11) gzip"}
         };
         for (String[] c : clients) {
             try {
