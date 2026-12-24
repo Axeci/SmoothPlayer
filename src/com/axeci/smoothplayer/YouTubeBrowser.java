@@ -273,7 +273,7 @@ public class YouTubeBrowser extends FrameLayout {
     public void setVisibility(int visibility) {
         super.setVisibility(visibility);
         if (visibility == View.VISIBLE) {
-            if (mainCol != null) LiquidGlass.applyBackdrop(mainCol);
+            LiquidGlass.applyBackdrop(this);
             post(new Runnable() {
                 @Override
                 public void run() {
