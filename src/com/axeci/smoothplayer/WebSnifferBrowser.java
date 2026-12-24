@@ -93,10 +93,10 @@ public class WebSnifferBrowser extends FrameLayout {
             public void onClick(View v) { showDetectedDialog(ctx); }
         });
                 top.addView(btnDetected, new LinearLayout.LayoutParams(-2, dp(ctx, 36)));
-        LiquidGlass.enableTvFocus(btnBack, ctx);
-        LiquidGlass.enableTvFocus(urlInput, ctx);
-        LiquidGlass.enableTvFocus(btnGo, ctx);
-        LiquidGlass.enableTvFocus(btnDetected, ctx);
+        btnBack.setBackground(LiquidGlass.panelBg(22, ctx)); LiquidGlass.enableTvFocus(btnBack, ctx);
+        urlInput.setBackground(LiquidGlass.panelBg(22, ctx)); LiquidGlass.enableTvFocus(urlInput, ctx);
+        btnGo.setBackground(LiquidGlass.panelBg(22, ctx)); LiquidGlass.enableTvFocus(btnGo, ctx);
+        btnDetected.setBackground(LiquidGlass.panelBg(22, ctx)); LiquidGlass.enableTvFocus(btnDetected, ctx);
         btnBack.setNextFocusRightId(urlInput.getId());
         urlInput.setNextFocusLeftId(btnBack.getId());
         urlInput.setNextFocusRightId(btnGo.getId());

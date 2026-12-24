@@ -165,6 +165,13 @@ public class Lang {
         D.put("lg_tint", new String[]{"Opacidad del cristal", "Glass Opacity", "玻璃不透明度", "Opacidade do vidro"});
         D.put("lg_radius", new String[]{"Curvatura de esquinas", "Corner Radius", "圆*)弹度", "Curvatura dos cantos"});
         D.put("lg_reset", new String[]{"Restaurar valores", "Reset defaults", "恢夏默认", "Restaurar padrões"});
+        D.put("rot_menu", new String[]{"Orientación y giro", "Orientation & Rotation", "方向与旋转", "Orientação e rotação"});
+        D.put("rot_auto", new String[]{"Giro automático del reproductor", "Player auto-rotation", "播放器自动旋转", "Rotação automática do player"});
+        D.put("rot_def", new String[]{"Orientación al abrir", "Default opening orientation", "打开时的默认方向", "Orientação ao abrir"});
+        D.put("rot_sys", new String[]{"Igual que el dispositivo", "Match device", "跟随设备", "Igual ao dispositivo"});
+        D.put("rot_land_l", new String[]{"Horizontal izquierda", "Landscape Left", "横向左旋", "Paisagem esquerda"});
+        D.put("rot_land_r", new String[]{"Horizontal derecha", "Landscape Right", "横向右旋", "Paisagem direita"});
+        D.put("rot_port", new String[]{"Vertical", "Portrait", "竖屏", "Retrato"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 

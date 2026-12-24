@@ -211,6 +211,11 @@ public class HomeDashboard extends FrameLayout {
             public void onClick(View v) { d.dismiss(); showLiquidGlassEditorDialog(); }
         }));
 
+        // Orientacion y giro automatico
+        card.addView(LiquidGlass.makeRow(ctx, "🔄", Lang.t("rot_menu"), ">", new View.OnClickListener() {
+            public void onClick(View v) { d.dismiss(); showOrientationDialog(); }
+        }));
+
         // 2. Fondo personalizado + Opacidad
         card.addView(LiquidGlass.makeRow(ctx, "🖼", Lang.t("wall"), sp.getString("home_wallpaper", "").isEmpty() ? Lang.t("pick_img") : Lang.t("chg_img"), new OnClickListener() {
             public void onClick(View v) { d.dismiss(); if (actions != null) actions.onPickWallpaper(); }

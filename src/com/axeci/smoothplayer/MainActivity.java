@@ -50,7 +50,28 @@ public class MainActivity extends Activity {
     private int scaleMode = 0, curMode = 0, curQuality = 0;
     private List<String> qLabels = new ArrayList<>(), qVideo = new ArrayList<>();
 
-        private void applySavedPreferences() {
+        private void applyOrientationPrefs() {
+        android.content.SharedPreferences sp = LiquidGlass.prefs(this);
+        boolean autoRot = sp.getBoolean("player_auto_rot", false);
+        int defRot = sp.getInt("player_def_rot", 0);
+        if (autoRot) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
+        } else if (defRot == 1) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            if (glView != null) glView.postDelayed(new Runnable() { public void run() { applyScreenScale(1); } }, 150);
+        } else if (defRot == 2) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
+            if (glView != null) glView.postDelayed(new Runnable() { public void run() { applyScreenScale(1); } }, 150);
+        } else if (defRot == 3) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (glView != null) glView.postDelayed(new Runnable() { public void run() { applyScreenScale(0); } }, 150);
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
+        }
+    }
+
+    private void applySavedPreferences() {
+        applyOrientationPrefs();
         android.content.SharedPreferences sp = LiquidGlass.prefs(this);
         curMode = sp.getInt("def_mode", 0);
         renderer.setMode(curMode);
