@@ -133,6 +133,7 @@ public class ExoEngine {
                         }
                     }, 900);
                 }
+                if (state == Player.STATE_ENDED && listener != null) { listener.onVideoEnded(); }
                 if (state == Player.STATE_READY) {
                     streamRetryCount = 0;
                     if (!userPaused && !player.getPlayWhenReady()) {

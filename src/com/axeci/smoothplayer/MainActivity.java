@@ -277,6 +277,7 @@ public class MainActivity extends Activity {
                             ytBrowser.setVisibility(View.VISIBLE);
                             ytFromPlayer = true;
                             ytBrowser.bringToFront();
+                            if (btnPlay != null) btnPlay.setText("▶");
                         }
                     }
                 });
