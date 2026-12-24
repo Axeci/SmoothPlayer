@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
             public void onOpenLocalVideos() {
                 homeDashboard.setVisibility(View.GONE);
                 if (!getPackageManager().hasSystemFeature("android.software.leanback")) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-                gallery.reload(this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
+                gallery.reload(MainActivity.this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
             }
             public void onOpenLinkSniffer() {
                 homeDashboard.setVisibility(View.GONE);
@@ -1003,7 +1003,7 @@ public class MainActivity extends Activity {
         String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_EXTERNAL_STORAGE;
         if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{p}, 10); return; }
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); gallery.reload(this); gallery.setVisibility(View.VISIBLE); gallery.reload(this);
+        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); gallery.reload(MainActivity.this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
     }
 
     private void handleIntent(Intent in) {
