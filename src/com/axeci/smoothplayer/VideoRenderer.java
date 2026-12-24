@@ -1,6 +1,8 @@
 package com.axeci.smoothplayer;
 
+import android.app.UiModeManager;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.SurfaceTexture;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
@@ -13,14 +15,16 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnFrameAvailableListener {
-    public interface SurfaceCallback { void onSurfaceReady(Surface s); }
-    private final SurfaceCallback callback;
+    public interface SurfaceReadyListener { void onSurfaceReady(Surface s); }
+    private final SurfaceReadyListener listener;
     private GLSurfaceView hostView;
     private int oesTexId, nativeTexId, fboId, mainProg, copyProg;
     private SurfaceTexture surfaceTexture;
     private volatile boolean frameAvailable = false;
     private long lastFrameNs = 0, frameIntervalNs = 16666666L;
-    private int fgMode = 0, nediMode = 0, genMult = 2, procW = 512, procH = 288;
+    private int fgMode = 0, nediMode = 0, scaleMode = 0, procW = 512, procH = 288;
+    private int vidW = 16, vidH = 9;
+    private float srcFps = 30f, outFps = 60f;
     private ByteBuffer prevBuf, currBuf, outBuf;
     private boolean hasPrev = false;
     private static final float[] QUAD = { -1f, -1f, 0f, 1f,  1f, -1f, 1f, 1f,  -1f, 1f, 0f, 0f,  1f, 1f, 1f, 0f };
@@ -28,34 +32,46 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private static final String COPY_VS = "attribute vec4 aPos; attribute vec2 aTex; varying vec2 vTex; void main(){ gl_Position=aPos; vTex=aTex; }";
     private static final String COPY_FS = "#extension GL_OES_EGL_image_external : require\nprecision mediump float; varying vec2 vTex; uniform samplerExternalOES uTex; void main(){ gl_FragColor = texture2D(uTex, vTex); }";
 
-    public VideoRenderer(Context ctx, SurfaceCallback cb) {
-        this.callback = cb;
+    public VideoRenderer(SurfaceReadyListener l) {
+        this.listener = l;
         quadBuf = ByteBuffer.allocateDirect(QUAD.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         quadBuf.put(QUAD).position(0);
-        applyProfile(LiquidGlass.isTv(ctx));
+        allocBuffers(512, 288);
     }
 
-    public void attachView(GLSurfaceView v) { this.hostView = v; }
-    public void applyProfile(boolean isTv) {
-        NativeEngine.setTvProfile(isTv);
-        int nw = isTv ? 320 : 512, nh = isTv ? 180 : 288;
-        if (nw != procW || prevBuf == null) {
-            procW = nw; procH = nh; int bytes = procW * procH * 4;
-            prevBuf = ByteBuffer.allocateDirect(bytes); currBuf = ByteBuffer.allocateDirect(bytes); outBuf = ByteBuffer.allocateDirect(bytes); hasPrev = false;
+    public void attachView(GLSurfaceView v) {
+        this.hostView = v;
+        if (v != null && v.getContext() != null) {
+            UiModeManager um = (UiModeManager) v.getContext().getSystemService(Context.UI_MODE_SERVICE);
+            boolean isTv = (um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION);
+            NativeEngine.setTvProfile(isTv);
+            allocBuffers(isTv ? 320 : 512, isTv ? 180 : 288);
         }
     }
 
-    public void setMode(int m) { this.fgMode = m; }
+    private void allocBuffers(int nw, int nh) {
+        if (nw == procW && prevBuf != null) return;
+        procW = nw; procH = nh; int bytes = procW * procH * 4;
+        prevBuf = ByteBuffer.allocateDirect(bytes); currBuf = ByteBuffer.allocateDirect(bytes); outBuf = ByteBuffer.allocateDirect(bytes); hasPrev = false;
+    }
+
+    public void setVideoSize(int w, int h) { if (w > 0 && h > 0) { vidW = w; vidH = h; } }
+    public float getAspectRatio() { return (vidH > 0) ? ((float) vidW / (float) vidH) : (16f / 9f); }
+    public void setScaleMode(int m) { scaleMode = m; }
+    public float getSourceFps() { return srcFps; }
+    public float getOutputFps() { return outFps; }
+    public void setMode(int m) { fgMode = m; }
     public int getMode() { return fgMode; }
-    public void setGenMult(int m) { this.genMult = m; }
-    public int getGenMult() { return genMult; }
-    public void setMemcTarget(int hz) {}
-    public int getMemcTarget() { return NativeEngine.isTvProfile() ? 60 : 120; }
-    public void setReconMode(int r) { this.nediMode = r; }
+    public void setReconMode(int r) { nediMode = r; }
     public int getReconMode() { return nediMode; }
-    public void setContrast(float c) {}
-    public void setSaturation(float s) {}
-    public void setSharpness(float s) {} public void setLsfgMult(int m) { setGenMult(m); } public void setColorParams(float c, float s, float sh) {} public void setMemcTargetFps(int hz) { setMemcTarget(hz); }
+    public void setLsfgMult(int m) {}
+    public int getLsfgMult() { return 2; }
+    public void setMemcTargetFps(int hz) {}
+    public int getMemcTargetFps() { return NativeEngine.isTvProfile() ? 60 : 120; }
+    public void setColorParams(float c, float s, float sh) {}
+    public float getContrast() { return 1f; }
+    public float getSaturation() { return 1f; }
+    public float getSharpness() { return 0f; }
 
     @Override public void onFrameAvailable(SurfaceTexture st) { frameAvailable = true; if (hostView != null) hostView.requestRender(); }
 
@@ -74,7 +90,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         int fs = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(fs, COPY_FS); GLES20.glCompileShader(fs);
         copyProg = GLES20.glCreateProgram(); GLES20.glAttachShader(copyProg, vs); GLES20.glAttachShader(copyProg, fs); GLES20.glLinkProgram(copyProg);
         surfaceTexture = new SurfaceTexture(oesTexId); surfaceTexture.setOnFrameAvailableListener(this);
-        if (callback != null) callback.onSurfaceReady(new Surface(surfaceTexture));
+        if (listener != null) listener.onSurfaceReady(new Surface(surfaceTexture));
     }
 
     @Override public void onSurfaceChanged(GL10 gl, int w, int h) { GLES20.glViewport(0, 0, w, h); }
@@ -90,7 +106,10 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         long now = System.nanoTime();
         if (frameAvailable && surfaceTexture != null) {
             surfaceTexture.updateTexImage(); frameAvailable = false;
-            if (lastFrameNs > 0) { long dt = now - lastFrameNs; if (dt > 4000000L && dt < 100000000L) frameIntervalNs = (frameIntervalNs * 3 + dt) / 4; }
+            if (lastFrameNs > 0) {
+                long dt = now - lastFrameNs;
+                if (dt > 4000000L && dt < 100000000L) { frameIntervalNs = (frameIntervalNs * 3 + dt) / 4; srcFps = 1000000000f / frameIntervalNs; }
+            }
             lastFrameNs = now;
             if (fgMode > 0 || nediMode > 0) {
                 if (hasPrev) { prevBuf.position(0); currBuf.position(0); prevBuf.put(currBuf); }
@@ -112,6 +131,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             outBuf.position(0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, nativeTexId);
             GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, procW, procH, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, outBuf);
         }
+        outFps = (fgMode > 0) ? (NativeEngine.isTvProfile() ? 60f : 120f) : srcFps;
         GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         GLES20.glUseProgram(mainProg);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
