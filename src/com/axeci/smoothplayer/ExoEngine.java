@@ -247,56 +247,51 @@ public class ExoEngine {
     }
 
     public void playMerged(String videoUrl, String audioUrl) {
+        playMergedFull(videoUrl, audioUrl, null, 0L);
+    }
+
+    public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
         this.initialFlushDone = false;
         this.initialAutoUnstuckDone = false;
-                try {
+        try {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
+            h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
             h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
-                    .setAllowCrossProtocolRedirects(true)
-                    .setConnectTimeoutMs(12000)
-                    .setReadTimeoutMs(15000)
-                    .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
-            java.util.List<MediaItem.SubtitleConfiguration> subCfgs = new java.util.ArrayList<>();
-            for (int si = 0; si < RealYtExtractor.lastSubUrls.size(); si++) {
-                String su = RealYtExtractor.lastSubUrls.get(si);
-                String sl = RealYtExtractor.lastSubLabels.get(si);
-                subCfgs.add(new MediaItem.SubtitleConfiguration.Builder(Uri.parse(su))
-                    .setMimeType(MimeTypes.TEXT_VTT)
-                    .setLanguage(sl.toLowerCase().contains("espa") ? "es" : "und")
-                    .setLabel(sl)
-                    .setSelectionFlags(si == 0 ? C.SELECTION_FLAG_DEFAULT : 0)
-                    .build());
-            }
-            MediaItem.Builder vBuilder = new MediaItem.Builder().setUri(Uri.parse(videoUrl));
-            if (!subCfgs.isEmpty()) vBuilder.setSubtitleConfigurations(subCfgs);
-            MediaSource vSrc = mediaFactory.createMediaSource(vBuilder.build());
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(12000)
+                .setReadTimeoutMs(15000)
+                .setDefaultRequestProperties(h);
+            mediaFactory = new DefaultMediaSourceFactory(appCtx)
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
 
-            java.util.List<MediaSource> sources = new java.util.ArrayList<>();
-            sources.add(vSrc);
-            if (!RealYtExtractor.lastAudioUrls.isEmpty()) {
-                for (int ai = 0; ai < RealYtExtractor.lastAudioUrls.size(); ai++) {
-                    String au = RealYtExtractor.lastAudioUrls.get(ai);
-                    String al = RealYtExtractor.lastAudioLabels.get(ai);
-                    MediaItem aItem = new MediaItem.Builder()
-                        .setUri(Uri.parse(au))
-                        .setMediaId("yt_audio_" + ai + "_" + al)
-                        .setMediaMetadata(new androidx.media3.common.MediaMetadata.Builder().setTitle(al).setDisplayTitle(al).build())
-                        .build();
-                    sources.add(mediaFactory.createMediaSource(aItem));
-                }
-            } else if (audioUrl != null && !audioUrl.isEmpty()) {
-                sources.add(mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl))));
+            MediaItem.Builder vBuilder = new MediaItem.Builder().setUri(Uri.parse(videoUrl));
+            if (subUrl != null && !subUrl.isEmpty()) {
+                MediaItem.SubtitleConfiguration sc = new MediaItem.SubtitleConfiguration.Builder(Uri.parse(subUrl))
+                    .setMimeType(MimeTypes.TEXT_VTT)
+                    .setLanguage("es")
+                    .setLabel("Subtítulo")
+                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                    .build();
+                vBuilder.setSubtitleConfigurations(java.util.Collections.singletonList(sc));
             }
-            if (sources.size() > 1) {
-                player.setMediaSource(new MergingMediaSource(true, sources.toArray(new MediaSource[0])));
+            MediaSource vSrc = mediaFactory.createMediaSource(vBuilder.build());
+            MediaSource finalSrc;
+            if (audioUrl != null && !audioUrl.isEmpty()) {
+                MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
+                finalSrc = new MergingMediaSource(true, vSrc, aSrc);
             } else {
-                player.setMediaSource(vSrc);
+                finalSrc = vSrc;
+            }
+            if (startMs > 0) {
+                player.setMediaSource(finalSrc, startMs);
+            } else {
+                player.setMediaSource(finalSrc);
             }
             player.prepare();
+            player.setPlayWhenReady(true);
             player.play();
         } catch (Throwable ignored) {}
     }
