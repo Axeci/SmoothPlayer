@@ -343,4 +343,24 @@ public class HomeDashboard extends FrameLayout {
         sv.addView(card); ed.setContentView(sv); ed.show();
     }
 
+
+    private void showOrientationDialog() {
+        final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
+        final android.app.Dialog od = new android.app.Dialog(ctx); od.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (od.getWindow() != null) { od.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); od.getWindow().setDimAmount(0.12f); }
+        final LinearLayout card = new LinearLayout(ctx); card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
+        TextView hdr = new TextView(ctx); hdr.setText("🔄  " + Lang.t("rot_menu")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
+        boolean autoRot = sp.getBoolean("player_auto_rot", false);
+        card.addView(LiquidGlass.makeRow(ctx, "🧭", Lang.t("rot_auto"), autoRot ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
+            public void onClick(View v) { sp.edit().putBoolean("player_auto_rot", !sp.getBoolean("player_auto_rot", false)).apply(); od.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showOrientationDialog(); }
+        }));
+        final String[] opts = new String[]{ Lang.t("rot_sys"), Lang.t("rot_land_l"), Lang.t("rot_land_r"), Lang.t("rot_port") };
+        int curDef = sp.getInt("player_def_rot", 0);
+        card.addView(LiquidGlass.makeRow(ctx, "📱", Lang.t("rot_def"), opts[curDef] + " >", new View.OnClickListener() {
+            public void onClick(View v) { int nxt = (sp.getInt("player_def_rot", 0) + 1) % 4; sp.edit().putInt("player_def_rot", nxt).apply(); od.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showOrientationDialog(); }
+        }));
+        od.setContentView(card); od.show();
+    }
+
 }
