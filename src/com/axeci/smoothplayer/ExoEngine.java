@@ -284,6 +284,8 @@ public class ExoEngine {
 
     public void seekTo(long ms) {
         long target = Math.max(0, ms);
+        long dur = getDuration();
+        if (dur > 0 && target > dur - 500) target = dur - 500;
         player.seekTo(target);
         if (!userPaused) {
             player.setPlayWhenReady(true);
