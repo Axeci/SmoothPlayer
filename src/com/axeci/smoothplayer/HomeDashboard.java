@@ -384,73 +384,95 @@ public class HomeDashboard extends FrameLayout {
     }
 
 
-    private void showColorPickerDialog(final String prefKey, int initialColor) {
+    private void showColorPickerDialog(final String prefKey, final int initialColor) {
         final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
         final android.app.Dialog cd = new android.app.Dialog(ctx); cd.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        if (cd.getWindow() != null) { cd.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); cd.getWindow().setDimAmount(0.18f); }
+        if (cd.getWindow() != null) { cd.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); cd.getWindow().setDimAmount(0.12f); }
         final LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); box.setBackground(LiquidGlass.panelBg(24, ctx));
+
         final float[] hsv = new float[3]; Color.colorToHSV(initialColor, hsv);
         final int[] picked = new int[]{ initialColor };
-        final View preview = new View(ctx);
-        final GradientDrawable prevBg = new GradientDrawable(); prevBg.setCornerRadius(dp(ctx, 14)); prevBg.setColor(picked[0]);
-        preview.setBackground(prevBg); box.addView(preview, new LinearLayout.LayoutParams(-1, dp(ctx, 44)));
-        final EditText hexIn = new EditText(ctx); hexIn.setText(String.format("#%06X", (0xFFFFFF & picked[0]))); hexIn.setTextColor(Color.WHITE); hexIn.setTextSize(15f); box.addView(hexIn);
-        final String[] cNames = new String[]{"Tono (Hue)", "Saturación", "Brillo"};
-        final int[] cMax = new int[]{360, 100, 100}, cInit = new int[]{Math.round(hsv[0]), Math.round(hsv[1] * 100), Math.round(hsv[2] * 100)};
-        for (int i = 0; i < 3; i++) {
-            final int ch = i; TextView l = new TextView(ctx); l.setText(cNames[ch]); l.setTextSize(12f); LiquidGlass.styleGlassText(l, false); box.addView(l);
-            SeekBar sb = new SeekBar(ctx); LiquidGlass.styleModernSlider(sb, ctx); sb.setMax(cMax[ch]); sb.setProgress(cInit[ch]);
-            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                public void onProgressChanged(SeekBar s, int p, boolean u) { if (ch == 0) hsv[0] = p; else if (ch == 1) hsv[1] = p / 100f; else hsv[2] = p / 100f; picked[0] = Color.HSVToColor(255, hsv); prevBg.setColor(picked[0]); if (u) hexIn.setText(String.format("#%06X", (0xFFFFFF & picked[0]))); }
-                public void onStartTrackingTouch(SeekBar s) {}
-                public void onStopTrackingTouch(SeekBar s) {}
-            });
-            box.addView(sb);
-        }
+        final EditText hexIn = new EditText(ctx); hexIn.setText(String.format("#%06X", (0xFFFFFF & picked[0]))); hexIn.setTextColor(Color.WHITE); hexIn.setTextSize(15f);
+
+        final View svPad = new View(ctx) {
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight(), r = dp(ctx, 16);
+                RectF rf = new RectF(0, 0, w, h); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                int hueCol = Color.HSVToColor(new float[]{hsv[0], 1f, 1f});
+                p.setShader(new ComposeShader(
+                    new LinearGradient(0, 0, 0, h, Color.WHITE, Color.BLACK, Shader.TileMode.CLAMP),
+                    new LinearGradient(0, 0, w, 0, Color.WHITE, hueCol, Shader.TileMode.CLAMP),
+                    PorterDuff.Mode.MULTIPLY));
+                c.drawRoundRect(rf, r, r, p);
+                p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(ctx, 3)); p.setColor(Color.WHITE);
+                c.drawCircle(hsv[1] * w, (1f - hsv[2]) * h, dp(ctx, 10), p);
+            }
+        };
+
+        final View hueBar = new View(ctx) {
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight(), r = h * 0.5f;
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                int[] cols = new int[]{0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000};
+                p.setShader(new LinearGradient(0, 0, w, 0, cols, null, Shader.TileMode.CLAMP));
+                c.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
+                p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(ctx, 3)); p.setColor(Color.WHITE);
+                c.drawCircle((hsv[0] / 360f) * w, h * 0.5f, h * 0.44f, p);
+            }
+        };
+
+        final Runnable applyLive = new Runnable() {
+            public void run() {
+                picked[0] = Color.HSVToColor(255, hsv);
+                hexIn.setText(String.format("#%06X", (0xFFFFFF & picked[0])));
+                sp.edit().putInt(prefKey, picked[0]).putBoolean("solid_mode_on", true).apply();
+                box.setBackground(LiquidGlass.panelBg(24, ctx));
+                refreshUI();
+            }
+        };
+
+        svPad.setOnTouchListener(new View.OnTouchListener() {
+            public boolean onTouch(View v, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE) {
+                    hsv[1] = Math.max(0f, Math.min(1f, e.getX() / Math.max(1f, v.getWidth())));
+                    hsv[2] = Math.max(0f, Math.min(1f, 1f - (e.getY() / Math.max(1f, v.getHeight()))));
+                    svPad.invalidate(); applyLive.run();
+                } else if (e.getAction() == MotionEvent.ACTION_UP && actions != null) actions.onThemeOrDefaultsChanged();
+                return true;
+            }
+        });
+
+        hueBar.setOnTouchListener(new View.OnTouchListener() {
+            public boolean onTouch(View v, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE) {
+                    hsv[0] = Math.max(0f, Math.min(360f, (e.getX() / Math.max(1f, v.getWidth())) * 360f));
+                    hueBar.invalidate(); svPad.invalidate(); applyLive.run();
+                } else if (e.getAction() == MotionEvent.ACTION_UP && actions != null) actions.onThemeOrDefaultsChanged();
+                return true;
+            }
+        });
+
+        box.addView(svPad, new LinearLayout.LayoutParams(-1, dp(ctx, 185)));
+        LinearLayout.LayoutParams hbLp = new LinearLayout.LayoutParams(-1, dp(ctx, 26)); hbLp.setMargins(0, dp(ctx, 14), 0, dp(ctx, 10));
+        box.addView(hueBar, hbLp);
+        box.addView(hexIn);
+
         LinearLayout presets = new LinearLayout(ctx); presets.setOrientation(LinearLayout.HORIZONTAL); presets.setPadding(0, dp(ctx, 8), 0, dp(ctx, 10));
         for (final int pc : new int[]{0xFFD9534F, 0xFFC519E3, 0xFF3B111C, 0xFFF2ECEC, 0xFF141821, 0xFF2563EB, 0xFFF59E0B}) {
             View dot = new View(ctx); GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(pc); dot.setBackground(dg);
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(ctx, 28), dp(ctx, 28)); dlp.setMargins(0, 0, dp(ctx, 8), 0);
-            dot.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { picked[0] = pc; prevBg.setColor(pc); hexIn.setText(String.format("#%06X", (0xFFFFFF & pc))); } });
+            dot.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Color.colorToHSV(pc, hsv); svPad.invalidate(); hueBar.invalidate(); applyLive.run(); if (actions != null) actions.onThemeOrDefaultsChanged(); } });
             presets.addView(dot, dlp);
         }
         box.addView(presets);
+
         box.addView(LiquidGlass.makeRow(ctx, "✓", "Seleccionar", "", new View.OnClickListener() {
-            public void onClick(View v) { try { String tx = hexIn.getText().toString().trim(); if (!tx.startsWith("#")) tx = "#" + tx; picked[0] = Color.parseColor(tx); } catch (Throwable ignored) {} sp.edit().putInt(prefKey, picked[0]).putBoolean("solid_mode_on", true).apply(); cd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog(); }
+            public void onClick(View v) {
+                try { String tx = hexIn.getText().toString().trim(); if (!tx.startsWith("#")) tx = "#" + tx; picked[0] = Color.parseColor(tx); sp.edit().putInt(prefKey, picked[0]).putBoolean("solid_mode_on", true).apply(); } catch (Throwable ignored) {}
+                cd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog();
+            }
         }));
         cd.setContentView(box); cd.show();
     }
-
-
-    private void showSolidGradientDialog() {
-        final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
-        final android.app.Dialog sd = new android.app.Dialog(ctx); sd.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        if (sd.getWindow() != null) { sd.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); sd.getWindow().setDimAmount(0.15f); }
-        ScrollView sv = new ScrollView(ctx); final LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
-        TextView hdr = new TextView(ctx); hdr.setText("🎨  " + Lang.t("solid_mode")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
-        card.addView(LiquidGlass.makeRow(ctx, "🧱", Lang.t("solid_mode"), LiquidGlass.isSolidMode(ctx) ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
-            public void onClick(View v) { sp.edit().putBoolean("solid_mode_on", !LiquidGlass.isSolidMode(ctx)).apply(); sd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog(); }
-        }));
-        card.addView(LiquidGlass.makeRow(ctx, "🌈", Lang.t("grad_enable"), LiquidGlass.isGradientOn(ctx) ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
-            public void onClick(View v) { sp.edit().putBoolean("solid_grad_on", !LiquidGlass.isGradientOn(ctx)).apply(); sd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog(); }
-        }));
-        card.addView(LiquidGlass.makeRow(ctx, "⚪", Lang.t("grad_start"), String.format("#%06X", 0xFFFFFF & LiquidGlass.getGradStart(ctx)) + " >", new View.OnClickListener() {
-            public void onClick(View v) { sd.dismiss(); showColorPickerDialog("solid_c1", LiquidGlass.getGradStart(ctx)); }
-        }));
-        card.addView(LiquidGlass.makeRow(ctx, "🟣", Lang.t("grad_end"), String.format("#%06X", 0xFFFFFF & LiquidGlass.getGradEnd(ctx)) + " >", new View.OnClickListener() {
-            public void onClick(View v) { sd.dismiss(); showColorPickerDialog("solid_c2", LiquidGlass.getGradEnd(ctx)); }
-        }));
-        int curAng = LiquidGlass.getGradAngle(ctx);
-        final TextView angLbl = new TextView(ctx); angLbl.setText(Lang.t("grad_angle") + ": " + curAng + "°"); angLbl.setTextSize(13f); LiquidGlass.styleGlassText(angLbl, false); card.addView(angLbl);
-        SeekBar sbAng = new SeekBar(ctx); LiquidGlass.styleModernSlider(sbAng, ctx); sbAng.setMax(360); sbAng.setProgress(curAng);
-        sbAng.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean u) { angLbl.setText(Lang.t("grad_angle") + ": " + p + "°"); sp.edit().putInt("solid_angle", p).apply(); card.setBackground(LiquidGlass.panelBg(24, ctx)); refreshUI(); }
-            public void onStartTrackingTouch(SeekBar s) {}
-            public void onStopTrackingTouch(SeekBar s) { if (actions != null) actions.onThemeOrDefaultsChanged(); }
-        });
-        card.addView(sbAng); sv.addView(card); sd.setContentView(sv); sd.show();
-    }
-
 }

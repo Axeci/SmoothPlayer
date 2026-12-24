@@ -179,6 +179,7 @@ public class Lang {
         D.put("grad_start", new String[]{"Color inicial", "Start color", "起始颜色", "Cor inicial"});
         D.put("grad_end", new String[]{"Color final", "End color", "结束颜色", "Cor final"});
         D.put("grad_angle", new String[]{"Ángulo del degradado", "Gradient angle", "渐变角度", "Ângulo do gradiente"});
+        D.put("solid_alpha", new String[]{"Transparencia del color", "Color transparency", "颜色透明度", "Transparência da cor"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 

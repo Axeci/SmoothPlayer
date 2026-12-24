@@ -323,6 +323,7 @@ public class LiquidGlass {
     public static int getGradStart(Context c) { return prefs(c).getInt("solid_c1", 0xFFF2ECEC); }
     public static int getGradEnd(Context c) { return prefs(c).getInt("solid_c2", 0xFFC519E3); }
     public static int getGradAngle(Context c) { return prefs(c).getInt("solid_angle", 129); }
+    public static int getSolidAlpha(Context c) { return prefs(c).getInt("solid_alpha", 100); }
 
     public static android.graphics.drawable.Drawable solidGradBg(final float rDp, final Context c) {
         final float d = c.getResources().getDisplayMetrics().density;
@@ -331,6 +332,7 @@ public class LiquidGlass {
         final int c1 = getGradStart(c);
         final int c2 = getGradEnd(c);
         final int deg = getGradAngle(c);
+        final int alphaPct = getSolidAlpha(c);
         return new android.graphics.drawable.Drawable() {
             @Override
             public void draw(Canvas canvas) {
@@ -348,9 +350,13 @@ public class LiquidGlass {
                     float len = (float) Math.hypot(bw, bh) * 0.5f;
                     float dx = (float) Math.cos(rad) * len;
                     float dy = (float) Math.sin(rad) * len;
-                    p.setShader(new LinearGradient(cx - dx, cy - dy, cx + dx, cy + dy, c1, c2, Shader.TileMode.CLAMP));
+                    int a = Math.round((alphaPct * 255f) / 100f);
+                    int ac1 = (a << 24) | (c1 & 0x00FFFFFF);
+                    int ac2 = (a << 24) | (c2 & 0x00FFFFFF);
+                    p.setShader(new LinearGradient(cx - dx, cy - dy, cx + dx, cy + dy, ac1, ac2, Shader.TileMode.CLAMP));
                 } else {
-                    p.setColor(c1);
+                    int a = Math.round((alphaPct * 255f) / 100f);
+                    p.setColor((a << 24) | (c1 & 0x00FFFFFF));
                 }
                 canvas.drawRoundRect(rect, r, r, p);
                 p.setShader(null);
