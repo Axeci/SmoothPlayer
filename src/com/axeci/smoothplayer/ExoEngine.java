@@ -174,8 +174,44 @@ public class ExoEngine {
 
     public void playLocalOrUrl(Uri uri) { playUrlWithHeadersAndSubs(uri, null, null); }
     public void playUrlWithHeaders(Uri uri, String referer) { playUrlWithHeadersAndSubs(uri, referer, null); }
+    
+    private Thread stremioHeartbeatThread;
+    private void startStremioHeartbeat(final Uri uri) {
+        if (stremioHeartbeatThread != null) {
+            stremioHeartbeatThread.interrupt();
+            stremioHeartbeatThread = null;
+        }
+        if (uri == null) return;
+        final String uStr = uri.toString();
+        if (!uStr.contains("127.0.0.1:11470") && !uStr.contains("localhost:11470")) return;
+        stremioHeartbeatThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    java.util.List<String> segs = uri.getPathSegments();
+                    String statsUrl = (segs != null && segs.size() >= 1)
+                        ? "http://127.0.0" + segs.get(0) + "/stats.json"
+                        : "http://127.0.0";
+                    while (!Thread.currentThread().isInterrupted()) {
+                        try {
+                            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(statsUrl).openConnection();
+                            c.setConnectTimeout(1500);
+                            c.setReadTimeout(1500);
+                            c.getResponseCode();
+                            c.disconnect();
+                        } catch (Throwable ignored) {}
+                        Thread.sleep(1000);
+                    }
+                } catch (InterruptedException ignored) {}
+            }
+        });
+        stremioHeartbeatThread.setDaemon(true);
+        stremioHeartbeatThread.start();
+    }
+
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         this.lastUri = uri;
+        startStremioHeartbeat(uri);
         this.lastReferer = referer;
         this.hadExtSubs = (extSubs != null && !extSubs.isEmpty());
         String u = uri.toString();
