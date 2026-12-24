@@ -128,4 +128,51 @@ public class LiquidGlass {
         row.addView(ic); row.addView(tv, lp); row.addView(vl);
         return row;
     }
+
+    public static void styleModernSlider(android.widget.SeekBar sb, android.content.Context ctx) {
+        if (sb == null || ctx == null) return;
+        float d = ctx.getResources().getDisplayMetrics().density;
+        int trackH = Math.round(14 * d);
+        int thumbW = Math.round(4 * d);
+        int thumbH = Math.round(30 * d);
+        int rTrack = Math.round(7 * d);
+
+        // Fondo inactivo (capsula gris/translucida)
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0x38FFFFFF);
+        bg.setCornerRadius(rTrack);
+
+        // Progreso activo (capsula blanca redondeada)
+        android.graphics.drawable.GradientDrawable progShape = new android.graphics.drawable.GradientDrawable();
+        progShape.setColor(0xFFFFFFFF);
+        progShape.setCornerRadius(rTrack);
+        android.graphics.drawable.ClipDrawable prog = new android.graphics.drawable.ClipDrawable(
+            progShape, android.view.Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL
+        );
+
+        android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+            new android.graphics.drawable.Drawable[]{bg, prog}
+        );
+        layers.setId(0, android.R.id.background);
+        layers.setId(1, android.R.id.progress);
+
+        // Pulgar vertical blanco tipo pildora
+        android.graphics.drawable.GradientDrawable thumb = new android.graphics.drawable.GradientDrawable();
+        thumb.setColor(0xFFFFFFFF);
+        thumb.setSize(thumbW, thumbH);
+        thumb.setCornerRadius(thumbW / 2f);
+
+        sb.setProgressDrawable(layers);
+        sb.setThumb(thumb);
+        sb.setThumbOffset(Math.round(2 * d));
+        sb.setSplitTrack(true);
+        sb.setPadding(Math.round(6 * d), Math.round(8 * d), Math.round(6 * d), Math.round(8 * d));
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                sb.setMaxHeight(trackH);
+                sb.setMinHeight(trackH);
+            }
+        } catch (Throwable ignored) {}
+    }
+
 }

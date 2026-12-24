@@ -236,7 +236,7 @@ public class MainActivity extends Activity {
         txtTime.setTypeface(Typeface.DEFAULT_BOLD); txtTime.setPadding(dp(4), 0, 0, dp(4));
         bot.addView(txtTime, new LinearLayout.LayoutParams(-2, -2));
 
-        seekBar = new SeekBar(this); seekBar.setMax(1000); styleWhiteSeekBar(seekBar);
+        seekBar = new SeekBar(this); LiquidGlass.styleModernSlider(seekBar, this); seekBar.setMax(1000); styleWhiteSeekBar(seekBar);
         bot.addView(seekBar, new LinearLayout.LayoutParams(-1, dp(22)));
         RelativeLayout.LayoutParams bLp = new RelativeLayout.LayoutParams(-1, -2); bLp.addRule(12); hud.addView(bot, bLp);
         root.addView(hud, new FrameLayout.LayoutParams(-1, -1));
