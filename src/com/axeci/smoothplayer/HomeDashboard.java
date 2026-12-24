@@ -383,4 +383,43 @@ public class HomeDashboard extends FrameLayout {
         od.setContentView(card); od.show();
     }
 
+
+    private void showColorPickerDialog(final String prefKey, int initialColor) {
+        final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
+        final android.app.Dialog cd = new android.app.Dialog(ctx); cd.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (cd.getWindow() != null) { cd.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); cd.getWindow().setDimAmount(0.18f); }
+        final LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); box.setBackground(LiquidGlass.panelBg(24, ctx));
+        final float[] hsv = new float[3]; Color.colorToHSV(initialColor, hsv);
+        final int[] picked = new int[]{ initialColor };
+        final View preview = new View(ctx);
+        final GradientDrawable prevBg = new GradientDrawable(); prevBg.setCornerRadius(dp(ctx, 14)); prevBg.setColor(picked[0]);
+        preview.setBackground(prevBg); box.addView(preview, new LinearLayout.LayoutParams(-1, dp(ctx, 44)));
+        final EditText hexIn = new EditText(ctx); hexIn.setText(String.format("#%06X", (0xFFFFFF & picked[0]))); hexIn.setTextColor(Color.WHITE); hexIn.setTextSize(15f); box.addView(hexIn);
+        final String[] cNames = new String[]{"Tono (Hue)", "Saturación", "Brillo"};
+        final int[] cMax = new int[]{360, 100, 100}, cInit = new int[]{Math.round(hsv[0]), Math.round(hsv[1] * 100), Math.round(hsv[2] * 100)};
+        for (int i = 0; i < 3; i++) {
+            final int ch = i; TextView l = new TextView(ctx); l.setText(cNames[ch]); l.setTextSize(12f); LiquidGlass.styleGlassText(l, false); box.addView(l);
+            SeekBar sb = new SeekBar(ctx); LiquidGlass.styleModernSlider(sb, ctx); sb.setMax(cMax[ch]); sb.setProgress(cInit[ch]);
+            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s, int p, boolean u) { if (ch == 0) hsv[0] = p; else if (ch == 1) hsv[1] = p / 100f; else hsv[2] = p / 100f; picked[0] = Color.HSVToColor(255, hsv); prevBg.setColor(picked[0]); if (u) hexIn.setText(String.format("#%06X", (0xFFFFFF & picked[0]))); }
+                public void onStartTrackingTouch(SeekBar s) {}
+                public void onStopTrackingTouch(SeekBar s) {}
+            });
+            box.addView(sb);
+        }
+        LinearLayout presets = new LinearLayout(ctx); presets.setOrientation(LinearLayout.HORIZONTAL); presets.setPadding(0, dp(ctx, 8), 0, dp(ctx, 10));
+        for (final int pc : new int[]{0xFFD9534F, 0xFFC519E3, 0xFF3B111C, 0xFFF2ECEC, 0xFF141821, 0xFF2563EB, 0xFFF59E0B}) {
+            View dot = new View(ctx); GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(pc); dot.setBackground(dg);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(ctx, 28), dp(ctx, 28)); dlp.setMargins(0, 0, dp(ctx, 8), 0);
+            dot.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { picked[0] = pc; prevBg.setColor(pc); hexIn.setText(String.format("#%06X", (0xFFFFFF & pc))); } });
+            presets.addView(dot, dlp);
+        }
+        box.addView(presets);
+        box.addView(LiquidGlass.makeRow(ctx, "✓", "Seleccionar", "", new View.OnClickListener() {
+            public void onClick(View v) { try { String tx = hexIn.getText().toString().trim(); if (!tx.startsWith("#")) tx = "#" + tx; picked[0] = Color.parseColor(tx); } catch (Throwable ignored) {} sp.edit().putInt(prefKey, picked[0]).putBoolean("solid_mode_on", true).apply(); cd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog(); }
+        }));
+        cd.setContentView(box); cd.show();
+    }
+
 }
