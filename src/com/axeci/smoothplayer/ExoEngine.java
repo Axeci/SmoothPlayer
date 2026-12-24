@@ -25,6 +25,7 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.SeekParameters;
+import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
@@ -33,6 +34,10 @@ import java.util.Map;
 import android.webkit.CookieManager;
 
 public class ExoEngine {
+
+    
+
+    private volatile boolean userPaused = false;
     public interface Listener {
         void onVideoSize(int w, int h);
         void onReady();
@@ -47,7 +52,6 @@ public class ExoEngine {
     private String lastReferer;
     private boolean hadExtSubs = false;
     private int streamRetryCount = 0;
-
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
         Map<String, String> headers = new HashMap<>();
@@ -65,7 +69,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15000, 50000, 1500, 3000)
+            .setBufferDurationsMs(12000, 30000, 500, 1000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -77,19 +81,42 @@ public class ExoEngine {
             .setLoadControl(loadControl)
             .setSeekParameters(SeekParameters.CLOSEST_SYNC)
             .build();
-        player.setWakeMode(C.WAKE_MODE_NETWORK);
 
         player.setRepeatMode(Player.REPEAT_MODE_ONE);
         player.addListener(new Player.Listener() {
+            @Override
+            public void onRenderedFirstFrame() {
+                if (!userPaused && player != null && !player.getPlayWhenReady()) {
+                    player.setPlayWhenReady(true);
+                    player.play();
+                }
+            }
+            @Override
+            public void onPositionDiscontinuity(Player.PositionInfo oldPos, Player.PositionInfo newPos, int reason) {
+                if (!userPaused && player != null) {
+                    player.setPlayWhenReady(true);
+                    player.play();
+                }
+            }
             @Override
             public void onVideoSizeChanged(VideoSize videoSize) {
                 if (listener != null && videoSize.width > 0 && videoSize.height > 0) {
                     listener.onVideoSize(videoSize.width, videoSize.height);
                 }
             }
+                        @Override
+            public void onIsPlayingChanged(boolean isPlaying) {
+                if (isPlaying) userPaused = false;
+            }
             @Override
             public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_READY) streamRetryCount = 0;
+                if (state == Player.STATE_READY) {
+                    streamRetryCount = 0;
+                    if (!userPaused && !player.getPlayWhenReady()) {
+                        player.setPlayWhenReady(true);
+                        player.play();
+                    }
+                }
                 if (state == Player.STATE_READY && listener != null) {
                     listener.onReady();
                 }
@@ -149,6 +176,7 @@ public class ExoEngine {
             String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) { h.put("Connection", "keep-alive"); }
             if (ref != null) {
                 String orig = ref;
                 try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
@@ -162,9 +190,12 @@ public class ExoEngine {
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                     .setAllowCrossProtocolRedirects(true)
                     .setConnectTimeoutMs(20000)
-                    .setReadTimeoutMs(25000)
+                    .setReadTimeoutMs((lowU.contains("127.0.0.1") || lowU.contains("localhost")) ? 45000 : 25000)
                     .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
+            DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
+            mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
         }
         MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
         if (extSubs != null && !extSubs.isEmpty()) {
@@ -198,7 +229,7 @@ public class ExoEngine {
                     .setConnectTimeoutMs(12000)
                     .setReadTimeoutMs(15000)
                     .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
+            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
             MediaSource vSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(videoUrl)));
             if (audioUrl != null && !audioUrl.isEmpty()) {
                 MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
@@ -216,7 +247,16 @@ public class ExoEngine {
     public void pause() { player.setPlayWhenReady(false); player.pause(); }
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
     public long getDuration() { return Math.max(0, player.getDuration()); }
-    public void seekTo(long ms) { player.seekTo(Math.max(0, ms)); }
+    public void seekTo(long ms) {
+        long target = Math.max(0, ms);
+        long dur = getDuration();
+        if (dur > 0 && target > dur - 500) target = dur - 500;
+        player.seekTo(target);
+        if (!userPaused) {
+            player.setPlayWhenReady(true);
+            player.play();
+        }
+    }
     public String getVideoResolution() {
         try {
             Object f = player.getClass().getMethod("getVideoFormat").invoke(player);
