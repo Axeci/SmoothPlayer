@@ -43,7 +43,7 @@ public class YouTubeBrowser extends FrameLayout {
     public YouTubeBrowser(final Context ctx, final OnStreamCaptured cb) {
         super(ctx); this.callback = cb; LiquidGlass.applyBackdrop(this);
         LinearLayout mainCol = new LinearLayout(ctx); mainCol.setOrientation(LinearLayout.VERTICAL);
-        mainCol.LiquidGlass.applyBackdrop(this);
+        LiquidGlass.applyBackdrop(mainCol);
 
         LinearLayout topBar = new LinearLayout(ctx); topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -259,7 +259,7 @@ public class YouTubeBrowser extends FrameLayout {
         addView(accountSheet, new LayoutParams(-1, -2, Gravity.BOTTOM));
 
         loginContainer = new LinearLayout(ctx); loginContainer.setOrientation(LinearLayout.VERTICAL);
-        loginContainer.LiquidGlass.applyBackdrop(this); loginContainer.setVisibility(8);
+        LiquidGlass.applyBackdrop(loginContainer); loginContainer.setVisibility(8);
         Button btnDone = makePill(ctx, "Listo • Volver a YouTube", true, false);
         btnDone.setOnClickListener(new OnClickListener() { public void onClick(View v) { loginContainer.setVisibility(8); loadSection(""); } });
         LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(-1, dp(ctx, 38)); dlLp.setMargins(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
