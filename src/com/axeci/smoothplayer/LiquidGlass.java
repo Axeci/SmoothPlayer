@@ -26,6 +26,7 @@ public class LiquidGlass {
 
     private static Bitmap cachedWallpaperBmp = null;
     public static void setBackdropBitmap(Bitmap bmp) { cachedWallpaperBmp = bmp; }
+    public static Bitmap getBackdropBitmap() { return cachedWallpaperBmp; }
     public static boolean isLiquidGlassEnabled(Context c) { return true; }
     public static boolean isLightMode(Context c) { return false; }
     public static int getAccentColor(Context c) { return 0xFFFFFFFF; }

@@ -13,7 +13,7 @@ public class VideoGallery extends LinearLayout {
     private final Handler h = new Handler(Looper.getMainLooper());
 
     public VideoGallery(final Context c, final OnVideoSelected cb) {
-        super(c); setOrientation(VERTICAL); setBackground(LiquidGlass.panelBg(0, c));
+        super(c); setOrientation(VERTICAL); applyHomeBackdrop(c);
         int p = dp(c, 14); setPadding(p, p, p, p);
 
         LinearLayout top = new LinearLayout(c); top.setGravity(Gravity.CENTER_VERTICAL);
@@ -86,7 +86,7 @@ public class VideoGallery extends LinearLayout {
                     }
                 }
             } catch (Exception ignored) {}
-            h.post(new Runnable() { public void run() { list.clear(); list.addAll(tmp); adapter.notifyDataSetChanged(); } });
+            h.post(new Runnable() { public void run() { applyHomeBackdrop(c); list.clear(); list.addAll(tmp); adapter.notifyDataSetChanged(); } });
         }}).start();
     }
 
@@ -97,4 +97,35 @@ public class VideoGallery extends LinearLayout {
         } catch (Exception e) { return null; }
     }
     private int dp(Context c, int v) { return (int)(v * c.getResources().getDisplayMetrics().density); }
+
+    private void applyHomeBackdrop(final Context c) {
+        final Bitmap bmp = LiquidGlass.getBackdropBitmap();
+        final android.graphics.drawable.Drawable glassOverlay = LiquidGlass.panelBg(0, c);
+        setBackground(new android.graphics.drawable.Drawable() {
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                if (b.width() <= 0 || b.height() <= 0) return;
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+                p.setColor(0xFF0A0D14);
+                canvas.drawRect(b, p);
+                if (bmp != null && !bmp.isRecycled()) {
+                    float scale = Math.max((float) b.width() / bmp.getWidth(), (float) b.height() / bmp.getHeight());
+                    float dw = bmp.getWidth() * scale;
+                    float dh = bmp.getHeight() * scale;
+                    float dx = b.left + (b.width() - dw) * 0.5f;
+                    float dy = b.top + (b.height() - dh) * 0.5f;
+                    canvas.drawBitmap(bmp, null, new RectF(dx, dy, dx + dw, dy + dh), p);
+                    p.setColor(0x66080B10);
+                    canvas.drawRect(b, p);
+                }
+                glassOverlay.setBounds(b);
+                glassOverlay.draw(canvas);
+            }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(ColorFilter cf) {}
+            @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+        });
+    }
+
 }
