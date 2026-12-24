@@ -152,6 +152,9 @@ public class Lang {
         D.put("st_src", new String[]{"Fuente: ", "Source: ", "源：", "Origem: "});
         D.put("st_out", new String[]{" • Salida: ", " • Output: ", " • 输出：", " • Saída: "});
         D.put("st_gfx", new String[]{"Gráfica: ", "Graphics: ", "图形：", "Gráficos: "});
+        D.put("fit_orig", new String[]{"Original", "Original", "原始比例", "Original"});
+        D.put("fit_zoom", new String[]{"Zoom", "Zoom", "缩放裁剪", "Zoom"});
+        D.put("sniffer_empty", new String[]{"Pega un enlace web en la barra superior\ny reproduce el video para detectarlo", "Paste a web link in the top bar\nand play the video to detect it", "在顶部栏粘贴网页链接\n并播放视频以检测", "Cole um link da web na barra superior\ne reproduza o vídeo para detectá-lo"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 

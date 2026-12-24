@@ -572,7 +572,7 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
         final String[] mNames = {Lang.t("auto_a77cdd57"), Lang.t("interp"), Lang.t("interp120"), Lang.t("auto_3571a788"), "MEMC"};
-        final String[] sNames = {"Original", "Zoom", Lang.t("auto_9dfa2304")};
+        final String[] sNames = {Lang.t("fit_orig"), Lang.t("fit_zoom"), Lang.t("auto_9dfa2304")};
                 if (!qLabels.isEmpty()) {
             card.addView(LiquidGlass.makeRow(this, "🎞", Lang.t("quality"), shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
                 d.dismiss(); showQualityMenu();

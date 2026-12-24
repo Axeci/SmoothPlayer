@@ -196,7 +196,7 @@ public class WebSnifferBrowser extends FrameLayout {
         });
 
         emptyHint = new TextView(ctx);
-        emptyHint.setText("Pega un enlace web en la barra superior\ny reproduce el video para detectarlo");
+        emptyHint.setText(Lang.t("sniffer_empty"));
         emptyHint.setTextColor(0xFF64748B);
         emptyHint.setTextSize(13.5f);
         emptyHint.setGravity(Gravity.CENTER);

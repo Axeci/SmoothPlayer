@@ -292,7 +292,7 @@ public class HomeDashboard extends FrameLayout {
                 d.dismiss(); refreshUI(); showSettingsDialog();
             }
         }));
-        final String[] zooms = {Lang.t("auto_0f7b93eb"), "Original", "Estirar", Lang.t("auto_9dfa2304")};
+        final String[] zooms = {Lang.t("auto_0f7b93eb"), Lang.t("fit_orig"), "Estirar", Lang.t("auto_9dfa2304")};
         int defZoom = sp.getInt("def_zoom", 0);
         card.addView(LiquidGlass.makeRow(ctx, "📐", Lang.t("def_zoom"), zooms[defZoom] + " ›", new OnClickListener() {
             public void onClick(View v) {
