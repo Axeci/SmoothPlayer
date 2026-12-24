@@ -296,8 +296,8 @@ public class ExoEngine {
             player.setPlayWhenReady(true);
             player.play();
             final long basePos = Math.max(0L, startMs);
-            ytWatchHandler.removeCallbacksAndMessages(null);
-            ytWatchHandler.postDelayed(new Runnable() {
+            mainHandler.removeCallbacksAndMessages(null);
+            mainHandler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     try {
