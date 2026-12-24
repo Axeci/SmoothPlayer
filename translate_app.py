@@ -43,7 +43,7 @@ def tr(text, target):
 # 1. Traducir entradas existentes en Lang.java donde EN, ZH o PT quedaron iguales a ES
 def fix_existing(m):
     key, es, en, zh, pt = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
-    if key.startswith("auto_") or en == es or zh == es or pt == es:
+    if en == es and zh == es and pt == es:
         if len(es.strip()) >= 2:
             en = tr(es, "en")
             zh = tr(es, "zh-CN")
