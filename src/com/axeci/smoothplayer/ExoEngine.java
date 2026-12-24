@@ -129,7 +129,7 @@ public class ExoEngine {
                     }, 900);
                 }
                 if (state == Player.STATE_ENDED && listener != null) { listener.onVideoEnded(); }
-                if (state == Player.STATE_READY) {
+                if (state == Player.STATE_READY) { if (pendingSeekMs > 0) { long s = pendingSeekMs; pendingSeekMs = -1L; player.seekTo(s); player.setPlayWhenReady(true); player.play(); } }
                     streamRetryCount = 0;
                     if (!userPaused && !player.getPlayWhenReady()) {
                         player.setPlayWhenReady(true);
@@ -282,13 +282,25 @@ public class ExoEngine {
             } else {
                 finalSrc = vSrc;
             }
+            this.pendingSeekMs = startMs > 0 ? startMs : -1L;
             player.setMediaSource(finalSrc);
             player.prepare();
-            if (startMs > 0) {
-                player.seekTo(startMs);
-            }
             player.setPlayWhenReady(true);
             player.play();
+            final long basePos = Math.max(0L, startMs);
+            ytWatchHandler.removeCallbacksAndMessages(null);
+            ytWatchHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (player != null && !userPaused && player.getCurrentPosition() <= basePos + 80) {
+                            player.seekTo(basePos);
+                            player.setPlayWhenReady(true);
+                            player.play();
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }, 1150);
         } catch (Throwable ignored) {}
     }
 

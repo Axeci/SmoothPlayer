@@ -208,6 +208,8 @@ public class RealYtExtractor {
                         for (org.schabi.newpipe.extractor.stream.AudioStream as : info.getAudioStreams()) {
                             String au = as.getContent();
                             if (au == null || au.isEmpty()) continue;
+                            String fmtName = as.getFormat() != null ? as.getFormat().getName().toLowerCase() : "";
+                            if (fmtName.contains("webm") || fmtName.contains("opus")) continue;
                             String loc = "";
                             try { if (as.getAudioLocale() != null) loc = as.getAudioLocale().getDisplayLanguage(new java.util.Locale("es")); } catch (Throwable ignored) {}
                             if (loc == null || loc.isEmpty()) {
