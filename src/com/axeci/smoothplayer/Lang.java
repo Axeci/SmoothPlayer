@@ -174,6 +174,11 @@ public class Lang {
         D.put("rot_port", new String[]{"Vertical", "Portrait", "竖屏", "Retrato"});
         D.put("player_btn", new String[]{"Reproductor", "Player", "播放器", "Reprodutor"});
         D.put("player_desc", new String[]{"Abrir vista de reproducción", "Open player view", "打开播放界面", "Abrir tela do player"});
+        D.put("solid_mode", new String[]{"Modo Sólido / Degradado", "Solid / Gradient Mode", "纯色/渐变模式", "Modo Sólido / Gradiente"});
+        D.put("grad_enable", new String[]{"Activar degradado", "Enable gradient", "启用渐变", "Ativar gradiente"});
+        D.put("grad_start", new String[]{"Color inicial", "Start color", "起始颜色", "Cor inicial"});
+        D.put("grad_end", new String[]{"Color final", "End color", "结束颜色", "Cor final"});
+        D.put("grad_angle", new String[]{"Ángulo del degradado", "Gradient angle", "渐变角度", "Ângulo do gradiente"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 

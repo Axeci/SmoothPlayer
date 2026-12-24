@@ -231,6 +231,11 @@ public class HomeDashboard extends FrameLayout {
             public void onClick(View v) { d.dismiss(); showOrientationDialog(); }
         }));
 
+        // Modo Solido / Degradado
+        card.addView(LiquidGlass.makeRow(ctx, "🎨", Lang.t("solid_mode"), LiquidGlass.isSolidMode(ctx) ? Lang.t("on") + " >" : Lang.t("off") + " >", new View.OnClickListener() {
+            public void onClick(View v) { d.dismiss(); showSolidGradientDialog(); }
+        }));
+
         // 2. Fondo personalizado + Opacidad
         card.addView(LiquidGlass.makeRow(ctx, "🖼", Lang.t("wall"), sp.getString("home_wallpaper", "").isEmpty() ? Lang.t("pick_img") : Lang.t("chg_img"), new OnClickListener() {
             public void onClick(View v) { d.dismiss(); if (actions != null) actions.onPickWallpaper(); }

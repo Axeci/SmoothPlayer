@@ -38,6 +38,7 @@ public class LiquidGlass {
     public static int getTintAmt(Context c) { return prefs(c).getInt("lg_tint", 35); }
     public static int getRadiusDp(Context c) { return prefs(c).getInt("lg_radius", 24); }
     public static android.graphics.drawable.Drawable panelBg(final float rDp, final Context c) {
+        if (isSolidMode(c)) return solidGradBg(rDp, c);
         final float d = c.getResources().getDisplayMetrics().density;
         final int refract = getRefraction(c), blur = getBlurAmt(c), spec = getSpecular(c), tint = getTintAmt(c), customR = getRadiusDp(c);
         return new android.graphics.drawable.Drawable() {
@@ -313,6 +314,54 @@ public class LiquidGlass {
             @Override public void setAlpha(int a) {}
             @Override public void setColorFilter(ColorFilter cf) {}
             @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+
+    public static boolean isSolidMode(Context c) { return prefs(c).getBoolean("solid_mode_on", false); }
+    public static boolean isGradientOn(Context c) { return prefs(c).getBoolean("solid_grad_on", true); }
+    public static int getGradStart(Context c) { return prefs(c).getInt("solid_c1", 0xFFF2ECEC); }
+    public static int getGradEnd(Context c) { return prefs(c).getInt("solid_c2", 0xFFC519E3); }
+    public static int getGradAngle(Context c) { return prefs(c).getInt("solid_angle", 129); }
+
+    public static android.graphics.drawable.Drawable solidGradBg(final float rDp, final Context c) {
+        final float d = c.getResources().getDisplayMetrics().density;
+        final int customR = getRadiusDp(c);
+        final boolean grad = isGradientOn(c);
+        final int c1 = getGradStart(c);
+        final int c2 = getGradEnd(c);
+        final int deg = getGradAngle(c);
+        return new android.graphics.drawable.Drawable() {
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                int bw = b.width(), bh = b.height();
+                if (bw <= 0 || bh <= 0) return;
+                float baseR = (rDp >= 20f) ? customR : Math.min(rDp, customR);
+                float r = Math.min(baseR * d, Math.min(bw, bh) * 0.48f);
+                RectF rect = new RectF(b.left, b.top, b.right, b.bottom);
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setStyle(Paint.Style.FILL);
+                if (grad) {
+                    double rad = Math.toRadians(deg);
+                    float cx = rect.centerX(), cy = rect.centerY();
+                    float len = (float) Math.hypot(bw, bh) * 0.5f;
+                    float dx = (float) Math.cos(rad) * len;
+                    float dy = (float) Math.sin(rad) * len;
+                    p.setShader(new LinearGradient(cx - dx, cy - dy, cx + dx, cy + dy, c1, c2, Shader.TileMode.CLAMP));
+                } else {
+                    p.setColor(c1);
+                }
+                canvas.drawRoundRect(rect, r, r, p);
+                p.setShader(null);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1f * d);
+                p.setColor(0x28FFFFFF);
+                canvas.drawRoundRect(rect, r, r, p);
+            }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(ColorFilter cf) {}
+            @Override public int getOpacity() { return PixelFormat.OPAQUE; }
         };
     }
 
