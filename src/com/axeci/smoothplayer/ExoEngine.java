@@ -47,37 +47,55 @@ public class ExoEngine {
         @Override
         public void addTransferListener(androidx.media3.datasource.TransferListener l) { base.addTransferListener(l); }
 
+        private long totalEntityLength = C.LENGTH_UNSET;
+
         @Override
         public long open(androidx.media3.datasource.DataSpec spec) throws java.io.IOException {
             this.origSpec = spec;
             this.pos = spec.position;
             this.remaining = spec.length;
             long len = openChunk();
-            return (spec.length != C.LENGTH_UNSET) ? spec.length : len;
+            if (spec.length != C.LENGTH_UNSET) return spec.length;
+            if (totalEntityLength != C.LENGTH_UNSET) {
+                long avail = totalEntityLength - pos;
+                this.remaining = avail;
+                return avail;
+            }
+            return len;
         }
 
         private long openChunk() throws java.io.IOException {
             try { base.close(); } catch (Throwable ignored) {}
             long reqLen = CHUNK;
-            if (origSpec.length != C.LENGTH_UNSET && remaining > 0 && remaining < CHUNK) {
+            if (remaining != C.LENGTH_UNSET && remaining > 0 && remaining < CHUNK) {
                 reqLen = remaining;
             }
             androidx.media3.datasource.DataSpec sub = origSpec.buildUpon().setPosition(pos).setLength(reqLen).build();
-            return base.open(sub);
+            long r = base.open(sub);
+            java.util.List<String> cr = base.getResponseHeaders().get("Content-Range");
+            if (cr == null) cr = base.getResponseHeaders().get("content-range");
+            if (cr != null && !cr.isEmpty()) {
+                String v = cr.get(0);
+                int slash = v.lastIndexOf('/');
+                if (slash > 0) {
+                    try { totalEntityLength = Long.parseLong(v.substring(slash + 1).trim()); } catch (Throwable ignored) {}
+                }
+            }
+            return r;
         }
 
         @Override
         public int read(byte[] buffer, int offset, int length) throws java.io.IOException {
-            if (origSpec.length != C.LENGTH_UNSET && remaining == 0) return C.RESULT_END_OF_INPUT;
+            if (remaining != C.LENGTH_UNSET && remaining <= 0) return C.RESULT_END_OF_INPUT;
             int n = base.read(buffer, offset, length);
             if (n == C.RESULT_END_OF_INPUT) {
-                if (origSpec.length != C.LENGTH_UNSET && remaining <= 0) return C.RESULT_END_OF_INPUT;
+                if (remaining != C.LENGTH_UNSET && remaining <= 0) return C.RESULT_END_OF_INPUT;
                 openChunk();
                 n = base.read(buffer, offset, length);
             }
             if (n > 0) {
                 pos += n;
-                if (origSpec.length != C.LENGTH_UNSET) remaining -= n;
+                if (remaining != C.LENGTH_UNSET) remaining -= n;
             }
             return n;
         }
