@@ -25,6 +25,8 @@ import android.widget.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
+    private TextView btnRotate;
+    private int rotState = 0;
     private GLSurfaceView glView;
     private VideoRenderer renderer;
     private ExoEngine engine;
