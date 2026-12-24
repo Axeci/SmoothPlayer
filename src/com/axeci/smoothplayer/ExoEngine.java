@@ -251,6 +251,7 @@ public class ExoEngine {
     }
 
     public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
+        if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
         this.initialFlushDone = false;
         this.initialAutoUnstuckDone = false;

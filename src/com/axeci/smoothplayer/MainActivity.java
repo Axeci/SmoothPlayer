@@ -275,8 +275,8 @@ public class MainActivity extends Activity {
                             boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
                             setRequestedOrientation(isTv ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                             ytBrowser.setVisibility(View.VISIBLE);
+                            ytFromPlayer = true;
                             ytBrowser.bringToFront();
-                            ytBrowser.openHome();
                         }
                     }
                 });
