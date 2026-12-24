@@ -139,10 +139,10 @@ public class HomeDashboard extends FrameLayout {
         contentCol.addView(row2, r2Lp);
 
         // Fila 3: Tarjeta de Ajustes
-        LinearLayout setCard = makeTile(ctx, "⚙", Lang.t("settings"), "Efectos por defecto, colores del Liquid Glass, modo claro y fondo", cardBg1, txt, sub, false, new OnClickListener() {
+        LinearLayout setCard = makeTile(ctx, "⚙", Lang.t("settings"), Lang.t("settings_desc"), cardBg1, txt, sub, false, new OnClickListener() {
             public void onClick(View v) { showSettingsDialog(); }
         });
-        contentCol.addView(setCard, new LinearLayout.LayoutParams(-1, dp(ctx, 108)));
+        contentCol.addView(setCard, new LinearLayout.LayoutParams(-1, dp(ctx, 118)));
         if (contentCol.getChildCount() > 2) contentCol.getChildAt(2).requestFocus();
     }
 

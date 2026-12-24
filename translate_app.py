@@ -12,25 +12,19 @@ LANG_FILE = os.path.join(SRC_DIR, "Lang.java")
 with open(LANG_FILE, "r", encoding="utf-8") as f:
     lang_code = f.read()
 
-# Mejorar textos base de Lang.java para que no se corten en tarjetas
-lang_code = lang_code.replace(
-    'D.put("settings_desc", new String[]{"Efectos, idioma, Liquid Glass y fondo", "Effects, language, Liquid Glass & wallpaper", "效果、语言、毛玻璃与壁纸", "Efeitos, idioma, Liquid Glass e fundo"});',
-    'D.put("settings_desc", new String[]{"Tema, idioma y efectos", "Theme, language & effects", "主题、语言与特效", "Tema, idioma e efeitos"});'
-)
-
-existing_es = {}
-for m in re.finditer(r'D\.put\("([^"]+)",\s*new String\[\]\{"((?:\\.|[^"\\])*)"', lang_code):
-    existing_es[m.group(2)] = m.group(1)
-
 cache = {}
 def tr(text, target):
     k = (text, target)
     if k in cache:
         return cache[k]
     try:
-        # Preservar flechas o sufijos como " >" o ": "
+        prefix = ""
         suffix = ""
         core = text
+        m_pre = re.match(r'^([^\w\sáéíóúñÁÉÍÓÚÑ]+\s*)', core)
+        if m_pre:
+            prefix = m_pre.group(1)
+            core = core[len(prefix):]
         for sfx in [" >", " ›", ": ", ":"]:
             if core.endswith(sfx):
                 suffix = sfx
@@ -39,12 +33,32 @@ def tr(text, target):
         res = GoogleTranslator(source="es", target=target).translate(core) if core.strip() else core
         if not res:
             res = core
-        res = res + suffix
+        res = prefix + res + suffix
     except Exception:
         res = text
     res = res.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
     cache[k] = res
     return res
+
+# 1. Traducir entradas existentes en Lang.java donde EN, ZH o PT quedaron iguales a ES
+def fix_existing(m):
+    key, es, en, zh, pt = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
+    if key.startswith("auto_") or en == es or zh == es or pt == es:
+        if len(es.strip()) >= 2:
+            en = tr(es, "en")
+            zh = tr(es, "zh-CN")
+            pt = tr(es, "pt")
+    return f'D.put("{key}", new String[]{{"{es}", "{en}", "{zh}", "{pt}"}});'
+
+lang_code = re.sub(
+    r'D\.put\("([^"]+)",\s*new String\[\]\{"((?:\\.|[^"\\])*)",\s*"((?:\\.|[^"\\])*)",\s*"((?:\\.|[^"\\])*)",\s*"((?:\\.|[^"\\])*)"\}\);',
+    fix_existing,
+    lang_code
+)
+
+existing_es = {}
+for m in re.finditer(r'D\.put\("([^"]+)",\s*new String\[\]\{"((?:\\.|[^"\\])*)"', lang_code):
+    existing_es[m.group(2)] = m.group(1)
 
 TECH_EXACT = {
     "auto", "es", "en", "zh", "pt", "on", "off", "ok", "id", "url", "uri", "GET", "POST", "HEAD",
@@ -60,7 +74,6 @@ def is_translatable_spanish(s):
     st = s.strip()
     if st in TECH_EXACT:
         return False
-    # Excluir rutas, paquetes, mime types, regex, hex, codigos, JS/HTML
     if any(x in s for x in ["http://", "https://", "://", "android.", "androidx.", "com.", "org.", "java.", "javax.",
                             "video/", "audio/", "text/", "image/", "application/", "UTF-8", "Mozilla/", "Chrome/",
                             "Cobalt/", "SELECT ", "FROM ", "WHERE ", "javascript:", "document.", "window.",
@@ -69,21 +82,15 @@ def is_translatable_spanish(s):
                             "localhost", "intent.", "action.", "extra.", "permission.", "feature.", "leanback",
                             "%.1f", "%.0f", "%d", "%s", "\\n", "\\r", "\\t", "\\d", "\\s", "\\w", "[TICK]"]):
         return False
-    if re.match(r'^[\d\s\W_]+$', s):
+    if re.match(r'^[\d\s\W_]+$', s) or re.match(r'^[a-z0-9_.-]+$', s) or re.match(r'^#[0-9A-Fa-f]{6,8}$', st):
         return False
-    if re.match(r'^[a-z0-9_.-]+$', s):  # claves snake_case o ids
+    if len([c for c in s if c.isalpha()]) < 3:
         return False
-    if re.match(r'^#[0-9A-Fa-f]{6,8}$', st):  # colores hex
-        return False
-    letters = [c for c in s if c.isalpha()]
-    if len(letters) < 3:
-        return False
-    # Detectar palabras/caracteres en español
     low = " " + re.sub(r'[^\w\sáéíóúñÁÉÍÓÚÑ]', ' ', s.lower()) + " "
     es_words = [
         "á", "é", "í", "ó", "ú", "ñ", "¿", "¡",
         " de ", " del ", " la ", " el ", " los ", " las ", " en ", " para ", " con ", " sin ", " por ", " al ",
-        " un ", " una ", " unos ", " unas ", " que ", " o ", " y ", " se ", " no ", " sí ", " más ", " menos ",
+        " un ", " una ", " que ", " o ", " y ", " se ", " no ", " sí ", " más ", " menos ",
         " video ", " videos ", " vídeo ", " vídeos ", " audio ", " audios ", " subtítulo ", " subtitulos ", " subtítulos ",
         " menú ", " menu ", " enlace ", " abrir ", " cerrar ", " cancelar ", " aceptar ", " guardar ", " buscar ",
         " velocidad ", " brillo ", " volumen ", " pantalla ", " completa ", " ajustes ", " inicio ", " cuenta ",
@@ -94,13 +101,11 @@ def is_translatable_spanish(s):
         " atrás ", " todo ", " todos ", " todas ", " reciente ", " recientes ", " limpiar ", " borrar ", " eliminar ",
         " copiar ", " pegar ", " compartir ", " fuente ", " salida ", " pérdida ", " caídos ", " códec ", " búfer ",
         " motor ", " activo ", " nativo ", " multiplicador ", " generar ", " automático ", " visibilidad ", " quitar ",
-        " personalizado ", " rosa ", " escribe ", " pega ", " barra ", " superior ", " detectarlo ", " mis ", " mi ",
-        " conectar ", " torrent ", " descargando ", " disponible ", " soportado ", " hardware ", " software "
+        " personalizado ", " rosa ", " escribe ", " pega ", " barra ", " superior ", " detectarlo ", " mis ", " mi "
     ]
     return any(w in low for w in es_words)
 
 new_entries = []
-
 for fn in sorted(os.listdir(SRC_DIR)):
     if not fn.endswith(".java") or fn == "Lang.java":
         continue
@@ -108,17 +113,12 @@ for fn in sorted(os.listdir(SRC_DIR)):
     with open(fp, "r", encoding="utf-8") as f:
         code = f.read()
     orig = code
-
-    # Reemplazar literales de cadena que NO estén dentro de Lang.t(...) ni en case "..." ni @SuppressWarnings
     out = []
     pos = 0
     for m in re.finditer(r'"((?:\\.|[^"\\])*)"', code):
         start, end = m.span()
         txt = m.group(1)
         before = code[max(0, start - 25):start]
-        after = code[end:min(len(code), end + 15)]
-
-        # Saltar si ya usa Lang.t(, es un case, anotacion o log
         if ("Lang.t(" in before or "case " in before or "@" in before
                 or "getString(" in before or "putString(" in before
                 or "getInt(" in before or "putInt(" in before
@@ -128,38 +128,30 @@ for fn in sorted(os.listdir(SRC_DIR)):
             out.append(code[pos:end])
             pos = end
             continue
-
         if is_translatable_spanish(txt):
             if txt in existing_es:
                 key = existing_es[txt]
             else:
                 key = "auto_" + hashlib.md5(txt.encode("utf-8")).hexdigest()[:8]
                 existing_es[txt] = key
-                en = tr(txt, "en")
-                zh = tr(txt, "zh-CN")
-                pt = tr(txt, "pt")
-                new_entries.append(f'        D.put("{key}", new String[]{{"{txt}", "{en}", "{zh}", "{pt}"}});')
+                new_entries.append(f'        D.put("{key}", new String[]{{"{txt}", "{tr(txt, "en")}", "{tr(txt, "zh-CN")}", "{tr(txt, "pt")}"}});')
             out.append(code[pos:start] + f'Lang.t("{key}")')
             pos = end
         else:
             out.append(code[pos:end])
             pos = end
-
     out.append(code[pos:])
     code = "".join(out)
-
     if code != orig:
         with open(fp, "w", encoding="utf-8") as f:
             f.write(code)
-        print(f"Traducidos literales en: {fn}")
 
 if new_entries:
     marker = '        D.put("no_tracks",'
     idx = lang_code.find(marker)
     if idx != -1:
         lang_code = lang_code[:idx] + "\n".join(new_entries) + "\n" + lang_code[idx:]
-        with open(LANG_FILE, "w", encoding="utf-8") as f:
-            f.write(lang_code)
-        print(f"Inyectadas {len(new_entries)} traducciones nuevas en Lang.java")
-else:
-    print("Lang.java actualizado sin entradas nuevas")
+
+with open(LANG_FILE, "w", encoding="utf-8") as f:
+    f.write(lang_code)
+print("OK translate_app.py actualizado (traduce entradas auto_ pendientes en GitHub Actions)")
