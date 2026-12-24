@@ -134,23 +134,21 @@ public class ExoEngine {
             }
 
             @Override
-            public void onPlayerError(PlaybackException error) {
-                if (hadExtSubs && lastUri != null) {
-                    hadExtSubs = false;
-                    long pos = getCurrentPosition();
-                    playUrlWithHeadersAndSubs(lastUri, lastReferer, null);
-                    if (pos > 0) seekTo(pos);
-                    return;
-                }
-                if (lastUri != null && streamRetryCount < 3) {
+            public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                if (!userPaused && player != null && lastUri != null && streamRetryCount < 15) {
                     streamRetryCount++;
-                    long pos = getCurrentPosition();
-                    playUrlWithHeadersAndSubs(lastUri, lastReferer, null);
-                    if (pos > 0) seekTo(pos);
-                    return;
-                }
-                if (listener != null) {
-                    listener.onError(error.getMessage() != null ? error.getMessage() : "Error ExoPlayer");
+                    final long pos = Math.max(0, player.getCurrentPosition());
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!userPaused && player != null) {
+                                player.seekTo(pos);
+                                player.prepare();
+                                player.setPlayWhenReady(true);
+                                player.play();
+                            }
+                        }
+                    }, 1500);
                 }
             }
         });
