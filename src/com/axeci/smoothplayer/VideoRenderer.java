@@ -55,7 +55,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public int getReconMode() { return nediMode; }
     public void setContrast(float c) {}
     public void setSaturation(float s) {}
-    public void setSharpness(float s) {}
+    public void setSharpness(float s) {} public void setLsfgMult(int m) { setGenMult(m); } public void setColorParams(float c, float s, float sh) {} public void setMemcTargetFps(int hz) { setMemcTarget(hz); }
 
     @Override public void onFrameAvailable(SurfaceTexture st) { frameAvailable = true; if (hostView != null) hostView.requestRender(); }
 
