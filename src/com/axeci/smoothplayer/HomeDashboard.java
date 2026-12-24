@@ -209,11 +209,13 @@ public class HomeDashboard extends FrameLayout {
         h.setPadding(0, 0, 0, dp(ctx, 10));
         card.addView(h);
 
-        // 1. Apariencia Liquid Glass (estilo iOS)
-        boolean glassOn = LiquidGlass.isLiquidGlassEnabled(ctx);
-        card.addView(LiquidGlass.makeRow(ctx, "💧", Lang.t("ios_glass"), glassOn ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
+        // 1. Apariencia Liquid Glass (2 estilos de referencia)
+        int gStyle = LiquidGlass.getGlassStyle(ctx);
+        String gLabel = (gStyle == 1) ? Lang.t("glass_lens") : Lang.t("glass_frosted");
+        card.addView(LiquidGlass.makeRow(ctx, "💧", Lang.t("ios_glass"), gLabel + " >", new View.OnClickListener() {
             public void onClick(View v) {
-                sp.edit().putBoolean("ios_liquid_glass", !LiquidGlass.isLiquidGlassEnabled(ctx)).apply();
+                int next = (LiquidGlass.getGlassStyle(ctx) == 0) ? 1 : 0;
+                sp.edit().putInt("ios_glass_style", next).apply();
                 d.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
             }
         }));
