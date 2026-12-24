@@ -227,10 +227,13 @@ public class MainActivity extends Activity {
                 rotState = (rotState + 1) % 3;
                 if (rotState == 1) {
                     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                    glView.postDelayed(new Runnable() { public void run() { applyScreenScale(1); } }, 150);
                 } else if (rotState == 2) {
                     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
+                    glView.postDelayed(new Runnable() { public void run() { applyScreenScale(1); } }, 150);
                 } else {
                     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    glView.postDelayed(new Runnable() { public void run() { applyScreenScale(0); } }, 150);
                 }
             }
         });
