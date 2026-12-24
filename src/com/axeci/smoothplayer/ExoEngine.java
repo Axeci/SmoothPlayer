@@ -71,16 +71,11 @@ public class ExoEngine {
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
             .setBufferDurationsMs(25000, 60000, 1200, 2000)
-                .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
-        DefaultRenderersFactory rf = new DefaultRenderersFactory(appCtx)
-            .setEnableDecoderFallback(true)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
-        player = new ExoPlayer.Builder(appCtx, rf)
+        player = new ExoPlayer.Builder(appCtx)
             .setMediaSourceFactory(mediaFactory)
             .setLoadControl(loadControl)
-            .setSeekParameters(SeekParameters.CLOSEST_SYNC)
             .build();
 
         player.setRepeatMode(Player.REPEAT_MODE_ONE);
