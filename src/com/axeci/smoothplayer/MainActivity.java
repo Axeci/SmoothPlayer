@@ -583,9 +583,9 @@ public class MainActivity extends Activity {
                 if (engine != null && txtGesture != null) {
                 if (engine.isBuffering()) {
                     autoBufferingBanner = true;
-                    String msg = engine.isStremioStream()
-                        ? ("⏳ " + engine.stremioNetStatus)
-                        : "⏳ Cargando...";
+                    String msg = engine.unsupportedVideoCodec
+                        ? "⚠️ Video HEVC 10-bit no soportado (elige AVC/H.264)"
+                        : (engine.isStremioStream() ? ("⏳ " + engine.stremioNetStatus) : "⏳ Cargando...");
                     txtGesture.setText(msg);
                     txtGesture.setVisibility(View.VISIBLE);
                 } else if (autoBufferingBanner) {

@@ -37,6 +37,7 @@ public class ExoEngine {
     private volatile boolean userPaused = false;
     public volatile String lastErrorStr = "none";
     public volatile String stremioNetStatus = "Conectando torrent...";
+    public volatile boolean unsupportedVideoCodec = false;
     public boolean isStremioStream() { return lastUri != null && lastUri.toString().contains("11470"); }
     public boolean isBuffering() { return player != null && player.getPlaybackState() == Player.STATE_BUFFERING && player.getPlayWhenReady(); }
     public interface Listener {
@@ -120,6 +121,14 @@ public class ExoEngine {
             }
                         
             @Override
+            public void onTracksChanged(androidx.media3.common.Tracks tracks) {
+                for (androidx.media3.common.Tracks.Group g : tracks.getGroups()) {
+                    if (g.getType() == C.TRACK_TYPE_VIDEO && g.isSelected() && !g.isSupported()) {
+                        unsupportedVideoCodec = true;
+                    }
+                }
+            }
+            @Override
             public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_READY) {
                     streamRetryCount = 0;
@@ -193,7 +202,7 @@ public class ExoEngine {
                 try {
                     java.util.List<String> segs = uri.getPathSegments();
                     String statsUrl = (segs != null && segs.size() >= 1)
-                        ? "http://127.0.0" + segs.get(0) + "/0/stats.json"
+                        ? "http://127.0.0" + segs.get(0) + "/stats.json"
                         : "http://127.0.0";
                     while (!Thread.currentThread().isInterrupted()) {
                         try {
@@ -227,6 +236,7 @@ public class ExoEngine {
 
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         this.lastUri = uri;
+        this.unsupportedVideoCodec = false;
         startStremioHeartbeat(uri);
         this.lastReferer = referer;
         this.hadExtSubs = (extSubs != null && !extSubs.isEmpty());
