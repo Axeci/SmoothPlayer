@@ -258,6 +258,20 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread t, Throwable e) {
+                try {
+                    java.io.File outDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                    java.io.File lf = new java.io.File(outDir, "smoothplayer_log.txt");
+                    java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter(lf, true));
+                    pw.println("=== FATAL CRASH ===");
+                    e.printStackTrace(pw);
+                    pw.close();
+                } catch (Throwable ignored) {}
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        });
         super.onCreate(savedInstanceState);
         Lang.init(this);
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
@@ -565,8 +579,7 @@ public class MainActivity extends Activity {
             if (engine != null) {
                 long pos = engine.getCurrentPosition(), dur = engine.getDuration();
                 txtTime.setText(fmt(pos) + " / " + fmt(dur));
-                if (!dragging && dur > 0) if(seekBar!=null&&engine!=null)seekBar.setSecondaryProgress((int)((engine.getBufferedPosition()*1000)/Math.max(1,engine.getDuration())));
-                seekBar.setProgress((int)((pos * 1000L) / dur));
+                if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
                 if (showStats) txtFps.setText(buildStatsOverlay());
             }
             handler.postDelayed(this, 300);

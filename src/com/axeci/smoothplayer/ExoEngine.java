@@ -67,7 +67,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(30000, 120000, 500, 1000)
+            .setBufferDurationsMs(30000, 90000, 500, 1000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -115,6 +115,25 @@ public class ExoEngine {
             public void onIsPlayingChanged(boolean isPlaying) {
                 if (isPlaying) userPaused = false;
             }
+                        @Override
+            public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                lastErrorStr = error.getErrorCodeName() + " | " + error.getMessage();
+                if (!userPaused && player != null && lastUri != null && streamRetryCount < 15) {
+                    streamRetryCount++;
+                    final long pos = Math.max(0, player.getCurrentPosition());
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!userPaused && player != null) {
+                                player.seekTo(pos);
+                                player.prepare();
+                                player.setPlayWhenReady(true);
+                                player.play();
+                            }
+                        }
+                    }, 1500);
+                }
+            }
             @Override
             public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_READY) {
@@ -144,22 +163,23 @@ public class ExoEngine {
             }
 
             @Override
-            public void onPlayerError(androidx.media3.common.PlaybackException error) {
-                lastErrorStr = error.getErrorCodeName() + " | " + error.getMessage() + " | cause=" + error.getCause();
-                if (!userPaused && player != null && lastUri != null && streamRetryCount < 15) {
+            public void onPlayerError(PlaybackException error) {
+                if (hadExtSubs && lastUri != null) {
+                    hadExtSubs = false;
+                    long pos = getCurrentPosition();
+                    playUrlWithHeadersAndSubs(lastUri, lastReferer, null);
+                    if (pos > 0) seekTo(pos);
+                    return;
+                }
+                if (lastUri != null && streamRetryCount < 3) {
                     streamRetryCount++;
-                    final long pos = Math.max(0, player.getCurrentPosition());
-                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (!userPaused && player != null) {
-                                player.seekTo(pos);
-                                player.prepare();
-                                player.setPlayWhenReady(true);
-                                player.play();
-                            }
-                        }
-                    }, 1500);
+                    long pos = getCurrentPosition();
+                    playUrlWithHeadersAndSubs(lastUri, lastReferer, null);
+                    if (pos > 0) seekTo(pos);
+                    return;
+                }
+                if (listener != null) {
+                    listener.onError(error.getMessage() != null ? error.getMessage() : "Error ExoPlayer");
                 }
             }
         });
@@ -181,7 +201,8 @@ public class ExoEngine {
             boolean isYt = lowU.contains("googlevideo.com") || lowU.contains("youtube.com") || lowU.contains("youtu.be");
             String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
-            if (!lowU.contains("127.0.0.1") && !lowU.contains("localhost")) { h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"); }
+            h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) { h.put("Connection", "keep-alive"); }
             if (ref != null) {
                 String orig = ref;
                 try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
@@ -251,10 +272,8 @@ public class ExoEngine {
     public void play() { player.setPlayWhenReady(true); player.play(); }
     public void pause() { player.setPlayWhenReady(false); player.pause(); }
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
-    public long getBufferedPosition() { return player != null ? player.getBufferedPosition() : 0; }
     public long getDuration() { return Math.max(0, player.getDuration()); }
-    
-    public String getDebugState() {
+        public String getDebugState() {
         if (player == null) return "player=null";
         int st = player.getPlaybackState();
         String stName = (st == 1) ? "IDLE" : (st == 2) ? "BUFFERING" : (st == 3) ? "READY" : (st == 4) ? "ENDED" : String.valueOf(st);
@@ -265,8 +284,6 @@ public class ExoEngine {
 
     public void seekTo(long ms) {
         long target = Math.max(0, ms);
-        long dur = getDuration();
-        if (dur > 0 && target > dur - 500) target = dur - 500;
         player.seekTo(target);
         if (!userPaused) {
             player.setPlayWhenReady(true);
