@@ -189,7 +189,7 @@ public class HomeDashboard extends FrameLayout {
         final Context ctx = getContext();
         final SharedPreferences sp = LiquidGlass.prefs(ctx);
         final android.app.Dialog d = new android.app.Dialog(ctx);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE); if (d.getWindow() != null) { d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); d.getWindow().setDimAmount(0.12f); }
 
         ScrollView sv = new ScrollView(ctx);
         LinearLayout card = new LinearLayout(ctx);

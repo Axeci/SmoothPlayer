@@ -24,134 +24,103 @@ public class LiquidGlass {
         return c.getSharedPreferences("smooth_prefs", Context.MODE_PRIVATE);
     }
 
-    public static int getGlassStyle(Context c) {
-        return prefs(c).getInt("ios_glass_style", 0); // 0 = Esmerilado (Img 1), 1 = Lente 3D (Img 2)
-    }
-
-    public static boolean isLiquidGlassEnabled(Context c) {
-        return true;
-    }
-
-    public static boolean isLightMode(Context c) {
-        return false;
-    }
-
-    public static int getAccentColor(Context c) {
-        return 0xFFFFFFFF;
-    }
-
-    public static int getTextColor(Context c) {
-        return Color.WHITE;
-    }
-
-    public static int getSubTextColor(Context c) {
-        return 0xDEFFFFFF;
-    }
+    private static Bitmap cachedWallpaperBmp = null;
+    public static void setBackdropBitmap(Bitmap bmp) { cachedWallpaperBmp = bmp; }
+    public static int getGlassStyle(Context c) { return prefs(c).getInt("ios_glass_style", 1); }
+    public static boolean isLiquidGlassEnabled(Context c) { return true; }
+    public static boolean isLightMode(Context c) { return false; }
+    public static int getAccentColor(Context c) { return 0xFFFFFFFF; }
+    public static int getTextColor(Context c) { return Color.WHITE; }
+    public static int getSubTextColor(Context c) { return 0xEBFFFFFF; }
 
     public static android.graphics.drawable.Drawable panelBg(final float rDp, final Context c) {
         final float d = c.getResources().getDisplayMetrics().density;
         final int style = getGlassStyle(c);
-
         return new android.graphics.drawable.Drawable() {
+            private Bitmap patch = null;
+            private int lw = -1, lh = -1, ls = -1;
             @Override
             public void draw(Canvas canvas) {
-                Rect bounds = getBounds();
-                float w = bounds.width();
-                float h = bounds.height();
-                if (w <= 0 || h <= 0) return;
-
-                float r = (style == 1) ? Math.min(Math.max(rDp * d, 28f * d), h * 0.48f) : (rDp * d);
-                RectF rect = new RectF(bounds.left + 0.5f, bounds.top + 0.5f, bounds.right - 0.5f, bounds.bottom - 0.5f);
-
-                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-
+                Rect b = getBounds();
+                int bw = b.width(), bh = b.height();
+                if (bw <= 0 || bh <= 0) return;
+                float r = (style == 1) ? Math.min(Math.max(rDp * d, 30f * d), bh * 0.48f) : (rDp * d);
+                RectF rect = new RectF(b.left + 0.5f, b.top + 0.5f, b.right - 0.5f, b.bottom - 0.5f);
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+                Path clip = new Path();
+                clip.addRoundRect(rect, r, r, Path.Direction.CW);
+                if (cachedWallpaperBmp != null && !cachedWallpaperBmp.isRecycled()) {
+                    if (patch == null || lw != bw || lh != bh || ls != style) {
+                        lw = bw; lh = bh; ls = style;
+                        try {
+                            int sc = (style == 0) ? 14 : 5;
+                            Bitmap sub = Bitmap.createScaledBitmap(cachedWallpaperBmp, Math.max(12, bw / sc), Math.max(12, bh / sc), true);
+                            patch = Bitmap.createScaledBitmap(sub, Math.max(24, bw / 3), Math.max(24, bh / 3), true);
+                        } catch (Throwable ignored) {}
+                    }
+                    if (patch != null) {
+                        int save = canvas.save();
+                        canvas.clipPath(clip);
+                        if (style == 1) {
+                            int MW = 10, MH = 10;
+                            float[] v = new float[(MW + 1) * (MH + 1) * 2];
+                            int idx = 0;
+                            for (int y = 0; y <= MH; y++) {
+                                float dy = ((float) y / MH - 0.5f) * 2f;
+                                float wy = (float) Math.signum(dy) * (float) Math.pow(Math.abs(dy), 0.70) * 0.5f + 0.5f;
+                                for (int x = 0; x <= MW; x++) {
+                                    float dx = ((float) x / MW - 0.5f) * 2f;
+                                    float wx = (float) Math.signum(dx) * (float) Math.pow(Math.abs(dx), 0.76) * 0.5f + 0.5f;
+                                    v[idx++] = rect.left + wx * bw;
+                                    v[idx++] = rect.top + wy * bh;
+                                }
+                            }
+                            canvas.drawBitmapMesh(patch, MW, MH, v, 0, null, 0, p);
+                        } else {
+                            canvas.drawBitmap(patch, null, rect, p);
+                        }
+                        canvas.restoreToCount(save);
+                    }
+                }
                 if (style == 1) {
-                    // ESTILO 2 (Imagen 2): Lente 3D transparente con bisel especular grueso curvo
-                    // 1. Fondo cristalino ultra-limpio con sombra de profundidad interna arriba/abajo
                     p.setStyle(Paint.Style.FILL);
-                    p.setShader(new LinearGradient(
-                        0, rect.top, 0, rect.bottom,
-                        new int[]{0x44000000, 0x10FFFFFF, 0x08FFFFFF, 0x4A000000},
-                        new float[]{0f, 0.24f, 0.76f, 1f},
-                        Shader.TileMode.CLAMP
-                    ));
+                    p.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                        new int[]{0x55000000, 0x08FFFFFF, 0x05FFFFFF, 0x5C000000},
+                        new float[]{0f, 0.22f, 0.78f, 1f}, Shader.TileMode.CLAMP));
                     canvas.drawRoundRect(rect, r, r, p);
-
-                    // 2. Reflejo especular blanco curvo intenso en el arco superior (efecto gota/lupa iOS)
-                    RectF topGlow = new RectF(rect.left + 2 * d, rect.top + 1.5f * d, rect.right - 2 * d, rect.top + Math.min(h * 0.42f, 26 * d));
-                    p.setShader(new LinearGradient(
-                        0, topGlow.top, 0, topGlow.bottom,
-                        new int[]{0x9EFFFFFF, 0x26FFFFFF, 0x00FFFFFF},
-                        new float[]{0f, 0.45f, 1f},
-                        Shader.TileMode.CLAMP
-                    ));
-                    canvas.drawRoundRect(topGlow, r * 0.92f, r * 0.92f, p);
-
-                    // 3. Reflejo especular suave en el arco inferior
-                    RectF botGlow = new RectF(rect.left + 3 * d, rect.bottom - Math.min(h * 0.32f, 20 * d), rect.right - 3 * d, rect.bottom - 1.5f * d);
-                    p.setShader(new LinearGradient(
-                        0, botGlow.top, 0, botGlow.bottom,
-                        new int[]{0x00FFFFFF, 0x22FFFFFF, 0x78FFFFFF},
-                        new float[]{0f, 0.55f, 1f},
-                        Shader.TileMode.CLAMP
-                    ));
-                    canvas.drawRoundRect(botGlow, r * 0.9f, r * 0.9f, p);
-
-                    // 4. Borde exterior blanco nitido con brillo diagonal
+                    RectF tg = new RectF(rect.left + 2 * d, rect.top + 1.5f * d, rect.right - 2 * d, rect.top + Math.min(bh * 0.44f, 28 * d));
+                    p.setShader(new LinearGradient(0, tg.top, 0, tg.bottom,
+                        new int[]{0xD4FFFFFF, 0x3DFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
+                    canvas.drawRoundRect(tg, r * 0.92f, r * 0.92f, p);
+                    RectF bg = new RectF(rect.left + 3 * d, rect.bottom - Math.min(bh * 0.34f, 22 * d), rect.right - 3 * d, rect.bottom - 1.5f * d);
+                    p.setShader(new LinearGradient(0, bg.top, 0, bg.bottom,
+                        new int[]{0x00FFFFFF, 0x30FFFFFF, 0xA6FFFFFF}, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
+                    canvas.drawRoundRect(bg, r * 0.90f, r * 0.90f, p);
                     p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(1.8f * d);
-                    p.setShader(new LinearGradient(
-                        rect.left, rect.top, rect.right, rect.bottom,
-                        new int[]{0xF2FFFFFF, 0x66FFFFFF, 0xD9FFFFFF},
-                        new float[]{0f, 0.5f, 1f},
-                        Shader.TileMode.CLAMP
-                    ));
+                    p.setStrokeWidth(2.0f * d);
+                    p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                        new int[]{0xFFFFFFFF, 0x70FFFFFF, 0xEBFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
                     canvas.drawRoundRect(rect, r, r, p);
                 } else {
-                    // ESTILO 1 (Imagen 1): Cristal esmerilado neutro con brillo diagonal y borde fino
                     p.setStyle(Paint.Style.FILL);
-                    p.setShader(new LinearGradient(
-                        rect.left, rect.top, rect.right, rect.bottom,
-                        new int[]{0x42FFFFFF, 0x24161B24, 0x33FFFFFF},
-                        new float[]{0f, 0.52f, 1f},
-                        Shader.TileMode.CLAMP
-                    ));
+                    p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                        new int[]{0x38FFFFFF, 0x2410151E, 0x2EFFFFFF}, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
                     canvas.drawRoundRect(rect, r, r, p);
-
-                    // Brillo especular fino en borde superior
                     p.setStyle(Paint.Style.STROKE);
                     p.setStrokeWidth(1.2f * d);
-                    p.setShader(new LinearGradient(
-                        rect.left, rect.top, rect.right, rect.bottom,
-                        new int[]{0x99FFFFFF, 0x33FFFFFF, 0x73FFFFFF},
-                        new float[]{0f, 0.5f, 1f},
-                        Shader.TileMode.CLAMP
-                    ));
+                    p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                        new int[]{0xBDFFFFFF, 0x45FFFFFF, 0x8FFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
                     canvas.drawRoundRect(rect, r, r, p);
                 }
             }
-
-            @Override
-            public void setAlpha(int alpha) {}
-            @Override
-            public void setColorFilter(ColorFilter colorFilter) {}
-            @Override
-            public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(ColorFilter cf) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
         };
     }
 
-    public static android.graphics.drawable.Drawable pillBg(Context c, boolean active) {
-        return panelBg(24f, c);
-    }
-
-    public static void applyBlur(View v) {
-        if (Build.VERSION.SDK_INT >= 31 && v != null) {
-            int style = getGlassStyle(v.getContext());
-            float radius = (style == 1) ? 10f : 30f;
-            v.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
-        }
-    }
-
+    public static android.graphics.drawable.Drawable pillBg(Context c, boolean active) { return panelBg(26f, c); }
+    public static void applyBlur(View v) {}
     public static void applyTvFocus(final View v, final android.graphics.drawable.Drawable normalBg, final float rDp) {
         if (v == null) return;
         final Context c = v.getContext();
