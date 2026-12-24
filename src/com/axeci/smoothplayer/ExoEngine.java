@@ -25,7 +25,6 @@ import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.SeekParameters;
-import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.MergingMediaSource;
@@ -34,93 +33,6 @@ import java.util.Map;
 import android.webkit.CookieManager;
 
 public class ExoEngine {
-
-    private static class StremioWindowDataSource implements androidx.media3.datasource.DataSource {
-        private static final long CHUNK = 16L * 1024L * 1024L;
-        private final DefaultHttpDataSource base;
-        private androidx.media3.datasource.DataSpec origSpec;
-        private long pos;
-        private long remaining;
-
-        StremioWindowDataSource(DefaultHttpDataSource base) { this.base = base; }
-
-        @Override
-        public void addTransferListener(androidx.media3.datasource.TransferListener l) { base.addTransferListener(l); }
-
-        private long totalEntityLength = C.LENGTH_UNSET;
-
-        @Override
-        public long open(androidx.media3.datasource.DataSpec spec) throws java.io.IOException {
-            this.origSpec = spec;
-            this.pos = spec.position;
-            this.remaining = spec.length;
-            long len = openChunk();
-            if (spec.length != C.LENGTH_UNSET) return spec.length;
-            if (totalEntityLength != C.LENGTH_UNSET) {
-                long avail = totalEntityLength - pos;
-                this.remaining = avail;
-                return avail;
-            }
-            return len;
-        }
-
-        private long openChunk() throws java.io.IOException {
-            try { base.close(); } catch (Throwable ignored) {}
-            long reqLen = CHUNK;
-            if (remaining != C.LENGTH_UNSET && remaining > 0 && remaining < CHUNK) {
-                reqLen = remaining;
-            }
-            androidx.media3.datasource.DataSpec sub = origSpec.buildUpon().setPosition(pos).setLength(reqLen).build();
-            long r = 0;
-            for (int attempt = 0; attempt < 25; attempt++) {
-                try {
-                    r = base.open(sub);
-                    break;
-                } catch (java.io.IOException e) {
-                    if (attempt == 24) throw e;
-                    try { base.close(); } catch (Throwable ignored) {}
-                    try { Thread.sleep(400); } catch (InterruptedException ie) { throw e; }
-                }
-            }
-            java.util.List<String> cr = base.getResponseHeaders().get("Content-Range");
-            if (cr == null) cr = base.getResponseHeaders().get("content-range");
-            if (cr != null && !cr.isEmpty()) {
-                String v = cr.get(0);
-                int slash = v.lastIndexOf('/');
-                if (slash > 0) {
-                    try { totalEntityLength = Long.parseLong(v.substring(slash + 1).trim()); } catch (Throwable ignored) {}
-                }
-            }
-            return r;
-        }
-
-        @Override
-        public int read(byte[] buffer, int offset, int length) throws java.io.IOException {
-            if (remaining != C.LENGTH_UNSET && remaining <= 0) return C.RESULT_END_OF_INPUT;
-            int n = base.read(buffer, offset, length);
-            if (n == C.RESULT_END_OF_INPUT) {
-                if (remaining != C.LENGTH_UNSET && remaining <= 0) return C.RESULT_END_OF_INPUT;
-                openChunk();
-                n = base.read(buffer, offset, length);
-            }
-            if (n > 0) {
-                pos += n;
-                if (remaining != C.LENGTH_UNSET) remaining -= n;
-            }
-            return n;
-        }
-
-        @Override
-        public Uri getUri() { return base.getUri(); }
-
-        @Override
-        public java.util.Map<String, java.util.List<String>> getResponseHeaders() { return base.getResponseHeaders(); }
-
-        @Override
-        public void close() throws java.io.IOException { base.close(); }
-    }
-
-    private volatile boolean userPaused = false;
     public interface Listener {
         void onVideoSize(int w, int h);
         void onReady();
@@ -135,6 +47,7 @@ public class ExoEngine {
     private String lastReferer;
     private boolean hadExtSubs = false;
     private int streamRetryCount = 0;
+
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
         Map<String, String> headers = new HashMap<>();
@@ -152,7 +65,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(12000, 30000, 500, 1000)
+            .setBufferDurationsMs(15000, 50000, 1500, 3000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -164,42 +77,19 @@ public class ExoEngine {
             .setLoadControl(loadControl)
             .setSeekParameters(SeekParameters.CLOSEST_SYNC)
             .build();
+        player.setWakeMode(C.WAKE_MODE_NETWORK);
 
         player.setRepeatMode(Player.REPEAT_MODE_ONE);
         player.addListener(new Player.Listener() {
-            @Override
-            public void onRenderedFirstFrame() {
-                if (!userPaused && player != null && !player.getPlayWhenReady()) {
-                    player.setPlayWhenReady(true);
-                    player.play();
-                }
-            }
-            @Override
-            public void onPositionDiscontinuity(Player.PositionInfo oldPos, Player.PositionInfo newPos, int reason) {
-                if (!userPaused && player != null) {
-                    player.setPlayWhenReady(true);
-                    player.play();
-                }
-            }
             @Override
             public void onVideoSizeChanged(VideoSize videoSize) {
                 if (listener != null && videoSize.width > 0 && videoSize.height > 0) {
                     listener.onVideoSize(videoSize.width, videoSize.height);
                 }
             }
-                        @Override
-            public void onIsPlayingChanged(boolean isPlaying) {
-                if (isPlaying) userPaused = false;
-            }
             @Override
             public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_READY) {
-                    streamRetryCount = 0;
-                    if (!userPaused && !player.getPlayWhenReady()) {
-                        player.setPlayWhenReady(true);
-                        player.play();
-                    }
-                }
+                if (state == Player.STATE_READY) streamRetryCount = 0;
                 if (state == Player.STATE_READY && listener != null) {
                     listener.onReady();
                 }
@@ -248,8 +138,7 @@ public class ExoEngine {
 
     public void playLocalOrUrl(Uri uri) { playUrlWithHeadersAndSubs(uri, null, null); }
     public void playUrlWithHeaders(Uri uri, String referer) { playUrlWithHeadersAndSubs(uri, referer, null); }
-    public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) { playUrlAtPosition(uri, referer, extSubs, 0); }
-    public void playUrlAtPosition(Uri uri, String referer, List<Uri> extSubs, long startMs) {
+    public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         this.lastUri = uri;
         this.lastReferer = referer;
         this.hadExtSubs = (extSubs != null && !extSubs.isEmpty());
@@ -260,7 +149,6 @@ public class ExoEngine {
             String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
-            if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) { h.put("Connection", "keep-alive"); }
             if (ref != null) {
                 String orig = ref;
                 try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
@@ -274,21 +162,9 @@ public class ExoEngine {
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                     .setAllowCrossProtocolRedirects(true)
                     .setConnectTimeoutMs(20000)
-                    .setReadTimeoutMs((lowU.contains("127.0.0.1") || lowU.contains("localhost")) ? 45000 : 25000)
+                    .setReadTimeoutMs(25000)
                     .setDefaultRequestProperties(h);
-            DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
-            mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
-                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new androidx.media3.datasource.DataSource.Factory() {
-                @Override
-                public androidx.media3.datasource.DataSource createDataSource() {
-                    DefaultHttpDataSource d = hf.createDataSource();
-                    if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) {
-                        return new StremioWindowDataSource(d);
-                    }
-                    return d;
-                }
-            }))
-                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
+            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
         }
         MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
         if (extSubs != null && !extSubs.isEmpty()) {
@@ -307,7 +183,7 @@ public class ExoEngine {
             mb.setSubtitleConfigurations(subCfgs);
         }
         MediaSource src = mediaFactory.createMediaSource(mb.build());
-        if (startMs > 0) player.setMediaSource(src, startMs); else player.setMediaSource(src);
+        player.setMediaSource(src);
         player.prepare();
         player.play();
     }
@@ -322,7 +198,7 @@ public class ExoEngine {
                     .setConnectTimeoutMs(12000)
                     .setReadTimeoutMs(15000)
                     .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
+            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
             MediaSource vSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(videoUrl)));
             if (audioUrl != null && !audioUrl.isEmpty()) {
                 MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
@@ -340,23 +216,7 @@ public class ExoEngine {
     public void pause() { player.setPlayWhenReady(false); player.pause(); }
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
     public long getDuration() { return Math.max(0, player.getDuration()); }
-    public void seekTo(long ms) {
-        long target = Math.max(0, ms);
-        long dur = getDuration();
-        if (dur > 0 && target > dur - 500) target = dur - 500;
-        boolean isHttp = lastUri != null && lastUri.toString().startsWith("http");
-        long buf = player.getBufferedPosition();
-        long cur = getCurrentPosition();
-        if (isHttp && (target > buf + 5000 || target < cur - 15000)) {
-            playUrlAtPosition(lastUri, lastReferer, null, target);
-        } else {
-            player.seekTo(target);
-        }
-        if (!userPaused) {
-            player.setPlayWhenReady(true);
-            player.play();
-        }
-    }
+    public void seekTo(long ms) { player.seekTo(Math.max(0, ms)); }
     public String getVideoResolution() {
         try {
             Object f = player.getClass().getMethod("getVideoFormat").invoke(player);
