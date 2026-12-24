@@ -156,14 +156,29 @@ public class LiquidGlass {
         layers.setId(0, android.R.id.background);
         layers.setId(1, android.R.id.progress);
 
-        // Pulgar vertical blanco tipo pildora
-        android.graphics.drawable.GradientDrawable thumb = new android.graphics.drawable.GradientDrawable();
-        thumb.setColor(0xFFFFFFFF);
-        thumb.setSize(thumbW, thumbH);
-        thumb.setCornerRadius(thumbW / 2f);
+        // Pulgar vertical blanco tipo pildora (normal y ampliado con foco D-Pad)
+        final android.graphics.drawable.GradientDrawable thumbNormal = new android.graphics.drawable.GradientDrawable();
+        thumbNormal.setColor(0xFFFFFFFF);
+        thumbNormal.setSize(thumbW, thumbH);
+        thumbNormal.setCornerRadius(thumbW / 2f);
+
+        final int focusW = Math.round(7 * d);
+        final int focusH = Math.round(38 * d);
+        final android.graphics.drawable.GradientDrawable thumbFocused = new android.graphics.drawable.GradientDrawable();
+        thumbFocused.setColor(0xFFFFFFFF);
+        thumbFocused.setStroke(Math.round(1.5f * d), 0x8838BDF8);
+        thumbFocused.setSize(focusW, focusH);
+        thumbFocused.setCornerRadius(focusW / 2f);
 
         sb.setProgressDrawable(layers);
-        sb.setThumb(thumb);
+        sb.setThumb(sb.hasFocus() ? thumbFocused : thumbNormal);
+        sb.setOnFocusChangeListener(new android.view.View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(android.view.View v, boolean hasFocus) {
+                sb.setThumb(hasFocus ? thumbFocused : thumbNormal);
+                sb.invalidate();
+            }
+        });
         sb.setThumbOffset(Math.round(2 * d));
         sb.setSplitTrack(true);
         sb.setPadding(Math.round(6 * d), Math.round(8 * d), Math.round(6 * d), Math.round(8 * d));
@@ -173,6 +188,33 @@ public class LiquidGlass {
                 sb.setMinHeight(trackH);
             }
         } catch (Throwable ignored) {}
+    }
+
+
+    public static void enableTvFocus(final android.view.View v, final android.content.Context ctx) {
+        if (v == null || ctx == null) return;
+        v.setFocusable(true);
+        v.setFocusableInTouchMode(true);
+        if (v.getId() == android.view.View.NO_ID) {
+            v.setId(android.view.View.generateViewId());
+        }
+        final android.graphics.drawable.Drawable origBg = v.getBackground();
+        v.setOnFocusChangeListener(new android.view.View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(android.view.View view, boolean hasFocus) {
+                view.animate().scaleX(hasFocus ? 1.07f : 1.0f).scaleY(hasFocus ? 1.07f : 1.0f).setDuration(110).start();
+                if (hasFocus) {
+                    float d = ctx.getResources().getDisplayMetrics().density;
+                    android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
+                    ring.setColor(0x44FFFFFF);
+                    ring.setCornerRadius(18 * d);
+                    ring.setStroke(Math.round(2.5f * d), 0xFFFFFFFF);
+                    view.setBackground(ring);
+                } else {
+                    view.setBackground(origBg);
+                }
+            }
+        });
     }
 
 }

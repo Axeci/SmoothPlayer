@@ -49,7 +49,7 @@ public class YouTubeBrowser extends FrameLayout {
         topBar.setPadding(dp(ctx, 12), dp(ctx, 10), dp(ctx, 12), dp(ctx, 8));
 
         tabHome = makePill(ctx, Lang.t("auto_bf89f675"), true, false);
-        tabHome.setOnClickListener(new OnClickListener() { public void onClick(View v) { searchInput.setText(""); loadSection(""); } });
+        tabHome.setOnClickListener(new OnClickListener() { public void onClick(View v) { searchInput.setText(""); loadSection(""); postDelayed(new Runnable(){ public void run(){ if (listView != null && listView.getCount() > 0) { listView.requestFocus(); listView.setSelection(0); } } }, 350); } });
         topBar.addView(tabHome, new LinearLayout.LayoutParams(-2, dp(ctx, 34)));
 
         searchInput = new EditText(ctx); searchInput.setHint(Lang.t("auto_da6f75b1"));
@@ -65,7 +65,14 @@ public class YouTubeBrowser extends FrameLayout {
         Button btnAcc = makePill(ctx, Lang.t("auto_d1ef184f"), false, false);
         btnAcc.setOnClickListener(new OnClickListener() { public void onClick(View v) { openAccountSheet(); } });
         topBar.addView(btnAcc, new LinearLayout.LayoutParams(-2, dp(ctx, 34)));
-        mainCol.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
+                mainCol.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
+        LiquidGlass.enableTvFocus(tabHome, ctx);
+        LiquidGlass.enableTvFocus(searchInput, ctx);
+        LiquidGlass.enableTvFocus(btnAcc, ctx);
+        tabHome.setNextFocusRightId(searchInput.getId());
+        searchInput.setNextFocusLeftId(tabHome.getId());
+        searchInput.setNextFocusRightId(btnAcc.getId());
+        btnAcc.setNextFocusLeftId(searchInput.getId());
 
         searchInput.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
@@ -98,6 +105,13 @@ public class YouTubeBrowser extends FrameLayout {
         listView.setSelector(sel);
         listView.setDrawSelectorOnTop(true); listView.setDividerHeight(dp(ctx, 14));
         listView.setPadding(0, dp(ctx, 4), 0, dp(ctx, 20)); listView.setClipToPadding(false);
+        listView.setFocusable(true);
+        listView.setItemsCanFocus(false);
+        if (listView.getId() == View.NO_ID) listView.setId(View.generateViewId());
+        listView.setNextFocusUpId(searchInput.getId());
+        tabHome.setNextFocusDownId(listView.getId());
+        searchInput.setNextFocusDownId(listView.getId());
+        btnAcc.setNextFocusDownId(listView.getId());
         adapter = new BaseAdapter() {
             public int getCount() { return items.size(); }
             public Object getItem(int p) { return items.get(p); }
@@ -248,6 +262,24 @@ public class YouTubeBrowser extends FrameLayout {
         loginWeb = new WebView(ctx); loginWeb.getSettings().setJavaScriptEnabled(true); loginWeb.getSettings().setDomStorageEnabled(true);
         loginWeb.setWebViewClient(new WebViewClient());
         loginContainer.addView(loginWeb, new LayoutParams(-1, -1)); addView(loginContainer, new LayoutParams(-1, -1));
+    }
+
+    @Override
+    public void setVisibility(int visibility) {
+        super.setVisibility(visibility);
+        if (visibility == View.VISIBLE) {
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    if (listView != null && listView.getCount() > 0) {
+                        listView.requestFocus();
+                        if (listView.getSelectedItemPosition() < 0) listView.setSelection(0);
+                    } else if (searchInput != null) {
+                        searchInput.requestFocus();
+                    }
+                }
+            });
+        }
     }
 
     public void openHome() {

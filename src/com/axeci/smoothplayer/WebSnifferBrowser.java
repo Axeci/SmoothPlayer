@@ -92,7 +92,17 @@ public class WebSnifferBrowser extends FrameLayout {
         btnDetected.setOnClickListener(new OnClickListener() {
             public void onClick(View v) { showDetectedDialog(ctx); }
         });
-        top.addView(btnDetected, new LinearLayout.LayoutParams(-2, dp(ctx, 36)));
+                top.addView(btnDetected, new LinearLayout.LayoutParams(-2, dp(ctx, 36)));
+        LiquidGlass.enableTvFocus(btnBack, ctx);
+        LiquidGlass.enableTvFocus(urlInput, ctx);
+        LiquidGlass.enableTvFocus(btnGo, ctx);
+        LiquidGlass.enableTvFocus(btnDetected, ctx);
+        btnBack.setNextFocusRightId(urlInput.getId());
+        urlInput.setNextFocusLeftId(btnBack.getId());
+        urlInput.setNextFocusRightId(btnGo.getId());
+        btnGo.setNextFocusLeftId(urlInput.getId());
+        btnGo.setNextFocusRightId(btnDetected.getId());
+        btnDetected.setNextFocusLeftId(btnGo.getId());
 
         TextView btnClose = makeBtn(ctx, "✕", 0xFF272A36);
         LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(dp(ctx, 36), dp(ctx, 36));
@@ -503,4 +513,18 @@ public class WebSnifferBrowser extends FrameLayout {
     }
 
     private int dp(Context c, int v) { return (int) (v * c.getResources().getDisplayMetrics().density); }
+
+    @Override
+    public void setVisibility(int visibility) {
+        super.setVisibility(visibility);
+        if (visibility == View.VISIBLE) {
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    if (urlInput != null) urlInput.requestFocus();
+                }
+            });
+        }
+    }
+
 }
