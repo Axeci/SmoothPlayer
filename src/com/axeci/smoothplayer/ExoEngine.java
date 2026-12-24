@@ -67,7 +67,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(5000, 15000, 1000, 2000)
+            .setBufferDurationsMs(60000, 180000, 500, 800)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -181,9 +181,7 @@ public class ExoEngine {
             boolean isYt = lowU.contains("googlevideo.com") || lowU.contains("youtube.com") || lowU.contains("youtu.be");
             String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
-            boolean isLocal = lowU.contains("127.0.0.1") || lowU.contains("localhost");
-            h.put("User-Agent", isLocal ? "AndroidXMedia3/1.4.1 (Linux;Android 17) ExoPlayerLib" : "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
-            if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) { h.put("Connection", "keep-alive"); }
+            if (!lowU.contains("127.0.0.1") && !lowU.contains("localhost")) { h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"); }
             if (ref != null) {
                 String orig = ref;
                 try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}

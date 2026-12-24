@@ -565,7 +565,8 @@ public class MainActivity extends Activity {
             if (engine != null) {
                 long pos = engine.getCurrentPosition(), dur = engine.getDuration();
                 txtTime.setText(fmt(pos) + " / " + fmt(dur));
-                if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
+                if (!dragging && dur > 0) seekBar.setSecondaryProgress((int)((engine.getBufferedPosition()*1000)/Math.max(1,engine.getDuration())));
+                seekBar.setProgress((int)((pos * 1000L) / dur));
                 if (showStats) txtFps.setText(buildStatsOverlay());
             }
             handler.postDelayed(this, 300);
