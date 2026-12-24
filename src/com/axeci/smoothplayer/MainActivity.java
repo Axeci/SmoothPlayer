@@ -267,6 +267,17 @@ public class MainActivity extends Activity {
                 }
             }
             public void onReady() { if (autoResume && engine != null) { autoResume = false; engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
+            public void onVideoEnded() {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (ytBrowser != null) {
+                            ytBrowser.setVisibility(View.VISIBLE);
+                            ytBrowser.bringToFront();
+                        }
+                    }
+                });
+            }
             public void onCueText(final String text) {
                 runOnUiThread(new Runnable() {
                     public void run() {
