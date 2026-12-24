@@ -386,7 +386,7 @@ public class MainActivity extends Activity {
         webSniffer.setVisibility(View.GONE); root.addView(webSniffer, new FrameLayout.LayoutParams(-1, -1));
 
                 homeDashboard = new HomeDashboard(this, new HomeDashboard.HomeActions() {
-            public void onOpenPlayer() { homeDashboard.setVisibility(View.GONE); hud.setVisibility(View.VISIBLE); hideHudDelayed(); }
+            public void onOpenPlayer() { homeDashboard.setVisibility(View.GONE); hud.setVisibility(View.VISIBLE); }
             public void onOpenYoutube() {
                 homeDashboard.setVisibility(View.GONE);
                 if (!getPackageManager().hasSystemFeature("android.software.leanback")) 
