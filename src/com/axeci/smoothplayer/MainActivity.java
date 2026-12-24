@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private RelativeLayout hud;
     private SeekBar seekBar;
         private TextView txtGesture;
+    private boolean autoBufferingBanner = false;
     private int seekAccum = 0;
     private long lastTapTime = 0;
     private boolean lastTapRight = false;
@@ -579,7 +580,20 @@ public class MainActivity extends Activity {
             if (engine != null) {
                 long pos = engine.getCurrentPosition(), dur = engine.getDuration();
                 txtTime.setText(fmt(pos) + " / " + fmt(dur));
-                if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
+                if (engine != null && txtGesture != null) {
+                if (engine.isBuffering()) {
+                    autoBufferingBanner = true;
+                    String msg = (lastStreamUrl != null && lastStreamUrl.contains("11470"))
+                        ? ("⏳ " + engine.stremioNetStatus)
+                        : "⏳ Cargando...";
+                    txtGesture.setText(msg);
+                    txtGesture.setVisibility(View.VISIBLE);
+                } else if (autoBufferingBanner) {
+                    autoBufferingBanner = false;
+                    txtGesture.setVisibility(View.GONE);
+                }
+            }
+            if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
                 if (showStats) txtFps.setText(buildStatsOverlay());
             }
             handler.postDelayed(this, 300);
