@@ -135,6 +135,12 @@ public class Lang {
         D.put("ex_20", new String[]{"Motor activo (MEMC / GPU)", "Active Engine (MEMC / GPU)", "活动引擎 (MEMC / GPU)", "Motor ativo (MEMC / GPU)"});
         D.put("ex_21", new String[]{"Pega o escribe el enlace web...", "Paste or type web link...", "粘贴或输入网页链接...", "Cole ou digite o link da web..."});
         D.put("ex_22", new String[]{"Pega un enlace web en la barra superior y reproduce el video para detectarlo", "Paste a web link in the top bar and play the video to detect it", "在顶部栏粘贴网页链接并播放视频以检测", "Cole um link da web na barra superior e reproduza o vídeo para detectá-lo"});
+        D.put("acc_0", new String[]{"Rosa Pixel", "Pixel Pink", "像素粉", "Rosa Pixel"});
+        D.put("acc_1", new String[]{"Azul Cielo", "Sky Blue", "天空蓝", "Azul Céu"});
+        D.put("acc_2", new String[]{"Verde Esmeralda", "Emerald Green", "祖母绿", "Verde Esmeralda"});
+        D.put("acc_3", new String[]{"Naranja Solar", "Solar Orange", "日落橙", "Laranja Solar"});
+        D.put("acc_4", new String[]{"Morado Neón", "Neon Purple", "霓虹紫", "Roxo Neon"});
+        D.put("acc_5", new String[]{"Blanco Cristal", "Crystal White", "水晶白", "Branco Cristal"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 

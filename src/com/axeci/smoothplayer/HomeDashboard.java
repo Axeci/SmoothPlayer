@@ -219,7 +219,7 @@ public class HomeDashboard extends FrameLayout {
         }));
 
         int accIdx = sp.getInt("glass_accent_idx", 0);
-        card.addView(LiquidGlass.makeRow(ctx, "🎨", Lang.t("glass_col"), LiquidGlass.ACCENT_NAMES[accIdx] + " ›", new OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "🎨", Lang.t("glass_col"), LiquidGlass.accentName(accIdx) + " ›", new OnClickListener() {
             public void onClick(View v) {
                 int next = (sp.getInt("glass_accent_idx", 0) + 1) % LiquidGlass.ACCENTS.length;
                 sp.edit().putInt("glass_accent_idx", next).apply();
