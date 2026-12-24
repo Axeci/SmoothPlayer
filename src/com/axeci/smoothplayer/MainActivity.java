@@ -71,7 +71,6 @@ public class MainActivity extends Activity {
     }
 
     private void applySavedPreferences() {
-        applyOrientationPrefs();
         android.content.SharedPreferences sp = LiquidGlass.prefs(this);
         curMode = sp.getInt("def_mode", 0);
         renderer.setMode(curMode);
@@ -316,7 +315,7 @@ public class MainActivity extends Activity {
                     applyScreenScale(0);
                 }
             }
-            public void onReady() { if (autoResume && engine != null) { autoResume = false; engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
+            public void onReady() { applyOrientationPrefs(); if (autoResume && engine != null) { autoResume = false; engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
             public void onVideoEnded() {
                 runOnUiThread(new Runnable() {
                     @Override
@@ -1108,27 +1107,27 @@ public class MainActivity extends Activity {
         if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) { if (ytFromPlayer) { ytFromPlayer = false; ytBrowser.setVisibility(View.GONE); return; }
             ytBrowser.setVisibility(View.GONE);
             if (!isTv) 
-            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) {
             if (webSniffer.goBackInPage()) return;
             webSniffer.setVisibility(View.GONE);
             if (!isTv) 
-            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (gallery != null && gallery.getVisibility() == View.VISIBLE) {
             gallery.setVisibility(View.GONE);
             if (!isTv) 
-            if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (homeDashboard != null && homeDashboard.getVisibility() != View.VISIBLE) {
             if (engine != null) engine.pause();
             if (!isTv) 
             homeDashboard.refreshUI();
-            homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI();
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI();
             return;
         }
         long now = System.currentTimeMillis();

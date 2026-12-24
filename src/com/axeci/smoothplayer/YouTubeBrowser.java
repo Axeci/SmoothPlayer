@@ -58,7 +58,7 @@ public class YouTubeBrowser extends FrameLayout {
         searchInput.setTextSize(13.5f); searchInput.setSingleLine(true);
         searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         searchInput.setPadding(dp(ctx, 14), 0, dp(ctx, 14), 0);
-        searchInput.setBackground(ytBox(ctx, 18, 0xFF222222, 0x33FFFFFF));
+        searchInput.setBackground(ytBox(ctx, 18, 0x22FFFFFF, 0x33FFFFFF));
         LinearLayout.LayoutParams srLp = new LinearLayout.LayoutParams(0, dp(ctx, 36), 1f);
         srLp.setMargins(dp(ctx, 8), 0, dp(ctx, 8), 0);
         topBar.addView(searchInput, srLp);
@@ -128,7 +128,7 @@ public class YouTubeBrowser extends FrameLayout {
 
                 final ImageView th = new ImageView(ctx);
                 th.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                th.setBackgroundColor(0xFF1C1C1C);
+                th.setBackgroundColor(0x22FFFFFF);
                 th.setTag(it.thumb);
                 LinearLayout.LayoutParams thLp = isLand
                     ? new LinearLayout.LayoutParams(dp(ctx, 224), dp(ctx, 126))
@@ -238,7 +238,7 @@ public class YouTubeBrowser extends FrameLayout {
         addView(mainCol, new LayoutParams(-1, -1));
 
         accountSheet = new LinearLayout(ctx); accountSheet.setOrientation(LinearLayout.VERTICAL);
-        accountSheet.setBackground(ytBox(ctx, 20, 0xFF1F1F1F, 0x33FFFFFF));
+        accountSheet.setBackground(ytBox(ctx, 20, 0x22FFFFFF, 0x33FFFFFF));
         accountSheet.setPadding(dp(ctx, 20), dp(ctx, 22), dp(ctx, 20), dp(ctx, 26)); accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); }
         sheetTitle = new TextView(ctx); sheetTitle.setText(Lang.t("auto_374079ed")); sheetTitle.setTextColor(Color.WHITE);
         sheetTitle.setTextSize(16f); sheetTitle.setTypeface(null, Typeface.BOLD); sheetTitle.setPadding(0, 0, 0, dp(ctx, 16));
@@ -435,13 +435,13 @@ public class YouTubeBrowser extends FrameLayout {
     private Button makePill(Context c, String t, boolean a, boolean dng) {
         Button b = new Button(c); b.setText(t); b.setAllCaps(false); b.setTextSize(12f);
         b.setTextColor(a ? 0xFF0F0F0F : Color.WHITE);
-        b.setBackground(ytBox(c, 18, a ? Color.WHITE : 0xFF272727, 0));
+        b.setBackground(ytBox(c, 18, a ? Color.WHITE : 0x22FFFFFF, 0));
         b.setPadding(dp(c, 14), 0, dp(c, 14), 0); b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
         return b;
     }
     private Button makeSheetBtn(Context c, String t, int col) {
         Button b = new Button(c); b.setText(t); b.setAllCaps(false); b.setTextSize(14f);
-        b.setTextColor(col); b.setBackground(ytBox(c, 14, 0xFF2A2A2A, 0)); return b;
+        b.setTextColor(col); b.setBackground(ytBox(c, 14, 0x22FFFFFF, 0)); return b;
     }
     private int dp(Context c, int v) { return (int)(v * c.getResources().getDisplayMetrics().density); }
 }
