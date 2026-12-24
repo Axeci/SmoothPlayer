@@ -45,95 +45,109 @@ public class LiquidGlass {
     }
 
     public static int getSubTextColor(Context c) {
-        return 0xD9FFFFFF;
+        return 0xDEFFFFFF;
     }
 
-    public static android.graphics.drawable.Drawable panelBg(float rDp, Context c) {
-        float d = c.getResources().getDisplayMetrics().density;
-        int style = getGlassStyle(c);
+    public static android.graphics.drawable.Drawable panelBg(final float rDp, final Context c) {
+        final float d = c.getResources().getDisplayMetrics().density;
+        final int style = getGlassStyle(c);
 
-        if (style == 1) {
-            // ESTILO 2 (Imagen 2): Lente 3D transparente con bisel especular grueso curvo
-            float r = Math.max(rDp, 26f) * d;
+        return new android.graphics.drawable.Drawable() {
+            @Override
+            public void draw(Canvas canvas) {
+                Rect bounds = getBounds();
+                float w = bounds.width();
+                float h = bounds.height();
+                if (w <= 0 || h <= 0) return;
 
-            // Sombra interna suave superior/inferior para volumen de lente gruesa
-            GradientDrawable innerDepth = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x4D000000, 0x10FFFFFF, 0x12FFFFFF, 0x52000000}
-            );
-            innerDepth.setCornerRadius(r);
+                float r = (style == 1) ? Math.min(Math.max(rDp * d, 28f * d), h * 0.48f) : (rDp * d);
+                RectF rect = new RectF(bounds.left + 0.5f, bounds.top + 0.5f, bounds.right - 0.5f, bounds.bottom - 0.5f);
 
-            // Reflejo especular brillante superior e inferior tipo gota de vidrio
-            GradientDrawable specularHighlight = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x8CFFFFFF, 0x14FFFFFF, 0x05FFFFFF, 0x6EFFFFFF}
-            );
-            specularHighlight.setCornerRadius(r);
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-            // Borde exterior blanco luminoso nitido
-            GradientDrawable outerRim = new GradientDrawable();
-            outerRim.setColor(0x00000000);
-            outerRim.setCornerRadius(r);
-            outerRim.setStroke(Math.round(1.8f * d), 0xE6FFFFFF);
+                if (style == 1) {
+                    // ESTILO 2 (Imagen 2): Lente 3D transparente con bisel especular grueso curvo
+                    // 1. Fondo cristalino ultra-limpio con sombra de profundidad interna arriba/abajo
+                    p.setStyle(Paint.Style.FILL);
+                    p.setShader(new LinearGradient(
+                        0, rect.top, 0, rect.bottom,
+                        new int[]{0x44000000, 0x10FFFFFF, 0x08FFFFFF, 0x4A000000},
+                        new float[]{0f, 0.24f, 0.76f, 1f},
+                        Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRoundRect(rect, r, r, p);
 
-            android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[]{innerDepth, specularHighlight, outerRim}
-            );
-            int inset = Math.round(1.5f * d);
-            layer.setLayerInset(1, inset, inset, inset, inset);
-            return layer;
-        } else {
-            // ESTILO 1 (Imagen 1): Cristal esmerilado neutro translucido con borde fino y limpio
-            float r = rDp * d;
+                    // 2. Reflejo especular blanco curvo intenso en el arco superior (efecto gota/lupa iOS)
+                    RectF topGlow = new RectF(rect.left + 2 * d, rect.top + 1.5f * d, rect.right - 2 * d, rect.top + Math.min(h * 0.42f, 26 * d));
+                    p.setShader(new LinearGradient(
+                        0, topGlow.top, 0, topGlow.bottom,
+                        new int[]{0x9EFFFFFF, 0x26FFFFFF, 0x00FFFFFF},
+                        new float[]{0f, 0.45f, 1f},
+                        Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRoundRect(topGlow, r * 0.92f, r * 0.92f, p);
 
-            GradientDrawable frostedBody = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x38FFFFFF, 0x26FFFFFF, 0x2EFFFFFF}
-            );
-            frostedBody.setCornerRadius(r);
+                    // 3. Reflejo especular suave en el arco inferior
+                    RectF botGlow = new RectF(rect.left + 3 * d, rect.bottom - Math.min(h * 0.32f, 20 * d), rect.right - 3 * d, rect.bottom - 1.5f * d);
+                    p.setShader(new LinearGradient(
+                        0, botGlow.top, 0, botGlow.bottom,
+                        new int[]{0x00FFFFFF, 0x22FFFFFF, 0x78FFFFFF},
+                        new float[]{0f, 0.55f, 1f},
+                        Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRoundRect(botGlow, r * 0.9f, r * 0.9f, p);
 
-            GradientDrawable tintBase = new GradientDrawable();
-            tintBase.setColor(0x3610151C);
-            tintBase.setCornerRadius(r);
-            tintBase.setStroke(Math.round(1.1f * d), 0x6EFFFFFF);
+                    // 4. Borde exterior blanco nitido con brillo diagonal
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(1.8f * d);
+                    p.setShader(new LinearGradient(
+                        rect.left, rect.top, rect.right, rect.bottom,
+                        new int[]{0xF2FFFFFF, 0x66FFFFFF, 0xD9FFFFFF},
+                        new float[]{0f, 0.5f, 1f},
+                        Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRoundRect(rect, r, r, p);
+                } else {
+                    // ESTILO 1 (Imagen 1): Cristal esmerilado neutro con brillo diagonal y borde fino
+                    p.setStyle(Paint.Style.FILL);
+                    p.setShader(new LinearGradient(
+                        rect.left, rect.top, rect.right, rect.bottom,
+                        new int[]{0x42FFFFFF, 0x24161B24, 0x33FFFFFF},
+                        new float[]{0f, 0.52f, 1f},
+                        Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRoundRect(rect, r, r, p);
 
-            android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[]{tintBase, frostedBody}
-            );
-            int inset = Math.round(1f * d);
-            layer.setLayerInset(1, inset, inset, inset, inset);
-            return layer;
-        }
+                    // Brillo especular fino en borde superior
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(1.2f * d);
+                    p.setShader(new LinearGradient(
+                        rect.left, rect.top, rect.right, rect.bottom,
+                        new int[]{0x99FFFFFF, 0x33FFFFFF, 0x73FFFFFF},
+                        new float[]{0f, 0.5f, 1f},
+                        Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRoundRect(rect, r, r, p);
+                }
+            }
+
+            @Override
+            public void setAlpha(int alpha) {}
+            @Override
+            public void setColorFilter(ColorFilter colorFilter) {}
+            @Override
+            public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
     }
 
     public static android.graphics.drawable.Drawable pillBg(Context c, boolean active) {
-        float d = c.getResources().getDisplayMetrics().density;
-        int style = getGlassStyle(c);
-        float r = 24 * d;
-
-        if (style == 1) {
-            GradientDrawable base = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                active ? new int[]{0x7AFFFFFF, 0x26FFFFFF, 0x66FFFFFF} : new int[]{0x4DFFFFFF, 0x12FFFFFF, 0x3DFFFFFF}
-            );
-            base.setCornerRadius(r);
-            base.setStroke(Math.round((active ? 1.8f : 1.3f) * d), active ? 0xF2FFFFFF : 0xB8FFFFFF);
-            return base;
-        } else {
-            GradientDrawable g = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                active ? new int[]{0x52FFFFFF, 0x36FFFFFF} : new int[]{0x2CFFFFFF, 0x1EFFFFFF}
-            );
-            g.setCornerRadius(r);
-            g.setStroke(Math.round(1.1f * d), active ? 0xB8FFFFFF : 0x5CFFFFFF);
-            return g;
-        }
+        return panelBg(24f, c);
     }
 
     public static void applyBlur(View v) {
         if (Build.VERSION.SDK_INT >= 31 && v != null) {
             int style = getGlassStyle(v.getContext());
-            float radius = (style == 1) ? 14f : 32f;
+            float radius = (style == 1) ? 10f : 30f;
             v.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
         }
     }
