@@ -35,11 +35,6 @@ import android.webkit.CookieManager;
 
 public class ExoEngine {
     private volatile boolean userPaused = false;
-    public volatile String lastErrorStr = "none";
-    public volatile String stremioNetStatus = "Conectando torrent...";
-    public volatile boolean unsupportedVideoCodec = false;
-    public boolean isStremioStream() { return lastUri != null && lastUri.toString().contains("11470"); }
-    public boolean isBuffering() { return player != null && player.getPlaybackState() == Player.STATE_BUFFERING && player.getPlayWhenReady(); }
     public interface Listener {
         void onVideoSize(int w, int h);
         void onReady();
@@ -71,22 +66,13 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(30000, 90000, 500, 1000)
+            .setBufferDurationsMs(12000, 30000, 500, 1000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
-        DefaultRenderersFactory rf = new DefaultRenderersFactory(appCtx) {
-            @Override
-            protected androidx.media3.exoplayer.audio.AudioSink buildAudioSink(
-                    android.content.Context context,
-                    boolean enableFloatOutput,
-                    boolean enableAudioTrackPlaybackParams) {
-                return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
-                        .setEnableFloatOutput(false)
-                        .setEnableAudioTrackPlaybackParams(false)
-                        .build();
-            }
-        }.setEnableDecoderFallback(true);
+        DefaultRenderersFactory rf = new DefaultRenderersFactory(appCtx)
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
         player = new ExoPlayer.Builder(appCtx, rf)
             .setMediaSourceFactory(mediaFactory)
             .setLoadControl(loadControl)
@@ -119,15 +105,6 @@ public class ExoEngine {
             public void onIsPlayingChanged(boolean isPlaying) {
                 if (isPlaying) userPaused = false;
             }
-                        
-            @Override
-            public void onTracksChanged(androidx.media3.common.Tracks tracks) {
-                for (androidx.media3.common.Tracks.Group g : tracks.getGroups()) {
-                    if (g.getType() == C.TRACK_TYPE_VIDEO && g.isSelected() && !g.isSupported()) {
-                        unsupportedVideoCodec = true;
-                    }
-                }
-            }
             @Override
             public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_READY) {
@@ -158,7 +135,6 @@ public class ExoEngine {
 
             @Override
             public void onPlayerError(PlaybackException error) {
-                lastErrorStr = error.getErrorCodeName() + " | " + error.getMessage();
                 if (hadExtSubs && lastUri != null) {
                     hadExtSubs = false;
                     long pos = getCurrentPosition();
@@ -186,58 +162,8 @@ public class ExoEngine {
 
     public void playLocalOrUrl(Uri uri) { playUrlWithHeadersAndSubs(uri, null, null); }
     public void playUrlWithHeaders(Uri uri, String referer) { playUrlWithHeadersAndSubs(uri, referer, null); }
-    
-    private Thread stremioHeartbeatThread;
-    private void startStremioHeartbeat(final Uri uri) {
-        if (stremioHeartbeatThread != null) {
-            stremioHeartbeatThread.interrupt();
-            stremioHeartbeatThread = null;
-        }
-        if (uri == null) return;
-        final String uStr = uri.toString();
-        if (!uStr.contains("127.0.0.1:11470") && !uStr.contains("localhost:11470")) return;
-        stremioHeartbeatThread = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    java.util.List<String> segs = uri.getPathSegments();
-                    String statsUrl = (segs != null && segs.size() >= 1)
-                        ? "http://127.0.0" + segs.get(0) + "/stats.json"
-                        : "http://127.0.0";
-                    while (!Thread.currentThread().isInterrupted()) {
-                        try {
-                            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(statsUrl).openConnection();
-                            c.setConnectTimeout(1500);
-                            c.setReadTimeout(1500);
-                            if (c.getResponseCode() == 200) {
-                                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()));
-                                StringBuilder sb = new StringBuilder();
-                                String ln;
-                                while ((ln = r.readLine()) != null) sb.append(ln);
-                                r.close();
-                                org.json.JSONObject j = new org.json.JSONObject(sb.toString());
-                                double spd = j.optDouble("downloadSpeed", 0);
-                                int peers = j.optInt("peers", 0);
-                                String spdStr = spd >= 1048576 ? String.format(java.util.Locale.US, "%.1f MB/s", spd / 1048576.0)
-                                              : spd >= 1024 ? String.format(java.util.Locale.US, "%.0f KB/s", spd / 1024.0)
-                                              : "0 KB/s";
-                                stremioNetStatus = "Descargando: " + spdStr + " · " + peers + " peers";
-                            }
-                            c.disconnect();
-                        } catch (Throwable ignored) {}
-                        Thread.sleep(1000);
-                    }
-                } catch (InterruptedException ignored) {}
-            }
-        });
-        stremioHeartbeatThread.setDaemon(true);
-        stremioHeartbeatThread.start();
-    }
-
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         this.lastUri = uri;
-        this.unsupportedVideoCodec = false;
-        startStremioHeartbeat(uri);
         this.lastReferer = referer;
         this.hadExtSubs = (extSubs != null && !extSubs.isEmpty());
         String u = uri.toString();
@@ -318,19 +244,8 @@ public class ExoEngine {
     public void pause() { player.setPlayWhenReady(false); player.pause(); }
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
     public long getDuration() { return Math.max(0, player.getDuration()); }
-        public String getDebugState() {
-        if (player == null) return "player=null";
-        int st = player.getPlaybackState();
-        String stName = (st == 1) ? "IDLE" : (st == 2) ? "BUFFERING" : (st == 3) ? "READY" : (st == 4) ? "ENDED" : String.valueOf(st);
-        return "st=" + stName + " pwr=" + player.getPlayWhenReady() + " play=" + player.isPlaying()
-            + " pos=" + player.getCurrentPosition() + " buf=" + player.getBufferedPosition()
-            + " dur=" + player.getDuration() + " retry=" + streamRetryCount + " err=" + lastErrorStr;
-    }
-
     public void seekTo(long ms) {
         long target = Math.max(0, ms);
-        long dur = getDuration();
-        if (dur > 0 && target > dur - 500) target = dur - 500;
         player.seekTo(target);
         if (!userPaused) {
             player.setPlayWhenReady(true);

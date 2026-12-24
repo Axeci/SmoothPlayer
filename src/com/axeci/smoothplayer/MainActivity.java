@@ -35,7 +35,6 @@ public class MainActivity extends Activity {
     private RelativeLayout hud;
     private SeekBar seekBar;
         private TextView txtGesture;
-    private boolean autoBufferingBanner = false;
     private int seekAccum = 0;
     private long lastTapTime = 0;
     private boolean lastTapRight = false;
@@ -86,81 +85,6 @@ public class MainActivity extends Activity {
         handleIncomingIntent(intent);
     }
 
-    
-    private Thread logcatThread;
-    private void startDebugLogger(final Uri uri) {
-        try {
-            if (logcatThread != null && logcatThread.isAlive()) return;
-            final java.io.File outDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
-            final java.io.File logFile = (outDir != null && outDir.canWrite())
-                ? new java.io.File(outDir, "smoothplayer_log.txt")
-                : new java.io.File(getExternalFilesDir(null), "smoothplayer_log.txt");
-            logcatThread = new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    Process proc = null;
-                    java.io.PrintWriter pw = null;
-                    try {
-                        pw = new java.io.PrintWriter(new java.io.FileWriter(logFile, false), true);
-                        pw.println("=== SmoothPlayer Debug Log ===");
-                        pw.println("URI: " + uri);
-                        pw.println("Path: " + logFile.getAbsolutePath());
-                        try { Runtime.getRuntime().exec(new String[]{"logcat", "-c"}).waitFor(); } catch (Throwable ignored) {}
-                        proc = Runtime.getRuntime().exec(new String[]{"logcat", "-v", "time", "*:V"});
-                        final java.io.PrintWriter fpw = pw;
-                        Thread ticker = new Thread(new Runnable() {
-                            @Override
-                            public void run() {
-                                long lastP = -1;
-                                while (!Thread.currentThread().isInterrupted()) {
-                                    try {
-                                        Thread.sleep(1000);
-                                        if (engine != null) {
-                                            final long prevP = lastP;
-                                            final long[] holder = new long[]{-1};
-                                            runOnUiThread(new Runnable() {
-                                                @Override
-                                                public void run() {
-                                                    try {
-                                                        long cur = engine.getCurrentPosition();
-                                                        holder[0] = cur;
-                                                        fpw.println("[TICK] " + engine.getDebugState() + " delta=" + (prevP >= 0 ? (cur - prevP) : 0));
-                                                    } catch (Throwable ignored) {}
-                                                }
-                                            });
-                                            Thread.sleep(100);
-                                            if (holder[0] >= 0) lastP = holder[0];
-                                        }
-                                    } catch (InterruptedException ie) { break; }
-                                    catch (Throwable ignored) {}
-                                }
-                            }
-                        });
-                        ticker.setDaemon(true);
-                        ticker.start();
-                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(proc.getInputStream()));
-                        String line;
-                        while ((line = br.readLine()) != null) {
-                            if (line.contains("AndroidRuntime") || line.contains("FATAL") || line.contains("ExoPlayer") || line.contains("MediaCodec") || line.contains("AudioTrack")
-                                || line.contains("SmoothPlayer") || line.contains("VideoRenderer") || line.contains("HttpDataSource")
-                                || line.contains("Exception") || line.contains("Error") || line.contains("avc") || line.contains("hevc")) {
-                                pw.println(line);
-                            }
-                        }
-                    } catch (Throwable t) {
-                        if (pw != null) pw.println("LOGGER_ERR: " + t);
-                    } finally {
-                        if (proc != null) try { proc.destroy(); } catch (Throwable ignored) {}
-                        if (pw != null) try { pw.close(); } catch (Throwable ignored) {}
-                    }
-                }
-            });
-            logcatThread.setDaemon(true);
-            logcatThread.start();
-            android.widget.Toast.makeText(this, "Log activo: " + logFile.getAbsolutePath(), android.widget.Toast.LENGTH_LONG).show();
-        } catch (Throwable ignored) {}
-    }
-
     private void handleIncomingIntent(Intent intent) {
         if (intent == null) return;
         Uri data = intent.getData();
@@ -174,7 +98,6 @@ public class MainActivity extends Activity {
             if (txt != null && txt.trim().startsWith("http")) data = Uri.parse(txt.trim());
         }
         if (data == null) return;
-        startDebugLogger(data);
 
         if (homeDashboard != null) homeDashboard.setVisibility(View.GONE);
         if (ytBrowser != null) ytBrowser.setVisibility(View.GONE);
@@ -259,20 +182,6 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
-            @Override
-            public void uncaughtException(Thread t, Throwable e) {
-                try {
-                    java.io.File outDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
-                    java.io.File lf = new java.io.File(outDir, "smoothplayer_log.txt");
-                    java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter(lf, true));
-                    pw.println("=== FATAL CRASH ===");
-                    e.printStackTrace(pw);
-                    pw.close();
-                } catch (Throwable ignored) {}
-                android.os.Process.killProcess(android.os.Process.myPid());
-            }
-        });
         super.onCreate(savedInstanceState);
         Lang.init(this);
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
@@ -532,9 +441,9 @@ public class MainActivity extends Activity {
         btnQuality.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showQualityMenu();}});
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar sb, int p, boolean u){if(u){}}
+            public void onProgressChanged(SeekBar sb, int p, boolean u){if(u&&engine.getDuration()>0)engine.seekTo((engine.getDuration()*p)/1000);}
             public void onStartTrackingTouch(SeekBar sb){dragging=true;}
-            public void onStopTrackingTouch(SeekBar sb){dragging=false;if(engine!=null&&engine.getDuration()>0){engine.seekTo((engine.getDuration()*sb.getProgress())/1000);engine.play();}}
+            public void onStopTrackingTouch(SeekBar sb){dragging=false;}
         });
 
                 new OrientationEventListener(this) {
@@ -580,20 +489,7 @@ public class MainActivity extends Activity {
             if (engine != null) {
                 long pos = engine.getCurrentPosition(), dur = engine.getDuration();
                 txtTime.setText(fmt(pos) + " / " + fmt(dur));
-                if (engine != null && txtGesture != null) {
-                if (engine.isBuffering()) {
-                    autoBufferingBanner = true;
-                    String msg = engine.unsupportedVideoCodec
-                        ? "⚠️ Video HEVC 10-bit no soportado (elige AVC/H.264)"
-                        : (engine.isStremioStream() ? ("⏳ " + engine.stremioNetStatus) : "⏳ Cargando...");
-                    txtGesture.setText(msg);
-                    txtGesture.setVisibility(View.VISIBLE);
-                } else if (autoBufferingBanner) {
-                    autoBufferingBanner = false;
-                    txtGesture.setVisibility(View.GONE);
-                }
-            }
-            if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
+                if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
                 if (showStats) txtFps.setText(buildStatsOverlay());
             }
             handler.postDelayed(this, 300);
@@ -1028,6 +924,5 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { super.onPause(); if (engine != null) engine.pause(); glView.onPause(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); glView.postDelayed(new Runnable(){public void run(){applyScreenScale(scaleMode);}}, 100); }
     @Override protected void onResume() { super.onResume(); glView.onResume(); if (autoResume && engine != null) { engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } }
-    @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacks(tick); if (engine != null) if (logcatThread != null) logcatThread.interrupt();
-        engine.release(); }
+    @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacks(tick); if (engine != null) engine.release(); }
 }
