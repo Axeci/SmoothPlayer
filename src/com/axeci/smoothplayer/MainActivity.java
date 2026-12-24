@@ -236,8 +236,7 @@ public class MainActivity extends Activity {
         txtTime.setTypeface(Typeface.DEFAULT_BOLD); txtTime.setPadding(dp(4), 0, 0, dp(4));
         bot.addView(txtTime, new LinearLayout.LayoutParams(-2, -2));
 
-        seekBar = new SeekBar(this); LiquidGlass.styleModernSlider(seekBar, this); seekBar.setMax(1000); LiquidGlass.styleModernSlider(seekBar, this);
-        bot.addView(seekBar, new LinearLayout.LayoutParams(-1, dp(22)));
+        seekBar = new SeekBar(this); LiquidGlass.styleModernSlider(seekBar, this); seekBar.setMax(1000); LiquidGlass.styleModernSlider(seekBar, this); bot.addView(seekBar, new LinearLayout.LayoutParams(-1, dp(22)));
         RelativeLayout.LayoutParams bLp = new RelativeLayout.LayoutParams(-1, -2); bLp.addRule(12); hud.addView(bot, bLp);
         root.addView(hud, new FrameLayout.LayoutParams(-1, -1));
         txtGesture = new TextView(this); txtGesture.setTextColor(Color.WHITE); txtGesture.setTextSize(15f);
@@ -917,7 +916,7 @@ public class MainActivity extends Activity {
             lbls[i].setText(names[i] + ": " + Math.round(vals[i] * 100) + "%");
             lbls[i].setTextColor(Color.WHITE); lbls[i].setTextSize(12.5f);
             card.addView(lbls[i]);
-            bars[i] = new SeekBar(this); LiquidGlass.styleModernSlider(bars[i], this);
+            bars[i] = new SeekBar(this); LiquidGlass.styleModernSlider(bars[i], this); LiquidGlass.styleModernSlider(bars[i], this);
             bars[i].setMax(maxs[i] - mins[i]);
             bars[i].setProgress(Math.max(0, Math.min(maxs[i] - mins[i], Math.round(vals[i] * 100) - mins[i])));
             bars[i].setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {

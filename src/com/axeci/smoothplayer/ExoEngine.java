@@ -70,7 +70,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15000, 50000, 800, 1200)
+            .setBufferDurationsMs(15000, 50000, 500, 1000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -192,59 +192,58 @@ public class ExoEngine {
     
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         this.lastUri = uri;
-        this.initialFlushDone = false;
-        this.initialAutoUnstuckDone = false;
-                this.lastReferer = referer;
-        this.hadExtSubs = (extSubs != null && !extSubs.isEmpty());
-        String u = uri.toString();
-        if (u.startsWith("http")) {
-            String lowU = u.toLowerCase(Locale.US);
-            boolean isYt = lowU.contains("googlevideo.com") || lowU.contains("youtube.com") || lowU.contains("youtu.be");
-            player.setRepeatMode(isYt ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
-            String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
-            Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
-            if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) { h.put("Connection", "keep-alive"); }
-            if (ref != null) {
-                String orig = ref;
-                try { Uri ru = Uri.parse(ref); orig = ru.getScheme() + "://" + ru.getHost(); } catch (Exception ignored) {}
-                h.put("Referer", ref);
-                h.put("Origin", orig);
-                try {
-                    String ck = CookieManager.getInstance().getCookie(ref);
-                    if (ck != null && !ck.isEmpty()) h.put("Cookie", ck);
-                } catch (Exception ignored) {}
-            }
+        this.lastReferer = referer;
+        this.lastExtSubs = extSubs;
+        this.userPaused = false;
+        this.streamRetryCount = 0;
+        this.initialFlushDone = true;
+        this.initialAutoUnstuckDone = true;
+        try {
+            String uStr = uri != null ? uri.toString() : "";
+            boolean isLocalHost = uStr.contains("127.0.0.1") || uStr.contains("localhost") || "file".equalsIgnoreCase(uri.getScheme()) || "content".equalsIgnoreCase(uri.getScheme());
+            player.setRepeatMode(isLocalHost && !uStr.contains("11470") ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
+
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
-                    .setAllowCrossProtocolRedirects(true)
-                    .setConnectTimeoutMs(20000)
-                    .setReadTimeoutMs((lowU.contains("127.0.0.1") || lowU.contains("localhost")) ? 45000 : 25000)
-                    .setDefaultRequestProperties(h);
-            DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
-            mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
-                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
-                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
-        }
-        MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
-        if (extSubs != null && !extSubs.isEmpty()) {
-            List<MediaItem.SubtitleConfiguration> subCfgs = new ArrayList<>();
-            for (int i = 0; i < extSubs.size(); i++) {
-                Uri su = extSubs.get(i);
-                String sLow = su.toString().toLowerCase(Locale.US);
-                String mime = sLow.contains(".srt") ? MimeTypes.APPLICATION_SUBRIP : ((sLow.contains(".ass") || sLow.contains(".ssa")) ? MimeTypes.TEXT_SSA : MimeTypes.TEXT_VTT);
-                subCfgs.add(new MediaItem.SubtitleConfiguration.Builder(su)
-                    .setMimeType(mime)
-                    .setLanguage("es")
-                    .setLabel("Stremio Sub #" + (i + 1))
-                    .setSelectionFlags(i == 0 ? C.SELECTION_FLAG_DEFAULT : 0)
-                    .build());
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15000)
+                .setReadTimeoutMs(30000);
+
+            if (!isLocalHost && referer != null && !referer.isEmpty()) {
+                Map<String, String> h = new HashMap<>();
+                h.put("Referer", referer);
+                hf.setDefaultRequestProperties(h);
             }
-            mb.setSubtitleConfigurations(subCfgs);
+
+            mediaFactory = new DefaultMediaSourceFactory(appCtx)
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
+
+            MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
+            if (extSubs != null && !extSubs.isEmpty()) {
+                List<MediaItem.SubtitleConfiguration> subs = new ArrayList<>();
+                for (int i = 0; i < extSubs.size(); i++) {
+                    Uri su = extSubs.get(i);
+                    if (su == null) continue;
+                    String sLow = su.toString().toLowerCase();
+                    String mime = sLow.contains(".ass") || sLow.contains(".ssa") ? MimeTypes.TEXT_SSA
+                                : sLow.contains(".srt") ? MimeTypes.APPLICATION_SUBRIP
+                                : MimeTypes.TEXT_VTT;
+                    subs.add(new MediaItem.SubtitleConfiguration.Builder(su)
+                        .setMimeType(mime)
+                        .setLabel(Lang.t("sub_lbl") + " " + (i + 1))
+                        .setSelectionFlags(i == 0 ? C.SELECTION_FLAG_DEFAULT : 0)
+                        .build());
+                }
+                if (!subs.isEmpty()) mb.setSubtitleConfigurations(subs);
+            }
+
+            player.setMediaSource(mediaFactory.createMediaSource(mb.build()));
+            player.prepare();
+            player.setPlayWhenReady(true);
+            player.play();
+        } catch (Throwable t) {
+            lastErrorStr = String.valueOf(t.getMessage());
         }
-        MediaSource src = mediaFactory.createMediaSource(mb.build());
-        player.setMediaSource(src);
-        player.prepare();
-        player.play();
     }
 
     public void playMerged(String videoUrl, String audioUrl) {
