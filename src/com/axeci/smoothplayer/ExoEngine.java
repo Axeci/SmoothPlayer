@@ -43,6 +43,7 @@ public class ExoEngine {
         void onReady();
         void onError(String msg);
         void onCueText(String text);
+        void onVideoEnded();
     }
 
     private final ExoPlayer player;
@@ -69,7 +70,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15000, 50000, 2500, 3000)
+            .setBufferDurationsMs(15000, 50000, 800, 1200)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -130,7 +131,7 @@ public class ExoEngine {
                                 player.play();
                             }
                         }
-                    }, 2200);
+                    }, 900);
                 }
                 if (state == Player.STATE_READY) {
                     streamRetryCount = 0;
@@ -198,6 +199,7 @@ public class ExoEngine {
         if (u.startsWith("http")) {
             String lowU = u.toLowerCase(Locale.US);
             boolean isYt = lowU.contains("googlevideo.com") || lowU.contains("youtube.com") || lowU.contains("youtu.be");
+            player.setRepeatMode(isYt ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
             String ref = (referer != null && referer.startsWith("http")) ? referer : (isYt ? "https://youtube.com" : null);
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
@@ -245,6 +247,7 @@ public class ExoEngine {
     }
 
     public void playMerged(String videoUrl, String audioUrl) {
+        player.setRepeatMode(Player.REPEAT_MODE_OFF);
         this.initialFlushDone = false;
         this.initialAutoUnstuckDone = false;
                 try {
