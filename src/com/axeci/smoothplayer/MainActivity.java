@@ -206,12 +206,12 @@ public class MainActivity extends Activity {
         hud = new RelativeLayout(this); hud.setBackgroundColor(0x55000000);
         LinearLayout tl = new LinearLayout(this); tl.setId(View.generateViewId()); tl.setOrientation(LinearLayout.HORIZONTAL);
         btnYt = pillBtn("YouTube"); tl.addView(btnYt, new LinearLayout.LayoutParams(-2, dp(32)));
-        btnMode = pillBtn("⚙  Menú"); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);
+        btnMode = pillBtn(Lang.t("auto_0282d58d")); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);
         btnTracks = pillBtn("🔊 💬"); LinearLayout.LayoutParams tkLp = new LinearLayout.LayoutParams(-2, dp(32)); tkLp.setMargins(dp(8),0,0,0); tl.addView(btnTracks, tkLp);
         RelativeLayout.LayoutParams tlLp = new RelativeLayout.LayoutParams(-2, -2); tlLp.addRule(10); tlLp.addRule(9); tlLp.setMargins(dp(20), dp(14), 0, 0);
         hud.addView(tl, tlLp);
 
-        btnQuality = pillBtn("Calidad"); btnQuality.setVisibility(View.GONE);
+        btnQuality = pillBtn(Lang.t("auto_b4ccea3d")); btnQuality.setVisibility(View.GONE);
         RelativeLayout.LayoutParams trLp = new RelativeLayout.LayoutParams(-2, dp(32)); trLp.addRule(10); trLp.addRule(11); trLp.setMargins(0, dp(14), dp(20), 0);
         hud.addView(btnQuality, trLp);
 
@@ -317,7 +317,7 @@ public class MainActivity extends Activity {
 
         ytBrowser = new YouTubeBrowser(this, new YouTubeBrowser.OnStreamCaptured() {
             public void onStream(String url, String title, List<String> labels, List<String> urls) {
-                if ("LOADING".equals(url)) { Toast.makeText(MainActivity.this, "Cargando video...", Toast.LENGTH_SHORT).show(); return; }
+                if ("LOADING".equals(url)) { Toast.makeText(MainActivity.this, Lang.t("auto_c48d52de"), Toast.LENGTH_SHORT).show(); return; }
                 if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); ytBrowser.setVisibility(View.GONE); qLabels = labels; qVideo = urls;
                 int idx = urls.indexOf(url); curQuality = idx >= 0 ? idx : 0;
                 btnQuality.setText(shortQuality(labels.get(curQuality))); btnQuality.setVisibility(labels.size() > 0 ? View.VISIBLE : View.GONE);
@@ -431,12 +431,12 @@ public class MainActivity extends Activity {
                             float nb = Math.max(0.02f, Math.min(1.0f, startBright + pctDelta));
                             WindowManager.LayoutParams lp = getWindow().getAttributes();
                             lp.screenBrightness = nb; getWindow().setAttributes(lp);
-                            txtGesture.setText("☀ Brillo: " + Math.round(nb * 100) + "%");
+                            txtGesture.setText(Lang.t("auto_e52743ac") + Math.round(nb * 100) + "%");
                             txtGesture.setVisibility(View.VISIBLE);
                         } else if (edgeMode == 2) {
                             int nv = Math.max(0, Math.min(maxVol, Math.round(startVol + pctDelta * maxVol)));
                             am.setStreamVolume(AudioManager.STREAM_MUSIC, nv, 0);
-                            txtGesture.setText("🔊 Volumen: " + Math.round((nv * 100f) / maxVol) + "%");
+                            txtGesture.setText(Lang.t("auto_98ff138d") + Math.round((nv * 100f) / maxVol) + "%");
                             txtGesture.setVisibility(View.VISIBLE);
                         }
                         handler.removeCallbacks(hideGesture);
@@ -571,8 +571,8 @@ public class MainActivity extends Activity {
         final android.app.Dialog d = new android.app.Dialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
-        final String[] mNames = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar", "MEMC"};
-        final String[] sNames = {"Original", "Zoom", "Pantalla completa"};
+        final String[] mNames = {Lang.t("auto_a77cdd57"), "Interpolar", "Interpolar 120fps", Lang.t("auto_3571a788"), "MEMC"};
+        final String[] sNames = {"Original", "Zoom", Lang.t("auto_9dfa2304")};
                 if (!qLabels.isEmpty()) {
             card.addView(LiquidGlass.makeRow(this, "🎞", Lang.t("quality"), shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
                 d.dismiss(); showQualityMenu();
@@ -614,7 +614,7 @@ public class MainActivity extends Activity {
         TextView h = new TextView(this); h.setText(title); h.setTextColor(Color.WHITE); h.setTextSize(15); h.setTypeface(Typeface.DEFAULT_BOLD); h.setPadding(0,0,0,dp(10)); card.addView(h);
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
-            boolean isGen = "Generar".equals(items[i]);
+            boolean isGen = Lang.t("auto_3571a788").equals(items[i]);
             boolean isMemc = "MEMC".equals(items[i]);
             String subTxt = isGen ? ("X" + renderer.getLsfgMult() + " " + Lang.t("hold")) : (isMemc ? (renderer.getMemcTargetFps() + " FPS (Mantener)") : "");
             LinearLayout row = LiquidGlass.makeRow(this, i == sel ? "✓" : "  ", items[i], subTxt, new View.OnClickListener(){public void onClick(View v){cb.accept(idx);d.dismiss();}});
@@ -638,29 +638,29 @@ public class MainActivity extends Activity {
             if (sb.length() > 0) sb.append("\n");
             float refGoal = (curMode == 4) ? (float) renderer.getMemcTargetFps() : 60.0f;
             int lost = Math.max(0, Math.round(refGoal - out));
-            sb.append("Pérdida FPS: ").append(lost).append("  •  Frames caídos: ").append(engine.getDroppedFrames());
+            sb.append(Lang.t("auto_9fb1aac5")).append(lost).append(Lang.t("auto_436d7bb4")).append(engine.getDroppedFrames());
         }
         if (stRes) {
             if (sb.length() > 0) sb.append("\n");
             String q = (!qLabels.isEmpty() && curQuality < qLabels.size()) ? (" (" + shortQuality(qLabels.get(curQuality)) + ")") : "";
-            sb.append("Calidad: ").append(engine.getVideoResolution()).append(q);
+            sb.append(Lang.t("auto_6d98e63c")).append(engine.getVideoResolution()).append(q);
         }
         if (stCodec) {
             if (sb.length() > 0) sb.append("\n");
-            sb.append("Códec: ").append(engine.getVideoCodec()).append("  •  Audio: ").append(engine.getAudioCodec());
+            sb.append(Lang.t("auto_523768e6")).append(engine.getVideoCodec()).append(Lang.t("auto_4893b513")).append(engine.getAudioCodec());
         }
         if (stBitrate) {
             if (sb.length() > 0) sb.append("\n");
             int kbps = engine.getBitrateKbps();
             String br = kbps >= 1000 ? String.format(Locale.US, "%.1f Mbps", kbps / 1000f) : (kbps + " kbps");
-            sb.append("Bitrate: ").append(br).append("  •  Búfer: ").append(engine.getBufferedPercent()).append("%");
+            sb.append("Bitrate: ").append(br).append(Lang.t("auto_42a9f922")).append(engine.getBufferedPercent()).append("%");
         }
         if (stMode) {
             if (sb.length() > 0) sb.append("\n");
-            final String[] mNames = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar", "MEMC"};
+            final String[] mNames = {Lang.t("auto_a77cdd57"), "Interpolar", "Interpolar 120fps", Lang.t("auto_3571a788"), "MEMC"};
             String mLbl = mNames[Math.min(curMode, mNames.length - 1)];
             if (curMode == 4) mLbl += " (" + renderer.getMemcTargetFps() + " FPS)";
-            sb.append("Motor: ").append(mLbl);
+            sb.append(Lang.t("auto_9c45fb62")).append(mLbl);
         }
         fpsHistory[fpsHistIdx % fpsHistory.length] = out;
         fpsHistIdx++;
@@ -676,9 +676,9 @@ public class MainActivity extends Activity {
                 g.append(bars[bi]);
             }
             if (sb.length() > 0) sb.append("\n");
-            sb.append("Gráfica: ").append(g).append(String.format(Locale.US, "  Máx %.0f", peak));
+            sb.append(Lang.t("auto_e41946c2")).append(g).append(String.format(Locale.US, "  Máx %.0f", peak));
         }
-        return sb.length() > 0 ? sb.toString() : "Estadísticas activas";
+        return sb.length() > 0 ? sb.toString() : Lang.t("auto_72a9718c");
     }
 
     private void showStatsConfigMenu() {
@@ -689,7 +689,7 @@ public class MainActivity extends Activity {
         TextView h = new TextView(this); h.setText(Lang.t("cfg_stats")); h.setTextColor(Color.WHITE);
         h.setTextSize(15f); h.setTypeface(Typeface.DEFAULT_BOLD); h.setPadding(0, 0, 0, dp(10));
         card.addView(h);
-        final String[] opts = {"FPS Fuente / Salida", "Pérdida de FPS y caídos", "Calidad y resolución", "Códec Video y Audio", "Bitrate y Búfer", "Motor activo (MEMC / GPU)"};
+        final String[] opts = {Lang.t("auto_1782db23"), Lang.t("auto_b1438720"), Lang.t("auto_7000f9e5"), Lang.t("auto_db05fe50"), Lang.t("auto_73db0c99"), Lang.t("auto_6f553ef8")};
         final boolean[] vals = {stFps, stDrop, stRes, stCodec, stBitrate, stMode};
         final String[] keys = {"st_fps", "st_drop", "st_res", "st_codec", "st_bitrate", "st_mode"};
         for (int i = 0; i < opts.length; i++) {
@@ -785,7 +785,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            android.widget.Toast.makeText(MainActivity.this, "Subtítulo no disponible", android.widget.Toast.LENGTH_SHORT).show();
+                            android.widget.Toast.makeText(MainActivity.this, Lang.t("auto_aaa54ca0"), android.widget.Toast.LENGTH_SHORT).show();
                         }
                     });
                 }
@@ -974,7 +974,7 @@ public class MainActivity extends Activity {
 
     private void showMemcTargetMenu() {
         final int[] targets = {60, 72, 90, 100, 120, 144};
-        final String[] labels = {"60 FPS (Estándar)", "72 FPS (Cine 3x)", "90 FPS (Fluido)", "100 FPS (Alto)", "120 FPS (Ultra)", "144+ FPS (Máximo)"};
+        final String[] labels = {Lang.t("auto_4ee5168e"), "72 FPS (Cine 3x)", "90 FPS (Fluido)", "100 FPS (Alto)", "120 FPS (Ultra)", Lang.t("auto_fdcbc912")};
         int curT = renderer.getMemcTargetFps(), sel = 4;
         for (int i = 0; i < targets.length; i++) if (targets[i] == curT) sel = i;
         showGlassSelect(Lang.t("memc_goal"), labels, sel, new java.util.function.IntConsumer(){public void accept(int i){
@@ -985,15 +985,15 @@ public class MainActivity extends Activity {
     }
 
     private void showGenMultMenu() {
-        final String[] mults = {"X2 (Fluido)", "X3 (Ultra)", "X4 (Máximo)"};
+        final String[] mults = {"X2 (Fluido)", "X3 (Ultra)", Lang.t("auto_d55b6ad4")};
         int curM = Math.max(0, Math.min(2, renderer.getLsfgMult() - 2));
-        showGlassSelect("Multiplicador Generar", mults, curM, new java.util.function.IntConsumer(){public void accept(int i){
+        showGlassSelect(Lang.t("auto_3feffc9e"), mults, curM, new java.util.function.IntConsumer(){public void accept(int i){
             curMode = 3; renderer.setMode(3); renderer.setLsfgMult(i + 2);
         }});
     }
     private void showQualityMenu() {
         if (qLabels.isEmpty()) return;
-        showGlassSelect("Calidad", qLabels.toArray(new String[0]), curQuality, new java.util.function.IntConsumer(){public void accept(int i){
+        showGlassSelect(Lang.t("auto_b4ccea3d"), qLabels.toArray(new String[0]), curQuality, new java.util.function.IntConsumer(){public void accept(int i){
             curQuality = i; btnQuality.setText(shortQuality(qLabels.get(i))); long pos = engine.getCurrentPosition();
             playStreamUrl(qVideo.get(i)); engine.seekTo(pos);
         }});
@@ -1086,7 +1086,7 @@ public class MainActivity extends Activity {
             super.onBackPressed();
         } else {
             lastBackPress = now;
-            Toast.makeText(this, "Presiona atrás de nuevo para salir", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Lang.t("auto_206d7d58"), Toast.LENGTH_SHORT).show();
         }
     }
 

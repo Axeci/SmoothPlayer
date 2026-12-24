@@ -233,13 +233,13 @@ public class HomeDashboard extends FrameLayout {
         }));
 
         if (!sp.getString("home_wallpaper", "").isEmpty()) {
-            card.addView(LiquidGlass.makeRow(ctx, "🗑", "Quitar fondo personalizado", "Restaurar", new OnClickListener() {
+            card.addView(LiquidGlass.makeRow(ctx, "🗑", Lang.t("auto_1737042d"), Lang.t("reset"), new OnClickListener() {
                 public void onClick(View v) { sp.edit().remove("home_wallpaper").apply(); d.dismiss(); refreshUI(); showSettingsDialog(); }
             }));
         }
 
         TextView lblVis = new TextView(ctx);
-        lblVis.setText("Visibilidad del fondo: " + sp.getInt("home_wall_alpha", 55) + "%");
+        lblVis.setText(Lang.t("auto_2aedfa03") + sp.getInt("home_wall_alpha", 55) + "%");
         lblVis.setTextColor(txt);
         lblVis.setTextSize(13f);
         lblVis.setPadding(dp(ctx, 16), dp(ctx, 6), dp(ctx, 16), dp(ctx, 4));
@@ -250,7 +250,7 @@ public class HomeDashboard extends FrameLayout {
         sbVis.setProgress(sp.getInt("home_wall_alpha", 55));
         sbVis.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s, int p, boolean u) {
-                if (u) { sp.edit().putInt("home_wall_alpha", p).apply(); lblVis.setText("Visibilidad del fondo: " + p + "%"); refreshUI(); }
+                if (u) { sp.edit().putInt("home_wall_alpha", p).apply(); lblVis.setText(Lang.t("auto_2aedfa03") + p + "%"); refreshUI(); }
             }
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) {}
@@ -259,7 +259,7 @@ public class HomeDashboard extends FrameLayout {
         sbLp.setMargins(dp(ctx, 12), 0, dp(ctx, 12), dp(ctx, 10));
         card.addView(sbVis, sbLp);
 
-        final String[] modes = {"Nativo Off", "Interpolar", "Interpolar 120fps", "Generar"};
+        final String[] modes = {Lang.t("auto_a77cdd57"), "Interpolar", "Interpolar 120fps", Lang.t("auto_3571a788")};
         int defMode = sp.getInt("def_mode", 0);
         card.addView(LiquidGlass.makeRow(ctx, "✦", Lang.t("def_eff"), modes[defMode] + " ›", new OnClickListener() {
             public void onClick(View v) {
@@ -270,7 +270,7 @@ public class HomeDashboard extends FrameLayout {
         }));
 
         int defMult = sp.getInt("def_gen_mult", 2);
-        card.addView(LiquidGlass.makeRow(ctx, "⚡", "Multiplicador Generar", "X" + defMult + " ›", new OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "⚡", Lang.t("auto_3feffc9e"), "X" + defMult + " ›", new OnClickListener() {
             public void onClick(View v) {
                 int nxt = (sp.getInt("def_gen_mult", 2) >= 4) ? 2 : (sp.getInt("def_gen_mult", 2) + 1);
                 sp.edit().putInt("def_gen_mult", nxt).apply();
@@ -279,7 +279,7 @@ public class HomeDashboard extends FrameLayout {
         }));
 
         final String[] lCodes = {"auto", "es", "en", "zh", "pt"};
-        final String[] lNames = {"Auto", "Español", "English", "中文", "Português"};
+        final String[] lNames = {"Auto", Lang.t("auto_de92bbe0"), "English", "中文", "Português"};
         String curL = sp.getString("app_lang", "auto");
         int lIdx = 0;
         for (int i = 0; i < lCodes.length; i++) if (lCodes[i].equals(curL)) lIdx = i;
@@ -292,7 +292,7 @@ public class HomeDashboard extends FrameLayout {
                 d.dismiss(); refreshUI(); showSettingsDialog();
             }
         }));
-        final String[] zooms = {"Automático", "Original", "Estirar", "Pantalla completa"};
+        final String[] zooms = {Lang.t("auto_0f7b93eb"), "Original", "Estirar", Lang.t("auto_9dfa2304")};
         int defZoom = sp.getInt("def_zoom", 0);
         card.addView(LiquidGlass.makeRow(ctx, "📐", Lang.t("def_zoom"), zooms[defZoom] + " ›", new OnClickListener() {
             public void onClick(View v) {

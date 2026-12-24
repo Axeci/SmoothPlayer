@@ -13,7 +13,7 @@ public class StreamExtractor {
                 try {
                     String trimmed = inputUrl.trim();
                     if (trimmed.endsWith(".mp4") || trimmed.endsWith(".m3u8") || trimmed.endsWith(".mkv")) {
-                        main.post(new Runnable() { public void run() { cb.onSuccess(trimmed, "Video directo"); } });
+                        main.post(new Runnable() { public void run() { cb.onSuccess(trimmed, Lang.t("auto_327b9903")); } });
                         return;
                     }
                     URL u = new URL("http://127.0.0" + URLEncoder.encode(trimmed, "UTF-8"));
@@ -23,7 +23,7 @@ public class StreamExtractor {
                     BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
                     final String stream = br.readLine();
                     br.close();
-                    if (stream == null || !stream.startsWith("http")) throw new Exception("Enciende yt_bridge.py en Termux");
+                    if (stream == null || !stream.startsWith("http")) throw new Exception(Lang.t("auto_df9bbd85"));
                     main.post(new Runnable() { public void run() { cb.onSuccess(stream, "Stream listo"); } });
                 } catch (final Exception e) {
                     main.post(new Runnable() { public void run() { cb.onError(e.getMessage()); } });

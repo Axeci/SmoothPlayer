@@ -177,7 +177,7 @@ public class ExoEngine {
                     return;
                 }
                 if (listener != null) {
-                    listener.onError(error.getMessage() != null ? error.getMessage() : "Error ExoPlayer");
+                    listener.onError(error.getMessage() != null ? error.getMessage() : Lang.t("auto_4f8f8b88"));
                 }
             }
         });
@@ -274,7 +274,7 @@ public class ExoEngine {
                 MediaItem.SubtitleConfiguration sc = new MediaItem.SubtitleConfiguration.Builder(Uri.parse(subUrl))
                     .setMimeType(MimeTypes.TEXT_VTT)
                     .setLanguage("es")
-                    .setLabel("Subtítulo")
+                    .setLabel(Lang.t("auto_53eb54eb"))
                     .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
                     .build();
                 vBuilder.setSubtitleConfigurations(java.util.Collections.singletonList(sc));
@@ -402,7 +402,7 @@ public class ExoEngine {
                     Format f = g.getTrackFormat(i);
                     String lang = (f.language != null && !f.language.isEmpty() && !"und".equals(f.language)) ? new Locale(f.language).getDisplayLanguage() : "";
                     if (!lang.isEmpty()) lang = lang.substring(0, 1).toUpperCase(Locale.US) + lang.substring(1);
-                    String lbl = (f.label != null && !f.label.isEmpty()) ? f.label : (!lang.isEmpty() ? lang : ("Pista #" + count));
+                    String lbl = (f.label != null && !f.label.isEmpty()) ? f.label : (!lang.isEmpty() ? lang : (Lang.t("auto_a9e81aa8") + count));
                     if (f.label != null && !f.label.isEmpty() && !lang.isEmpty() && !f.label.toLowerCase(Locale.US).contains(lang.toLowerCase(Locale.US))) {
                         lbl = lang + " • " + f.label;
                     }

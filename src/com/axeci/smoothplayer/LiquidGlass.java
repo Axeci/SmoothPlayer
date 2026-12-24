@@ -18,7 +18,7 @@ public class LiquidGlass {
         0xFF94A3B8  // Neutro
     };
     public static final String[] ACCENT_NAMES = {
-        "Azul", "Rosa Pixel", "Naranja", "Esmeralda", "Violeta", "Neutro"
+        "Azul", Lang.t("auto_8121d562"), "Naranja", "Esmeralda", "Violeta", "Neutro"
     };
 
     public static SharedPreferences prefs(Context c) {

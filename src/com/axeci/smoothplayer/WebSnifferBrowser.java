@@ -68,7 +68,7 @@ public class WebSnifferBrowser extends FrameLayout {
         top.addView(btnBack, new LinearLayout.LayoutParams(dp(ctx, 36), dp(ctx, 36)));
 
         urlInput = new EditText(ctx);
-        urlInput.setHint("Pega o escribe el enlace web...");
+        urlInput.setHint(Lang.t("auto_d2b7578f"));
         urlInput.setHintTextColor(0xFF8E95A5);
         urlInput.setTextColor(Color.WHITE);
         urlInput.setTextSize(13f);
@@ -175,7 +175,7 @@ public class WebSnifferBrowser extends FrameLayout {
                     return true;
                 }
                 if (req.isForMainFrame() && !currentPageUrl.isEmpty() && !isYtUrl(low) && !isSameBaseDomain(currentPageUrl, u)) {
-                    Toast.makeText(getContext(), "🛡️ Redirección bloqueada", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), Lang.t("auto_7b788fb3"), Toast.LENGTH_SHORT).show();
                     return true;
                 }
                 return false;
@@ -188,7 +188,7 @@ public class WebSnifferBrowser extends FrameLayout {
                 if (isAdUrl(low)) {
                     return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
                 }
-                if (low.contains(".m3u8") || low.contains(".mp4") || low.contains(".mpd") || low.contains(".webm") || low.contains(".ts?") || low.contains("mime=video") || low.contains("videoplayback") || low.contains("/hls/") || low.contains("/playlist")) {
+                if (low.contains(".m3u8") || low.contains(".mp4") || low.contains(".mpd") || low.contains(".webm") || low.contains(".ts?") || low.contains(Lang.t("auto_1bbf98d8")) || low.contains("videoplayback") || low.contains("/hls/") || low.contains("/playlist")) {
                     addStream(u, 0L, null);
                 }
                 return super.shouldInterceptRequest(view, req);
@@ -259,7 +259,7 @@ public class WebSnifferBrowser extends FrameLayout {
 
     private void addStream(final String url, final long durationMs, final String previewHint) {
         String lchk = url == null ? "" : url.toLowerCase();
-        if (url == null || !url.startsWith("http") || lchk.contains(".html") || lchk.contains(".js") || lchk.contains(".css") || (url.contains("googlevideo.com") && !lchk.contains("mime=video"))) return;
+        if (url == null || !url.startsWith("http") || lchk.contains(".html") || lchk.contains(".js") || lchk.contains(".css") || (url.contains("googlevideo.com") && !lchk.contains(Lang.t("auto_1bbf98d8")))) return;
         final String refNow = currentPageUrl;
         main.post(new Runnable() {
             public void run() {
@@ -300,7 +300,7 @@ public class WebSnifferBrowser extends FrameLayout {
         p.setColor(Color.WHITE); android.graphics.Path tri = new android.graphics.Path();
         tri.moveTo(104f, 44f); tri.lineTo(121f, 54f); tri.lineTo(104f, 64f); tri.close(); c.drawPath(tri, p);
         p.setTextSize(15f); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT_BOLD);
-        c.drawText(item.durationText != null ? item.durationText : "VIDEO", 110f, 102f, p);
+        c.drawText(item.durationText != null ? item.durationText : Lang.t("auto_e60ae31f"), 110f, 102f, p);
         return bmp;
     }
 
@@ -396,14 +396,14 @@ public class WebSnifferBrowser extends FrameLayout {
     }
 
     private void showDetectedDialog(final Context ctx) {
-        if (historyItems.isEmpty() && pageItems.isEmpty()) { Toast.makeText(ctx, "Reproduce un video en la web para detectarlo", Toast.LENGTH_SHORT).show(); return; }
+        if (historyItems.isEmpty() && pageItems.isEmpty()) { Toast.makeText(ctx, Lang.t("auto_f4e62ee1"), Toast.LENGTH_SHORT).show(); return; }
         final android.app.Dialog d = new android.app.Dialog(ctx); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout card = new LinearLayout(ctx); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(LiquidGlass.panelBg(22, ctx)); card.setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14));
         LinearLayout hr = new LinearLayout(ctx); hr.setOrientation(LinearLayout.HORIZONTAL); hr.setGravity(Gravity.CENTER_VERTICAL); hr.setPadding(0, 0, 0, dp(ctx, 10));
-        TextView h = new TextView(ctx); h.setText("Videos e historial (" + historyItems.size() + ")"); h.setTextColor(Color.WHITE); h.setTextSize(14.5f); h.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView h = new TextView(ctx); h.setText(Lang.t("auto_41e9880d") + historyItems.size() + ")"); h.setTextColor(Color.WHITE); h.setTextSize(14.5f); h.setTypeface(Typeface.DEFAULT_BOLD);
         hr.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView btnCl = makeBtn(ctx, "Borrar", 0x33EF4444); btnCl.setTextSize(11f);
+        TextView btnCl = makeBtn(ctx, Lang.t("auto_a96f30f0"), 0x33EF4444); btnCl.setTextSize(11f);
         btnCl.setOnClickListener(new OnClickListener() { public void onClick(View v) { pageItems.clear(); historyItems.clear(); thumbMap.clear(); saveHistory(); updateBadge(); d.dismiss(); } });
         hr.addView(btnCl, new LinearLayout.LayoutParams(-2, dp(ctx, 28))); card.addView(hr);
         ScrollView sv = new ScrollView(ctx); LinearLayout lb = new LinearLayout(ctx); lb.setOrientation(LinearLayout.VERTICAL);
@@ -422,7 +422,7 @@ public class WebSnifferBrowser extends FrameLayout {
             tb.addView(db, bLp); row.addView(tb, new LinearLayout.LayoutParams(dp(ctx, 112), dp(ctx, 63)));
             String low = item.url.toLowerCase(), fmt = low.contains(".m3u8") ? "HLS" : low.contains(".mpd") ? "DASH" : "MP4";
             String su = item.url.length() > 36 ? item.url.substring(0, 36) + "..." : item.url;
-            TextView info = new TextView(ctx); info.setText(fmt + " • ⏱ " + (item.durationText != null ? item.durationText : "00:00") + (cur ? " • ACTUAL" : " • HISTORIAL") + "\\n" + su);
+            TextView info = new TextView(ctx); info.setText(fmt + " • ⏱ " + (item.durationText != null ? item.durationText : "00:00") + (cur ? " • ACTUAL" : Lang.t("auto_3512274f")) + "\\n" + su);
             info.setTextColor(Color.WHITE); info.setTextSize(11.5f); info.setMaxLines(3);
             LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(0, -2, 1f); iLp.setMargins(dp(ctx, 10), 0, 0, 0); row.addView(info, iLp);
             row.setOnClickListener(new OnClickListener() { public void onClick(View v) { d.dismiss(); if (callback != null) callback.onPick(item.url, item.referer != null && !item.referer.isEmpty() ? item.referer : currentPageUrl); } });

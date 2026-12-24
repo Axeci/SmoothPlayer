@@ -48,11 +48,11 @@ public class YouTubeBrowser extends FrameLayout {
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(ctx, 12), dp(ctx, 10), dp(ctx, 12), dp(ctx, 8));
 
-        tabHome = makePill(ctx, "Inicio", true, false);
+        tabHome = makePill(ctx, Lang.t("auto_bf89f675"), true, false);
         tabHome.setOnClickListener(new OnClickListener() { public void onClick(View v) { searchInput.setText(""); loadSection(""); } });
         topBar.addView(tabHome, new LinearLayout.LayoutParams(-2, dp(ctx, 34)));
 
-        searchInput = new EditText(ctx); searchInput.setHint("Buscar en YouTube");
+        searchInput = new EditText(ctx); searchInput.setHint(Lang.t("auto_da6f75b1"));
         searchInput.setHintTextColor(0xFF8E8E8E); searchInput.setTextColor(Color.WHITE);
         searchInput.setTextSize(13.5f); searchInput.setSingleLine(true);
         searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -62,7 +62,7 @@ public class YouTubeBrowser extends FrameLayout {
         srLp.setMargins(dp(ctx, 8), 0, dp(ctx, 8), 0);
         topBar.addView(searchInput, srLp);
 
-        Button btnAcc = makePill(ctx, "Cuenta", false, false);
+        Button btnAcc = makePill(ctx, Lang.t("auto_d1ef184f"), false, false);
         btnAcc.setOnClickListener(new OnClickListener() { public void onClick(View v) { openAccountSheet(); } });
         topBar.addView(btnAcc, new LinearLayout.LayoutParams(-2, dp(ctx, 34)));
         mainCol.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
@@ -225,15 +225,15 @@ public class YouTubeBrowser extends FrameLayout {
         accountSheet = new LinearLayout(ctx); accountSheet.setOrientation(LinearLayout.VERTICAL);
         accountSheet.setBackground(ytBox(ctx, 20, 0xFF1F1F1F, 0x33FFFFFF));
         accountSheet.setPadding(dp(ctx, 20), dp(ctx, 22), dp(ctx, 20), dp(ctx, 26)); accountSheet.setVisibility(8);
-        sheetTitle = new TextView(ctx); sheetTitle.setText("Cuenta de YouTube"); sheetTitle.setTextColor(Color.WHITE);
+        sheetTitle = new TextView(ctx); sheetTitle.setText(Lang.t("auto_374079ed")); sheetTitle.setTextColor(Color.WHITE);
         sheetTitle.setTextSize(16f); sheetTitle.setTypeface(null, Typeface.BOLD); sheetTitle.setPadding(0, 0, 0, dp(ctx, 16));
         accountSheet.addView(sheetTitle);
-        btnSheetPrimary = makeSheetBtn(ctx, "Iniciar sesión ahora", Color.WHITE);
+        btnSheetPrimary = makeSheetBtn(ctx, Lang.t("auto_12772fcc"), Color.WHITE);
         accountSheet.addView(btnSheetPrimary, new LinearLayout.LayoutParams(-1, dp(ctx, 46)));
-        btnSheetSecondary = makeSheetBtn(ctx, "Cambiar cuenta de Google", 0xFFFF5252);
+        btnSheetSecondary = makeSheetBtn(ctx, Lang.t("auto_0f395b82"), 0xFFFF5252);
         LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(-1, dp(ctx, 46)); secLp.setMargins(0, dp(ctx, 10), 0, 0);
         btnSheetSecondary.setVisibility(8); accountSheet.addView(btnSheetSecondary, secLp);
-        Button btnCancel = makeSheetBtn(ctx, "Cerrar", 0xFFAAAAAA);
+        Button btnCancel = makeSheetBtn(ctx, Lang.t("auto_92eb39a1"), 0xFFAAAAAA);
         LinearLayout.LayoutParams canLp = new LinearLayout.LayoutParams(-1, dp(ctx, 42)); canLp.setMargins(0, dp(ctx, 10), 0, 0);
         btnCancel.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); } });
         accountSheet.addView(btnCancel, canLp);
@@ -314,7 +314,7 @@ public class YouTubeBrowser extends FrameLayout {
                                                                 callback.onStream(u2, t, Arrays.asList("Auto (TV)"), Arrays.asList(u2));
                                                             } else {
                                                                 setVisibility(View.VISIBLE);
-                                                                Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : "No se pudo cargar este video", Toast.LENGTH_SHORT).show();
+                                                                Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : Lang.t("auto_4538a9cb"), Toast.LENGTH_SHORT).show();
                                                             }
                                                         }
                                                     });
@@ -333,12 +333,12 @@ public class YouTubeBrowser extends FrameLayout {
         String ck = android.webkit.CookieManager.getInstance().getCookie(ytBase());
         boolean ok = ck != null && (ck.contains("SID=") || ck.contains("LOGIN_INFO="));
         if (ok) {
-            sheetTitle.setText("Cuenta de Google conectada"); btnSheetPrimary.setText("Actualizar recomendaciones");
+            sheetTitle.setText(Lang.t("auto_5de04fbe")); btnSheetPrimary.setText("Actualizar recomendaciones");
             btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); loadSection(""); } });
             btnSheetSecondary.setVisibility(0);
             btnSheetSecondary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); android.webkit.CookieManager.getInstance().removeAllCookies(null); openLogin(); } });
         } else {
-            sheetTitle.setText("Iniciar sesión en YouTube"); btnSheetPrimary.setText("Iniciar sesión ahora");
+            sheetTitle.setText(Lang.t("auto_b4e4adaf")); btnSheetPrimary.setText(Lang.t("auto_12772fcc"));
             btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); openLogin(); } });
             btnSheetSecondary.setVisibility(8);
         }

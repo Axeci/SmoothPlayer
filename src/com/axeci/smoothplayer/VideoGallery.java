@@ -17,11 +17,11 @@ public class VideoGallery extends LinearLayout {
         int p = dp(c, 14); setPadding(p, p, p, p);
 
         LinearLayout top = new LinearLayout(c); top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = new TextView(c); t.setText("Mis Videos"); t.setTextColor(0xFFFFFFFF);
+        TextView t = new TextView(c); t.setText(Lang.t("auto_a5194d4d")); t.setTextColor(0xFFFFFFFF);
         t.setTextSize(17f); t.setTypeface(null, Typeface.BOLD);
         top.addView(t, new LayoutParams(0, -2, 1f));
 
-        Button close = new Button(c); close.setText("Cerrar"); close.setAllCaps(false);
+        Button close = new Button(c); close.setText(Lang.t("auto_92eb39a1")); close.setAllCaps(false);
         close.setTextColor(Color.WHITE); close.setTextSize(12f);
         GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(c, 16));
         g.setColor(0x331E90FF); g.setStroke(dp(c, 1), 0x7787CEFA); close.setBackground(g); LiquidGlass.applyTvFocus(close, g, 16);
