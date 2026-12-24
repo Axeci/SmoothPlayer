@@ -150,12 +150,8 @@ public class MainActivity extends Activity {
 
     private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density); }
 
-    private GradientDrawable circleBg() {
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(0x55181C24);
-        g.setStroke(dp(1), 0x38FFFFFF);
-        return g;
+    private android.graphics.drawable.Drawable circleBg() {
+        return LiquidGlass.panelBg(32, this);
     }
 
     private TextView pillBtn(String t) {
@@ -224,19 +220,19 @@ public class MainActivity extends Activity {
         LinearLayout cRow = new LinearLayout(this); cRow.setOrientation(LinearLayout.HORIZONTAL); cRow.setGravity(Gravity.CENTER);
         btnRew = new TextView(this); btnRew.setText("- 10"); btnRew.setTextColor(Color.WHITE); btnRew.setTextSize(11.5f); btnRew.setTypeface(Typeface.DEFAULT_BOLD); btnRew.setGravity(Gravity.CENTER); btnRew.setBackground(circleBg());
         btnRew.setVisibility(View.GONE); cRow.addView(btnRew, new LinearLayout.LayoutParams(dp(46), dp(46)));
-        btnPlay = new TextView(this); btnPlay.setText("▶"); btnPlay.setTextColor(Color.WHITE); btnPlay.setTextSize(18f); btnPlay.setGravity(Gravity.CENTER); GradientDrawable cBg = circleBg(); btnPlay.setBackground(cBg); LiquidGlass.applyTvFocus(btnPlay, cBg, 30);
+        btnPlay = new TextView(this); btnPlay.setText("▶"); btnPlay.setTextColor(Color.WHITE); btnPlay.setTextSize(18f); btnPlay.setGravity(Gravity.CENTER); android.graphics.drawable.Drawable cBg = circleBg(); btnPlay.setBackground(cBg); LiquidGlass.applyTvFocus(btnPlay, cBg, 30);
         LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(dp(64), dp(64)); pLp.setMargins(dp(44),0,dp(44),0); cRow.addView(btnPlay, pLp);
         btnFwd = new TextView(this); btnFwd.setText("10 +"); btnFwd.setTextColor(Color.WHITE); btnFwd.setTextSize(11.5f); btnFwd.setTypeface(Typeface.DEFAULT_BOLD); btnFwd.setGravity(Gravity.CENTER); btnFwd.setBackground(circleBg());
         btnFwd.setVisibility(View.GONE); cRow.addView(btnFwd, new LinearLayout.LayoutParams(dp(46), dp(46)));
         RelativeLayout.LayoutParams cLp = new RelativeLayout.LayoutParams(-2, -2); cLp.addRule(13); hud.addView(cRow, cLp);
 
         LinearLayout bot = new LinearLayout(this); bot.setOrientation(LinearLayout.VERTICAL);
-        bot.setPadding(dp(24), dp(8), dp(24), dp(14));
+        bot.setPadding(dp(24), dp(8), dp(24), dp(38));
         txtTime = new TextView(this); txtTime.setText("00:00 / 00:00"); txtTime.setTextColor(Color.WHITE); txtTime.setTextSize(11.5f);
         txtTime.setTypeface(Typeface.DEFAULT_BOLD); txtTime.setPadding(dp(4), 0, 0, dp(4));
         bot.addView(txtTime, new LinearLayout.LayoutParams(-2, -2));
 
-        seekBar = new SeekBar(this); LiquidGlass.styleModernSlider(seekBar, this); seekBar.setMax(1000); LiquidGlass.styleModernSlider(seekBar, this); bot.addView(seekBar, new LinearLayout.LayoutParams(-1, dp(22)));
+        seekBar = new SeekBar(this); LiquidGlass.styleModernSlider(seekBar, this); seekBar.setMax(1000); LiquidGlass.styleModernSlider(seekBar, this); bot.addView(seekBar, new LinearLayout.LayoutParams(-1, dp(34)));
         RelativeLayout.LayoutParams bLp = new RelativeLayout.LayoutParams(-1, -2); bLp.addRule(12); hud.addView(bot, bLp);
         root.addView(hud, new FrameLayout.LayoutParams(-1, -1));
         txtGesture = new TextView(this); txtGesture.setTextColor(Color.WHITE); txtGesture.setTextSize(15f);
@@ -344,7 +340,7 @@ public class MainActivity extends Activity {
             public void onOpenLocalVideos() {
                 homeDashboard.setVisibility(View.GONE);
                 if (!getPackageManager().hasSystemFeature("android.software.leanback")) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-                gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
+                gallery.reload(this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
             }
             public void onOpenLinkSniffer() {
                 homeDashboard.setVisibility(View.GONE);
@@ -1007,7 +1003,7 @@ public class MainActivity extends Activity {
         String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_EXTERNAL_STORAGE;
         if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{p}, 10); return; }
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); gallery.setVisibility(View.VISIBLE); gallery.reload(this);
+        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); gallery.reload(this); gallery.setVisibility(View.VISIBLE); gallery.reload(this);
     }
 
     private void handleIntent(Intent in) {

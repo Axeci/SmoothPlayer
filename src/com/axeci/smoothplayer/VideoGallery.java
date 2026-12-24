@@ -13,7 +13,7 @@ public class VideoGallery extends LinearLayout {
     private final Handler h = new Handler(Looper.getMainLooper());
 
     public VideoGallery(final Context c, final OnVideoSelected cb) {
-        super(c); setOrientation(VERTICAL); setBackgroundColor(0xEE050B14);
+        super(c); setOrientation(VERTICAL); setBackground(LiquidGlass.panelBg(0, c));
         int p = dp(c, 14); setPadding(p, p, p, p);
 
         LinearLayout top = new LinearLayout(c); top.setGravity(Gravity.CENTER_VERTICAL);
@@ -23,8 +23,10 @@ public class VideoGallery extends LinearLayout {
 
         Button close = new Button(c); close.setText(Lang.t("auto_92eb39a1")); close.setAllCaps(false);
         close.setTextColor(Color.WHITE); close.setTextSize(12f);
-        GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(c, 16));
-        g.setColor(0x331E90FF); g.setStroke(dp(c, 1), 0x7787CEFA); close.setBackground(g); LiquidGlass.applyTvFocus(close, g, 16);
+        android.graphics.drawable.Drawable cBg = LiquidGlass.panelBg(18, c);
+        close.setBackground(cBg);
+        LiquidGlass.styleGlassText(close, true);
+        LiquidGlass.applyTvFocus(close, cBg, 18);
         close.setOnClickListener(new OnClickListener() { public void onClick(View v) { cb.onClose(); } });
         top.addView(close, new LayoutParams(-2, dp(c, 34)));
         addView(top, new LayoutParams(-1, -2));
@@ -40,20 +42,20 @@ public class VideoGallery extends LinearLayout {
             public View getView(int i, View cv, ViewGroup vg) {
                 final Item it = list.get(i);
                 LinearLayout card = new LinearLayout(c); card.setOrientation(VERTICAL);
-                GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(dp(c, 14));
-                bg.setColor(0x281E90FF); bg.setStroke(dp(c, 1), 0x5587CEFA);
-                card.setBackground(bg); card.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 8));
+                android.graphics.drawable.Drawable cardBg = LiquidGlass.panelBg(18, c);
+            card.setBackground(cardBg);
+            LiquidGlass.applyTvFocus(card, cardBg, 18); card.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 8));
 
                 final ImageView iv = new ImageView(c); iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iv.setBackgroundColor(0xFF0A192F); card.addView(iv, new LayoutParams(-1, dp(c, 95)));
+                iv.setBackgroundColor(0x33000000); card.addView(iv, new LayoutParams(-1, dp(c, 95)));
 
-                TextView tv = new TextView(c); tv.setText(it.name); tv.setTextColor(Color.WHITE);
+                TextView tv = new TextView(c); tv.setText(it.name); LiquidGlass.styleGlassText(tv, true);
                 tv.setTextSize(12f); tv.setMaxLines(1); tv.setPadding(dp(c, 4), dp(c, 6), dp(c, 4), 0);
                 card.addView(tv);
 
                 TextView td = new TextView(c); long s = it.dur / 1000;
                 td.setText(String.format(Locale.US, "%02d:%02d", s / 60, s % 60));
-                td.setTextColor(0xFF80D8FF); td.setTextSize(10f); td.setPadding(dp(c, 4), dp(c, 2), dp(c, 4), 0);
+                LiquidGlass.styleGlassText(td, false); td.setTextColor(0xBFE6ECF5); td.setTextSize(10f); td.setPadding(dp(c, 4), dp(c, 2), dp(c, 4), 0);
                 card.addView(td);
 
                 new Thread(new Runnable() { public void run() {
