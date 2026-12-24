@@ -634,7 +634,7 @@ public class MainActivity extends Activity {
         final String[] mNames = {Lang.t("auto_a77cdd57"), Lang.t("interp"), Lang.t("interp120"), Lang.t("auto_3571a788"), "MEMC"};
         final String[] sNames = {Lang.t("fit_orig"), Lang.t("fit_zoom"), Lang.t("auto_9dfa2304")};
                 if (!qLabels.isEmpty()) {
-            final boolean isTvDev = LiquidGlass.isTv(this);
+            final boolean isTvDev = NativeEngine.isTvProfile();
         final String profTag = isTvDev ? " (Perfil TV 60Hz)" : " (Perfil Móvil 120Hz)";
         final String[] fgOpts = new String[]{"Off", "Auto" + profTag};
         card.addView(LiquidGlass.makeRow(this, "⚡", "Frame Generation", fgOpts[Math.min(curMode, 1)] + " ›", new View.OnClickListener(){
