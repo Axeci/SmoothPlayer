@@ -441,7 +441,7 @@ public class MainActivity extends Activity {
         btnQuality.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showQualityMenu();}});
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar sb, int p, boolean u){if(u&&engine.getDuration()>0)engine.seekTo((engine.getDuration()*p)/1000);}
+            public void onProgressChanged(SeekBar sb, int p, boolean u){if(u&&engine.getDuration()>0&&txtTime!=null)txtTime.setText(fmtTime((engine.getDuration()*p)/1000)+" / "+fmtTime(engine.getDuration()));}
             public void onStartTrackingTouch(SeekBar sb){dragging=true;}
             public void onStopTrackingTouch(SeekBar sb){dragging=false;}
         });

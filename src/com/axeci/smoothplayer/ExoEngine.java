@@ -35,7 +35,101 @@ import android.webkit.CookieManager;
 
 public class ExoEngine {
 
-    
+    private static class DirectLocalHttpDataSource implements androidx.media3.datasource.DataSource {
+        private java.net.Socket sock;
+        private java.io.InputStream in;
+        private Uri uri;
+        private final java.util.Map<String, java.util.List<String>> respHeaders = new java.util.HashMap<>();
+
+        @Override
+        public void addTransferListener(androidx.media3.datasource.TransferListener l) {}
+
+        @Override
+        public long open(androidx.media3.datasource.DataSpec spec) throws java.io.IOException {
+            close();
+            this.uri = spec.uri;
+            respHeaders.clear();
+            String host = uri.getHost();
+            int port = uri.getPort() > 0 ? uri.getPort() : 80;
+            String path = uri.getEncodedPath();
+            if (path == null || path.isEmpty()) path = "/";
+            if (uri.getEncodedQuery() != null) path += "?" + uri.getEncodedQuery();
+
+            sock = new java.net.Socket();
+            sock.setTcpNoDelay(true);
+            sock.setSoTimeout(30000);
+            sock.connect(new java.net.InetSocketAddress(host, port), 10000);
+
+            StringBuilder req = new StringBuilder();
+            req.append("GET ").append(path).append(" HTTP/1.1\r\n");
+            req.append("Host: ").append(host).append(":").append(port).append("\r\n");
+            req.append("Connection: close\r\n");
+            if (spec.position > 0 || spec.length != C.LENGTH_UNSET) {
+                req.append("Range: bytes=").append(spec.position).append("-");
+                if (spec.length != C.LENGTH_UNSET) req.append(spec.position + spec.length - 1);
+                req.append("\r\n");
+            }
+            req.append("\r\n");
+
+            java.io.OutputStream out = sock.getOutputStream();
+            out.write(req.toString().getBytes("UTF-8"));
+            out.flush();
+
+            in = new java.io.BufferedInputStream(sock.getInputStream(), 65536);
+            String statusLine = readLine(in);
+            if (statusLine == null || (!statusLine.contains(" 200 ") && !statusLine.contains(" 206 "))) {
+                close();
+                throw new java.io.IOException("HTTP status: " + statusLine);
+            }
+
+            long contentLen = C.LENGTH_UNSET;
+            String line;
+            while ((line = readLine(in)) != null && !line.isEmpty()) {
+                int idx = line.indexOf(':');
+                if (idx > 0) {
+                    String k = line.substring(0, idx).trim();
+                    String v = line.substring(idx + 1).trim();
+                    respHeaders.put(k, java.util.Collections.singletonList(v));
+                    if (k.equalsIgnoreCase("Content-Length")) {
+                        try { contentLen = Long.parseLong(v); } catch (Throwable ignored) {}
+                    }
+                }
+            }
+            return contentLen;
+        }
+
+        private static String readLine(java.io.InputStream is) throws java.io.IOException {
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            int b;
+            while ((b = is.read()) != -1) {
+                if (b == '\n') break;
+                if (b != '\r') baos.write(b);
+            }
+            if (b == -1 && baos.size() == 0) return null;
+            return baos.toString("UTF-8");
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws java.io.IOException {
+            if (in == null) return C.RESULT_END_OF_INPUT;
+            int n = in.read(buffer, offset, length);
+            return n == -1 ? C.RESULT_END_OF_INPUT : n;
+        }
+
+        @Override
+        public Uri getUri() { return uri; }
+
+        @Override
+        public java.util.Map<String, java.util.List<String>> getResponseHeaders() { return respHeaders; }
+
+        @Override
+        public void close() {
+            try { if (in != null) in.close(); } catch (Throwable ignored) {}
+            try { if (sock != null) sock.close(); } catch (Throwable ignored) {}
+            in = null;
+            sock = null;
+        }
+    }
 
     private volatile boolean userPaused = false;
     public interface Listener {
@@ -75,7 +169,7 @@ public class ExoEngine {
 
         DefaultRenderersFactory rf = new DefaultRenderersFactory(appCtx)
             .setEnableDecoderFallback(true)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
+            ;
         player = new ExoPlayer.Builder(appCtx, rf)
             .setMediaSourceFactory(mediaFactory)
             .setLoadControl(loadControl)
@@ -194,7 +288,15 @@ public class ExoEngine {
                     .setDefaultRequestProperties(h);
             DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
             mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
-                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new androidx.media3.datasource.DataSource.Factory() {
+                @Override
+                public androidx.media3.datasource.DataSource createDataSource() {
+                    if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) {
+                        return new DirectLocalHttpDataSource();
+                    }
+                    return hf.createDataSource();
+                }
+            }))
                 .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(30));
         }
         MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
