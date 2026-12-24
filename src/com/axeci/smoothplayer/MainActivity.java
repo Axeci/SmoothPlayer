@@ -751,7 +751,7 @@ public class MainActivity extends Activity {
                     selectedYtSubIdx = -1;
                     long pos = engine.getCurrentPosition();
                     String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
-                    String aUrl = (!RealYtExtractor.lastAudioUrls.isEmpty()) ? RealYtExtractor.lastAudioUrls.get(Math.min(selectedYtAudioIdx, RealYtExtractor.lastAudioUrls.size() - 1)) : (qAudio != null ? qAudio : "");
+                    String aUrl = (!RealYtExtractor.lastAudioUrls.isEmpty()) ? RealYtExtractor.lastAudioUrls.get(Math.min(selectedYtAudioIdx, RealYtExtractor.lastAudioUrls.size() - 1)) : "";
                     engine.playMergedFull(vUrl, aUrl, null, pos);
                     if (txtSubs != null) txtSubs.setVisibility(View.GONE);
                 }
@@ -766,7 +766,7 @@ public class MainActivity extends Activity {
                         selectedYtSubIdx = idx;
                         long pos = engine.getCurrentPosition();
                         String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
-                        String aUrl = (!RealYtExtractor.lastAudioUrls.isEmpty()) ? RealYtExtractor.lastAudioUrls.get(Math.min(selectedYtAudioIdx, RealYtExtractor.lastAudioUrls.size() - 1)) : (qAudio != null ? qAudio : "");
+                        String aUrl = (!RealYtExtractor.lastAudioUrls.isEmpty()) ? RealYtExtractor.lastAudioUrls.get(Math.min(selectedYtAudioIdx, RealYtExtractor.lastAudioUrls.size() - 1)) : "";
                         engine.playMergedFull(vUrl, aUrl, RealYtExtractor.lastSubUrls.get(idx), pos);
                     }
                 }));
