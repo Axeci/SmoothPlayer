@@ -302,13 +302,28 @@ public class ExoEngine {
     }
 
     public void seekTo(long ms) {
-        long target = Math.max(0, ms);
+        final long target = Math.max(0, ms);
         long dur = getDuration();
-        if (dur > 0 && target > dur - 500) target = dur - 500;
-        player.seekTo(target);
+        final long safeTarget = (dur > 0 && target > dur - 500) ? (dur - 500) : target;
+        final long buf = player.getBufferedPosition();
+        player.seekTo(safeTarget);
         if (!userPaused) {
             player.setPlayWhenReady(true);
             player.play();
+        }
+        if (lastUri != null && lastUri.toString().contains("11470") && safeTarget > buf) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (!userPaused && player != null && player.getPlaybackState() == Player.STATE_BUFFERING
+                            && Math.abs(player.getCurrentPosition() - safeTarget) < 500) {
+                        player.prepare();
+                        player.seekTo(safeTarget);
+                        player.setPlayWhenReady(true);
+                        player.play();
+                    }
+                }
+            }, 6000);
         }
     }
     public String getVideoResolution() {
