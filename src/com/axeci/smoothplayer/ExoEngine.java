@@ -67,7 +67,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(60000, 180000, 500, 800)
+            .setBufferDurationsMs(30000, 120000, 500, 1000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 

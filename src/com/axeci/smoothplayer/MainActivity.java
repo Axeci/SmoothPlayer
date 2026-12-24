@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
                         java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(proc.getInputStream()));
                         String line;
                         while ((line = br.readLine()) != null) {
-                            if (line.contains("ExoPlayer") || line.contains("MediaCodec") || line.contains("AudioTrack")
+                            if (line.contains("AndroidRuntime") || line.contains("FATAL") || line.contains("ExoPlayer") || line.contains("MediaCodec") || line.contains("AudioTrack")
                                 || line.contains("SmoothPlayer") || line.contains("VideoRenderer") || line.contains("HttpDataSource")
                                 || line.contains("Exception") || line.contains("Error") || line.contains("avc") || line.contains("hevc")) {
                                 pw.println(line);
@@ -565,7 +565,7 @@ public class MainActivity extends Activity {
             if (engine != null) {
                 long pos = engine.getCurrentPosition(), dur = engine.getDuration();
                 txtTime.setText(fmt(pos) + " / " + fmt(dur));
-                if (!dragging && dur > 0) seekBar.setSecondaryProgress((int)((engine.getBufferedPosition()*1000)/Math.max(1,engine.getDuration())));
+                if (!dragging && dur > 0) if(seekBar!=null&&engine!=null)seekBar.setSecondaryProgress((int)((engine.getBufferedPosition()*1000)/Math.max(1,engine.getDuration())));
                 seekBar.setProgress((int)((pos * 1000L) / dur));
                 if (showStats) txtFps.setText(buildStatsOverlay());
             }
