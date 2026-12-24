@@ -36,6 +36,8 @@ import android.webkit.CookieManager;
 public class ExoEngine {
     private volatile boolean userPaused = false;
     private volatile boolean initialFlushDone = false;
+    private volatile boolean initialAutoUnstuckDone = false;
+    private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     public interface Listener {
         void onVideoSize(int w, int h);
         void onReady();
@@ -113,6 +115,23 @@ public class ExoEngine {
             }
             @Override
             public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_BUFFERING && !initialAutoUnstuckDone && !userPaused && player != null && player.getPlayWhenReady() && player.getCurrentPosition() < 6000) {
+                    final long stuckPos = player.getCurrentPosition();
+                    final long stuckBuf = player.getBufferedPosition();
+                    mainHandler.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!initialAutoUnstuckDone && !userPaused && player != null
+                                    && player.getPlaybackState() == Player.STATE_BUFFERING
+                                    && player.getPlayWhenReady()
+                                    && Math.abs(player.getBufferedPosition() - stuckBuf) < 200) {
+                                initialAutoUnstuckDone = true;
+                                player.seekTo(Math.max(0, stuckPos));
+                                player.play();
+                            }
+                        }
+                    }, 2200);
+                }
                 if (state == Player.STATE_READY) {
                     streamRetryCount = 0;
                     if (!userPaused && !player.getPlayWhenReady()) {
@@ -169,74 +188,11 @@ public class ExoEngine {
     public void playLocalOrUrl(Uri uri) { playUrlWithHeadersAndSubs(uri, null, null); }
     public void playUrlWithHeaders(Uri uri, String referer) { playUrlWithHeadersAndSubs(uri, referer, null); }
     
-    private Thread ytLogThread;
-    private void startYtSilentLog(final String label) {
-        try {
-            if (ytLogThread != null) ytLogThread.interrupt();
-            ytLogThread = new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    Process proc = null;
-                    java.io.PrintWriter pw = null;
-                    try {
-                        java.io.File outDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
-                        java.io.File lf = new java.io.File(outDir, "smoothplayer_yt_log.txt");
-                        pw = new java.io.PrintWriter(new java.io.FileWriter(lf, false), true);
-                        pw.println("=== SmoothPlayer YT Log (" + label + ") ===");
-                        try { Runtime.getRuntime().exec(new String[]{"logcat", "-c"}).waitFor(); } catch (Throwable ignored) {}
-                        proc = Runtime.getRuntime().exec(new String[]{"logcat", "-v", "time", "*:V"});
-                        final java.io.PrintWriter fpw = pw;
-                        Thread tk = new Thread(new Runnable() {
-                            @Override
-                            public void run() {
-                                final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
-                                while (!Thread.currentThread().isInterrupted()) {
-                                    try {
-                                        Thread.sleep(500);
-                                        h.post(new Runnable() {
-                                            @Override
-                                            public void run() {
-                                                try {
-                                                    if (player != null) {
-                                                        int st = player.getPlaybackState();
-                                                        fpw.println("[TICK] st=" + st + " pwr=" + player.getPlayWhenReady()
-                                                            + " play=" + player.isPlaying() + " pos=" + player.getCurrentPosition()
-                                                            + " buf=" + player.getBufferedPosition());
-                                                    }
-                                                } catch (Throwable ignored) {}
-                                            }
-                                        });
-                                    } catch (InterruptedException ie) { break; }
-                                }
-                            }
-                        });
-                        tk.setDaemon(true);
-                        tk.start();
-                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(proc.getInputStream()));
-                        String ln;
-                        while ((ln = br.readLine()) != null) {
-                            if (ln.contains("ExoPlayer") || ln.contains("MediaCodec") || ln.contains("AudioTrack")
-                                || ln.contains("VideoRenderer") || ln.contains("Exception") || ln.contains("Error")) {
-                                pw.println(ln);
-                            }
-                        }
-                    } catch (Throwable ignored) {
-                    } finally {
-                        if (proc != null) try { proc.destroy(); } catch (Throwable ignored) {}
-                        if (pw != null) try { pw.close(); } catch (Throwable ignored) {}
-                    }
-                }
-            });
-            ytLogThread.setDaemon(true);
-            ytLogThread.start();
-        } catch (Throwable ignored) {}
-    }
-
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         this.lastUri = uri;
         this.initialFlushDone = false;
-        startYtSilentLog("URL");
-        this.lastReferer = referer;
+        this.initialAutoUnstuckDone = false;
+                this.lastReferer = referer;
         this.hadExtSubs = (extSubs != null && !extSubs.isEmpty());
         String u = uri.toString();
         if (u.startsWith("http")) {
@@ -290,8 +246,8 @@ public class ExoEngine {
 
     public void playMerged(String videoUrl, String audioUrl) {
         this.initialFlushDone = false;
-        startYtSilentLog("MERGED");
-        try {
+        this.initialAutoUnstuckDone = false;
+                try {
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
             h.put("Referer", "https://youtube.com");
