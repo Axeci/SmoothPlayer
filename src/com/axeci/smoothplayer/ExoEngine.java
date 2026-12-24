@@ -251,6 +251,7 @@ public class ExoEngine {
     public void play() { player.setPlayWhenReady(true); player.play(); }
     public void pause() { player.setPlayWhenReady(false); player.pause(); }
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
+    public long getBufferedPosition() { return player != null ? player.getBufferedPosition() : 0; }
     public long getDuration() { return Math.max(0, player.getDuration()); }
     
     public String getDebugState() {
