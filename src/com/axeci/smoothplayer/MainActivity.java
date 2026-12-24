@@ -709,6 +709,8 @@ public class MainActivity extends Activity {
         d.show();
     }
 
+    private int selectedYtAudioIdx = 0;
+    private int selectedYtSubIdx = -1;
     private void showTrackSelectorDialog(final int trackType, String title) {
         final boolean ytIsSub = (trackType == androidx.media3.common.C.TRACK_TYPE_TEXT);
         if (!ytIsSub && !RealYtExtractor.lastAudioLabels.isEmpty() && !qVideo.isEmpty()) {
