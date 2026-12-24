@@ -503,7 +503,21 @@ public class MainActivity extends Activity {
             if (engine != null) {
                 long pos = engine.getCurrentPosition(), dur = engine.getDuration();
                 txtTime.setText(fmt(pos) + " / " + fmt(dur));
-                if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
+                if (ytCustomSubsActive && engine != null && txtSubs != null) {
+                long nowMs = engine.getCurrentPosition();
+                String found = null;
+                for (int ci = 0; ci < ytCueTimes.size(); ci++) {
+                    long[] r = ytCueTimes.get(ci);
+                    if (nowMs >= r[0] && nowMs <= r[1]) { found = ytCueTexts.get(ci); break; }
+                }
+                if (found != null && !found.isEmpty()) {
+                    txtSubs.setText(found);
+                    txtSubs.setVisibility(View.VISIBLE);
+                } else {
+                    txtSubs.setVisibility(View.GONE);
+                }
+            }
+            if (!dragging && dur > 0) seekBar.setProgress((int)((pos * 1000L) / dur));
                 if (showStats) txtFps.setText(buildStatsOverlay());
             }
             handler.postDelayed(this, 300);
@@ -711,6 +725,84 @@ public class MainActivity extends Activity {
 
     private int selectedYtAudioIdx = 0;
     private int selectedYtSubIdx = -1;
+
+    private final java.util.List<long[]> ytCueTimes = new java.util.ArrayList<>();
+    private final java.util.List<String> ytCueTexts = new java.util.ArrayList<>();
+    private volatile boolean ytCustomSubsActive = false;
+
+    private void loadYtVttAsync(final String vttUrl) {
+        ytCueTimes.clear();
+        ytCueTexts.clear();
+        ytCustomSubsActive = true;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(vttUrl).openConnection();
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+                    c.setRequestProperty("Referer", "https://youtube.com");
+                    try {
+                        String ck = android.webkit.CookieManager.getInstance().getCookie("https://youtube.com");
+                        if (ck != null && !ck.isEmpty()) c.setRequestProperty("Cookie", ck);
+                    } catch (Throwable ignored) {}
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(10000);
+                    java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"));
+                    String line;
+                    long curStart = -1, curEnd = -1;
+                    StringBuilder sb = new StringBuilder();
+                    while ((line = br.readLine()) != null) {
+                        line = line.trim();
+                        if (line.contains("-->")) {
+                            if (curStart >= 0 && sb.length() > 0) {
+                                ytCueTimes.add(new long[]{curStart, curEnd});
+                                ytCueTexts.add(android.text.Html.fromHtml(sb.toString()).toString().trim());
+                            }
+                            sb.setLength(0);
+                            String[] parts = line.split("-->");
+                            curStart = parseVttMs(parts[0].trim());
+                            curEnd = parseVttMs(parts[1].trim().split(" ")[0]);
+                        } else if (line.isEmpty()) {
+                            if (curStart >= 0 && sb.length() > 0) {
+                                ytCueTimes.add(new long[]{curStart, curEnd});
+                                ytCueTexts.add(android.text.Html.fromHtml(sb.toString()).toString().trim());
+                                sb.setLength(0);
+                                curStart = -1;
+                            }
+                        } else if (curStart >= 0 && !line.matches("^\\d+$")) {
+                            if (sb.length() > 0) sb.append("\n");
+                            sb.append(line.replaceAll("<[^>]+>", ""));
+                        }
+                    }
+                    if (curStart >= 0 && sb.length() > 0) {
+                        ytCueTimes.add(new long[]{curStart, curEnd});
+                        ytCueTexts.add(android.text.Html.fromHtml(sb.toString()).toString().trim());
+                    }
+                    br.close();
+                    c.disconnect();
+                } catch (Throwable t) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            android.widget.Toast.makeText(MainActivity.this, "Subtítulo no disponible", android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private static long parseVttMs(String t) {
+        try {
+            t = t.replace(',', '.');
+            String[] p = t.split(":");
+            double sec = Double.parseDouble(p[p.length - 1]);
+            long min = p.length >= 2 ? Long.parseLong(p[p.length - 2]) : 0;
+            long hr = p.length >= 3 ? Long.parseLong(p[p.length - 3]) : 0;
+            return (hr * 3600L + min * 60L) * 1000L + (long)(sec * 1000.0);
+        } catch (Throwable e) { return 0; }
+    }
+
     private void showTrackSelectorDialog(final int trackType, String title) {
         final boolean ytIsSub = (trackType == androidx.media3.common.C.TRACK_TYPE_TEXT);
         if (!ytIsSub && !RealYtExtractor.lastAudioLabels.isEmpty() && !qVideo.isEmpty()) {
@@ -749,10 +841,9 @@ public class MainActivity extends Activity {
                 public void onClick(View v) {
                     d.dismiss();
                     selectedYtSubIdx = -1;
-                    long pos = engine.getCurrentPosition();
-                    String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
-                    String aUrl = (!RealYtExtractor.lastAudioUrls.isEmpty()) ? RealYtExtractor.lastAudioUrls.get(Math.min(selectedYtAudioIdx, RealYtExtractor.lastAudioUrls.size() - 1)) : "";
-                    engine.playMergedFull(vUrl, aUrl, null, pos);
+                    ytCustomSubsActive = false;
+                    ytCueTimes.clear();
+                    ytCueTexts.clear();
                     if (txtSubs != null) txtSubs.setVisibility(View.GONE);
                 }
             }));
@@ -764,10 +855,7 @@ public class MainActivity extends Activity {
                     public void onClick(View v) {
                         d.dismiss();
                         selectedYtSubIdx = idx;
-                        long pos = engine.getCurrentPosition();
-                        String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
-                        String aUrl = (!RealYtExtractor.lastAudioUrls.isEmpty()) ? RealYtExtractor.lastAudioUrls.get(Math.min(selectedYtAudioIdx, RealYtExtractor.lastAudioUrls.size() - 1)) : "";
-                        engine.playMergedFull(vUrl, aUrl, RealYtExtractor.lastSubUrls.get(idx), pos);
+                        loadYtVttAsync(RealYtExtractor.lastSubUrls.get(idx));
                     }
                 }));
             }
