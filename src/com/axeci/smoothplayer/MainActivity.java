@@ -634,13 +634,30 @@ public class MainActivity extends Activity {
         final String[] mNames = {Lang.t("auto_a77cdd57"), Lang.t("interp"), Lang.t("interp120"), Lang.t("auto_3571a788"), "MEMC"};
         final String[] sNames = {Lang.t("fit_orig"), Lang.t("fit_zoom"), Lang.t("auto_9dfa2304")};
                 if (!qLabels.isEmpty()) {
-            card.addView(LiquidGlass.makeRow(this, "🎞", Lang.t("quality"), shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
+            final boolean isTvDev = LiquidGlass.isTv(this);
+        final String profTag = isTvDev ? " (Perfil TV 60Hz)" : " (Perfil Móvil 120Hz)";
+        final String[] fgOpts = new String[]{"Off", "Auto" + profTag};
+        card.addView(LiquidGlass.makeRow(this, "⚡", "Frame Generation", fgOpts[Math.min(curMode, 1)] + " ›", new View.OnClickListener(){
+            public void onClick(View v){
+                d.dismiss();
+                showGlassSelect("Frame Generation" + profTag, fgOpts, Math.min(curMode, 1), new java.util.function.IntConsumer(){
+                    public void accept(int i){ curMode = i; renderer.setMode(i); }
+                });
+            }
+        }));
+        final String[] nediOpts = new String[]{"Off", "NEDI Normal" + profTag, "NEDI Alto" + profTag};
+        card.addView(LiquidGlass.makeRow(this, "✨", "Mejorar Imagen (NEDI)", nediOpts[Math.min(renderer.getReconMode(), 2)] + " ›", new View.OnClickListener(){
+            public void onClick(View v){
+                d.dismiss();
+                showGlassSelect("Mejorar Imagen (NEDI)" + profTag, nediOpts, Math.min(renderer.getReconMode(), 2), new java.util.function.IntConsumer(){
+                    public void accept(int i){ renderer.setReconMode(i); }
+                });
+            }
+        }));
+        card.addView(LiquidGlass.makeRow(this, "🎞", Lang.t("quality"), shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
                 d.dismiss(); showQualityMenu();
             }}));
         }
-        card.addView(LiquidGlass.makeRow(this, "🎨", Lang.t("color"), Math.round(renderer.getContrast()*100) + "% / " + Math.round(renderer.getSaturation()*100) + "% ›", new View.OnClickListener(){public void onClick(View v){
-            d.dismiss(); showColorDialog();
-        }}));
         card.addView(LiquidGlass.makeRow(this, "⛶", Lang.t("screen_fit"), sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect(Lang.t("screen_fit"), sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
         }}));
