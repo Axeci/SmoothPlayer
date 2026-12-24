@@ -22,10 +22,6 @@ jobs:
           mkdir -p lib/arm64-v8a lib/armeabi-v7a
           "$NDK_BIN/aarch64-linux-android24-clang++" -shared -fPIC -O3 -Wl,-z,max-page-size=16384 jni/smooth_engine.cpp -ldl -o lib/arm64-v8a/libsmooth_engine.so
           "$NDK_BIN/armv7a-linux-androideabi24-clang++" -shared -fPIC -O3 jni/smooth_engine.cpp -ldl -o lib/armeabi-v7a/libsmooth_engine.so
-      - name: Traducir interfaz automáticamente (ES -> EN, ZH, PT)
-        run: |
-          pip install -q deep-translator
-          python3 translate_app.py
       - name: Compilar y firmar SmoothPlayer.apk
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)

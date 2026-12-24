@@ -44,7 +44,7 @@ public class Lang {
         D.put("screen_fit", new String[]{"Ajuste de pantalla", "Screen Fit", "画面适应", "Ajuste de tela"});
         D.put("stats_fps", new String[]{"Estadísticas FPS", "FPS Statistics", "帧率统计", "Estatísticas de FPS"});
         D.put("local_vids", new String[]{"Videos locales", "Local Videos", "本地视频", "Vídeos locais"});
-        D.put("hold", new String[]{"(Mantener)", "(Hold)", "(长按)", "(Segurar)"});
+        D.put("hold", new String[]{"{Mantener}", "{Hold}", "{长按}", "{Segurar}"});
         D.put("cfg_stats", new String[]{"Configurar estadísticas", "Configure Statistics", "配置统计信息", "Configurar estatísticas"});
         D.put("memc_goal", new String[]{"Objetivo FPS MEMC", "MEMC Target FPS", "MEMC 目标帧率", "Meta FPS MEMC"});
         D.put("audio_trk", new String[]{"Audio", "Audio", "音频", "Áudio"});
