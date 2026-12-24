@@ -123,7 +123,7 @@ public class YouTubeBrowser extends FrameLayout {
                 LinearLayout card = new LinearLayout(ctx);
                 card.setOrientation(isLand ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
                 card.setGravity(Gravity.CENTER_VERTICAL);
-                card.setPadding(isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 8) : 0, isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 8) : 0);
+                card.setPadding(isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 6) : 0, isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 6) : 0);
                 card.setBackgroundColor(0);
 
                 final ImageView th = new ImageView(ctx);
@@ -138,7 +138,7 @@ public class YouTubeBrowser extends FrameLayout {
                 LinearLayout info = new LinearLayout(ctx); info.setOrientation(LinearLayout.VERTICAL);
                 info.setBackground(LiquidGlass.panelBg(18, ctx));
                 LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
-                infoLp.setMargins(dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 10));
+                infoLp.setMargins(dp(ctx, 8), dp(ctx, 6), dp(ctx, 8), dp(ctx, 2));
                 info.setLayoutParams(infoLp);
                 info.setPadding(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
                 TextView tvT = new TextView(ctx); tvT.setText(it.title); LiquidGlass.styleGlassText(tvT, true);
