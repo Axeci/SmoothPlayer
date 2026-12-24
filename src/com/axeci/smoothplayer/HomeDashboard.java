@@ -259,7 +259,7 @@ public class HomeDashboard extends FrameLayout {
         sbLp.setMargins(dp(ctx, 12), 0, dp(ctx, 12), dp(ctx, 10));
         card.addView(sbVis, sbLp);
 
-        final String[] modes = {Lang.t("auto_a77cdd57"), "Interpolar", "Interpolar 120fps", Lang.t("auto_3571a788")};
+        final String[] modes = {Lang.t("auto_a77cdd57"), Lang.t("interp"), Lang.t("interp120"), Lang.t("auto_3571a788")};
         int defMode = sp.getInt("def_mode", 0);
         card.addView(LiquidGlass.makeRow(ctx, "✦", Lang.t("def_eff"), modes[defMode] + " ›", new OnClickListener() {
             public void onClick(View v) {

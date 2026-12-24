@@ -83,8 +83,8 @@ public class Lang {
         D.put("auto_6f553ef8", new String[]{"Motor activo (MEMC / GPU)", "Active Engine (MEMC / GPU)", "活动引擎 (MEMC / GPU)", "Motor ativo (MEMC / GPU)"});
         D.put("auto_aaa54ca0", new String[]{"Subtítulo no disponible", "Subtitle unavailable", "字幕不可用", "Legenda indisponível"});
         D.put("auto_4ee5168e", new String[]{"60 FPS (Estándar)", "60 FPS (Standard)", "60 FPS (标准)", "60 FPS (Padrão)"});
-        D.put("auto_fdcbc912", new String[]{"144+ FPS (Máximo)", "144+ FPS (Maximum)", "144+ FPS (最高)", "144+ FPS (Máximo)"});
-        D.put("auto_d55b6ad4", new String[]{"X4 (Máximo)", "X4 (Maximum)", "X4 (最高)", "X4 (Máximo)"});
+        D.put("auto_fdcbc912", new String[]{"144+ FPS (Máx)", "144+ FPS (Maximum)", "144+ FPS (最高)", "144+ FPS (Máx)"});
+        D.put("auto_d55b6ad4", new String[]{"X4 (Máx)", "X4 (Maximum)", "X4 (最高)", "X4 (Máx)"});
         D.put("auto_206d7d58", new String[]{"Presiona atrás de nuevo para salir", "Press back again to exit", "再按一次返回键退出", "Pressione voltar novamente para sair"});
         D.put("auto_e28176e2", new String[]{"Español (Traducido auto)", "Spanish (Auto-translated)", "西班牙语 (自动翻译)", "Espanhol (Traduzido auto)"});
         D.put("auto_0c4158cf", new String[]{"YouTube Video", "YouTube Video", "YouTube Video", "YouTube Video"});
@@ -141,6 +141,8 @@ public class Lang {
         D.put("acc_3", new String[]{"Naranja Solar", "Solar Orange", "日落橙", "Laranja Solar"});
         D.put("acc_4", new String[]{"Morado Neón", "Neon Purple", "霓虹紫", "Roxo Neon"});
         D.put("acc_5", new String[]{"Blanco Cristal", "Crystal White", "水晶白", "Branco Cristal"});
+        D.put("interp", new String[]{"Interpolar", "Interpolate", "插帧", "Interpolar"});
+        D.put("interp120", new String[]{"Interpolar 120fps", "Interpolate 120fps", "120fps 插帧", "Interpolar 120fps"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 

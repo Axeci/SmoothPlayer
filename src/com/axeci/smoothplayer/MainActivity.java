@@ -571,7 +571,7 @@ public class MainActivity extends Activity {
         final android.app.Dialog d = new android.app.Dialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
-        final String[] mNames = {Lang.t("auto_a77cdd57"), "Interpolar", "Interpolar 120fps", Lang.t("auto_3571a788"), "MEMC"};
+        final String[] mNames = {Lang.t("auto_a77cdd57"), Lang.t("interp"), Lang.t("interp120"), Lang.t("auto_3571a788"), "MEMC"};
         final String[] sNames = {"Original", "Zoom", Lang.t("auto_9dfa2304")};
                 if (!qLabels.isEmpty()) {
             card.addView(LiquidGlass.makeRow(this, "🎞", Lang.t("quality"), shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
@@ -657,7 +657,7 @@ public class MainActivity extends Activity {
         }
         if (stMode) {
             if (sb.length() > 0) sb.append("\n");
-            final String[] mNames = {Lang.t("auto_a77cdd57"), "Interpolar", "Interpolar 120fps", Lang.t("auto_3571a788"), "MEMC"};
+            final String[] mNames = {Lang.t("auto_a77cdd57"), Lang.t("interp"), Lang.t("interp120"), Lang.t("auto_3571a788"), "MEMC"};
             String mLbl = mNames[Math.min(curMode, mNames.length - 1)];
             if (curMode == 4) mLbl += " (" + renderer.getMemcTargetFps() + " FPS)";
             sb.append(Lang.t("auto_9c45fb62")).append(mLbl);
