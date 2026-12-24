@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
         hud = new RelativeLayout(this); hud.setBackgroundColor(0x55000000);
         LinearLayout tl = new LinearLayout(this); tl.setId(View.generateViewId()); tl.setOrientation(LinearLayout.HORIZONTAL);
         btnYt = pillBtn("YouTube"); tl.addView(btnYt, new LinearLayout.LayoutParams(-2, dp(32)));
-        btnMode = pillBtn(Lang.t("auto_0282d58d")); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);
+        btnMode = pillBtn(Lang.t("menu_btn")); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);
         btnTracks = pillBtn("🔊 💬"); LinearLayout.LayoutParams tkLp = new LinearLayout.LayoutParams(-2, dp(32)); tkLp.setMargins(dp(8),0,0,0); tl.addView(btnTracks, tkLp);
         RelativeLayout.LayoutParams tlLp = new RelativeLayout.LayoutParams(-2, -2); tlLp.addRule(10); tlLp.addRule(9); tlLp.setMargins(dp(20), dp(14), 0, 0);
         hud.addView(tl, tlLp);
@@ -676,7 +676,7 @@ public class MainActivity extends Activity {
                 g.append(bars[bi]);
             }
             if (sb.length() > 0) sb.append("\n");
-            sb.append(Lang.t("auto_e41946c2")).append(g).append(String.format(Locale.US, "  Máx %.0f", peak));
+            sb.append(Lang.t("st_gfx")).append(g).append(String.format(Locale.US, "  Máx %.0f", peak));
         }
         return sb.length() > 0 ? sb.toString() : Lang.t("auto_72a9718c");
     }
@@ -974,7 +974,7 @@ public class MainActivity extends Activity {
 
     private void showMemcTargetMenu() {
         final int[] targets = {60, 72, 90, 100, 120, 144};
-        final String[] labels = {Lang.t("auto_4ee5168e"), "72 FPS (Cine 3x)", "90 FPS (Fluido)", "100 FPS (Alto)", "120 FPS (Ultra)", Lang.t("auto_fdcbc912")};
+        final String[] labels = {Lang.t("auto_4ee5168e"), Lang.t("fps_72"), Lang.t("fps_90"), Lang.t("fps_100"), Lang.t("fps_120"), Lang.t("auto_fdcbc912")};
         int curT = renderer.getMemcTargetFps(), sel = 4;
         for (int i = 0; i < targets.length; i++) if (targets[i] == curT) sel = i;
         showGlassSelect(Lang.t("memc_goal"), labels, sel, new java.util.function.IntConsumer(){public void accept(int i){

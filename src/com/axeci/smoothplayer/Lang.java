@@ -143,6 +143,15 @@ public class Lang {
         D.put("acc_5", new String[]{"Blanco Cristal", "Crystal White", "水晶白", "Branco Cristal"});
         D.put("interp", new String[]{"Interpolar", "Interpolate", "插帧", "Interpolar"});
         D.put("interp120", new String[]{"Interpolar 120fps", "Interpolate 120fps", "120fps 插帧", "Interpolar 120fps"});
+        D.put("menu_btn", new String[]{"⚙ Menú", "⚙ Menu", "⚙ 菜单", "⚙ Menu"});
+        D.put("fps_72", new String[]{"72 FPS (Cine 3x)", "72 FPS (Cinema 3x)", "72 FPS (电影 3x)", "72 FPS (Cinema 3x)"});
+        D.put("fps_90", new String[]{"90 FPS (Fluido)", "90 FPS (Smooth)", "90 FPS (流畅)", "90 FPS (Fluido)"});
+        D.put("fps_100", new String[]{"100 FPS (Alto)", "100 FPS (High)", "100 FPS (高帧率)", "100 FPS (Alto)"});
+        D.put("fps_120", new String[]{"120 FPS (Ultra)", "120 FPS (Ultra)", "120 FPS (极致)", "120 FPS (Ultra)"});
+        D.put("fps_60_hold", new String[]{"60 FPS (Mantener)", "60 FPS (Hold)", "60 FPS (长按)", "60 FPS (Segurar)"});
+        D.put("st_src", new String[]{"Fuente: ", "Source: ", "源：", "Origem: "});
+        D.put("st_out", new String[]{" • Salida: ", " • Output: ", " • 输出：", " • Saída: "});
+        D.put("st_gfx", new String[]{"Gráfica: ", "Graphics: ", "图形：", "Gráficos: "});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 
