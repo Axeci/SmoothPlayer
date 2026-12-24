@@ -36,7 +36,7 @@ import android.webkit.CookieManager;
 public class ExoEngine {
 
     private static class StremioWindowDataSource implements androidx.media3.datasource.DataSource {
-        private static final long CHUNK = 4L * 1024L * 1024L;
+        private static final long CHUNK = 16L * 1024L * 1024L;
         private final DefaultHttpDataSource base;
         private androidx.media3.datasource.DataSpec origSpec;
         private long pos;
@@ -71,7 +71,17 @@ public class ExoEngine {
                 reqLen = remaining;
             }
             androidx.media3.datasource.DataSpec sub = origSpec.buildUpon().setPosition(pos).setLength(reqLen).build();
-            long r = base.open(sub);
+            long r = 0;
+            for (int attempt = 0; attempt < 25; attempt++) {
+                try {
+                    r = base.open(sub);
+                    break;
+                } catch (java.io.IOException e) {
+                    if (attempt == 24) throw e;
+                    try { base.close(); } catch (Throwable ignored) {}
+                    try { Thread.sleep(400); } catch (InterruptedException ie) { throw e; }
+                }
+            }
             java.util.List<String> cr = base.getResponseHeaders().get("Content-Range");
             if (cr == null) cr = base.getResponseHeaders().get("content-range");
             if (cr != null && !cr.isEmpty()) {
