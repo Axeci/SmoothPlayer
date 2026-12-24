@@ -34,9 +34,6 @@ import java.util.Map;
 import android.webkit.CookieManager;
 
 public class ExoEngine {
-
-    
-
     private volatile boolean userPaused = false;
     public interface Listener {
         void onVideoSize(int w, int h);
