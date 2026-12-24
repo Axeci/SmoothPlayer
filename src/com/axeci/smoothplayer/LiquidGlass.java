@@ -80,7 +80,7 @@ public class LiquidGlass {
                 }
                 int aD = Math.min(210, (tint * 145) / 100), aL = Math.min(140, 18 + (tint * 55) / 100);
                 p.setStyle(Paint.Style.FILL);
-                p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom, new int[]{(aL << 24) | 0xFFFFFF, (aD << 24) | 0x10151E, ((aL * 3 / 4) << 24) | 0xFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom, new int[]{(Math.min(180, aL + 28) << 24) | 0xFFFFFF, (Math.min(140, 26 + tint / 2) << 24) | 0xFFFFFF, (Math.min(160, aL + 18) << 24) | 0xFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
                 canvas.drawRoundRect(rect, r, r, p);
                 if (spec > 5) {
                     int tA = Math.min(235, (spec * 225) / 100), bA = Math.min(180, (spec * 160) / 100);

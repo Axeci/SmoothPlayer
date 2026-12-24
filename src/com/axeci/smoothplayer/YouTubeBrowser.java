@@ -41,9 +41,9 @@ public class YouTubeBrowser extends FrameLayout {
     private String pendingTitle = "YouTube", capturedVideoUrl = "";
 
     public YouTubeBrowser(final Context ctx, final OnStreamCaptured cb) {
-        super(ctx); this.callback = cb; setBackgroundColor(0xFF0F0F0F);
+        super(ctx); this.callback = cb; setBackgroundColor(0xFFFFFFFF);
         LinearLayout mainCol = new LinearLayout(ctx); mainCol.setOrientation(LinearLayout.VERTICAL);
-        mainCol.setBackgroundColor(0xFF0F0F0F);
+        mainCol.setBackgroundColor(0xFFFFFFFF);
 
         LinearLayout topBar = new LinearLayout(ctx); topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -124,7 +124,7 @@ public class YouTubeBrowser extends FrameLayout {
                 card.setOrientation(isLand ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
                 card.setGravity(Gravity.CENTER_VERTICAL);
                 card.setPadding(isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 8) : 0, isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 8) : 0);
-                card.setBackgroundColor(0xFF0F0F0F);
+                card.setBackgroundColor(0xFF090B10);
 
                 final ImageView th = new ImageView(ctx);
                 th.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -136,12 +136,16 @@ public class YouTubeBrowser extends FrameLayout {
                 card.addView(th, thLp);
 
                 LinearLayout info = new LinearLayout(ctx); info.setOrientation(LinearLayout.VERTICAL);
-                info.setPadding(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 4));
-                TextView tvT = new TextView(ctx); tvT.setText(it.title); tvT.setTextColor(Color.WHITE);
+                info.setBackground(LiquidGlass.panelBg(18, ctx));
+                LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
+                infoLp.setMargins(dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 10));
+                info.setLayoutParams(infoLp);
+                info.setPadding(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
+                TextView tvT = new TextView(ctx); tvT.setText(it.title); LiquidGlass.styleGlassText(tvT, true);
                 tvT.setTextSize(14.5f); tvT.setTypeface(null, Typeface.BOLD); tvT.setMaxLines(2);
                 info.addView(tvT);
 
-                TextView tvC = new TextView(ctx); tvC.setText(it.channel); tvC.setTextColor(0xFFAAAAAA);
+                TextView tvC = new TextView(ctx); tvC.setText(it.channel); LiquidGlass.styleGlassText(tvC, false); tvC.setTextColor(0xBFE6ECF5);
                 tvC.setTextSize(12f); tvC.setMaxLines(1); tvC.setPadding(0, dp(ctx, 3), 0, 0);
                 info.addView(tvC);
                 card.addView(info);
@@ -255,7 +259,7 @@ public class YouTubeBrowser extends FrameLayout {
         addView(accountSheet, new LayoutParams(-1, -2, Gravity.BOTTOM));
 
         loginContainer = new LinearLayout(ctx); loginContainer.setOrientation(LinearLayout.VERTICAL);
-        loginContainer.setBackgroundColor(0xFF0F0F0F); loginContainer.setVisibility(8);
+        loginContainer.setBackgroundColor(0xFFFFFFFF); loginContainer.setVisibility(8);
         Button btnDone = makePill(ctx, "Listo • Volver a YouTube", true, false);
         btnDone.setOnClickListener(new OnClickListener() { public void onClick(View v) { loginContainer.setVisibility(8); loadSection(""); } });
         LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(-1, dp(ctx, 38)); dlLp.setMargins(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
@@ -434,7 +438,7 @@ public class YouTubeBrowser extends FrameLayout {
     }
     private Button makePill(Context c, String t, boolean a, boolean dng) {
         Button b = new Button(c); b.setText(t); b.setAllCaps(false); b.setTextSize(12f);
-        b.setTextColor(a ? 0xFF0F0F0F : Color.WHITE);
+        b.setTextColor(a ? 0xFFFFFFFF : Color.WHITE);
         b.setBackground(ytBox(c, 18, a ? Color.WHITE : 0x22FFFFFF, 0));
         b.setPadding(dp(c, 14), 0, dp(c, 14), 0); b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
         return b;
