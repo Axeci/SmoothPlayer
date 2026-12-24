@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
         if (gallery != null) gallery.setVisibility(View.GONE);
         if (txtSubs != null) txtSubs.setVisibility(View.GONE);
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        if (!isTv) 
         visible = true;
         if (hud != null) hud.setVisibility(View.VISIBLE);
         resetHudTimer();
@@ -181,7 +181,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         Lang.init(this);
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        
         if (Build.VERSION.SDK_INT >= 23) { WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.preferredRefreshRate = 60f; getWindow().setAttributes(lp); }
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -207,9 +207,38 @@ public class MainActivity extends Activity {
         RelativeLayout.LayoutParams tlLp = new RelativeLayout.LayoutParams(-2, -2); tlLp.addRule(10); tlLp.addRule(9); tlLp.setMargins(dp(20), dp(14), 0, 0);
         hud.addView(tl, tlLp);
 
-        btnQuality = pillBtn(Lang.t("auto_b4ccea3d")); btnQuality.setVisibility(View.GONE);
-        RelativeLayout.LayoutParams trLp = new RelativeLayout.LayoutParams(-2, dp(32)); trLp.addRule(10); trLp.addRule(11); trLp.setMargins(0, dp(14), dp(20), 0);
-        hud.addView(btnQuality, trLp);
+        LinearLayout trBox = new LinearLayout(this);
+        trBox.setOrientation(LinearLayout.HORIZONTAL);
+        trBox.setGravity(Gravity.CENTER_VERTICAL);
+
+        btnQuality = pillBtn(Lang.t("auto_b4ccea3d"));
+        btnQuality.setVisibility(View.GONE);
+        trBox.addView(btnQuality, new LinearLayout.LayoutParams(-2, dp(32)));
+
+        btnRotate = pillBtn("⟳");
+        LinearLayout.LayoutParams rotLp = new LinearLayout.LayoutParams(dp(36), dp(32));
+        rotLp.setMargins(dp(8), 0, 0, 0);
+        btnRotate.setPadding(0, 0, 0, 0);
+        btnRotate.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                rotState = (rotState + 1) % 3;
+                if (rotState == 1) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                } else if (rotState == 2) {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
+                } else {
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                }
+            }
+        });
+        trBox.addView(btnRotate, rotLp);
+
+        RelativeLayout.LayoutParams trLp = new RelativeLayout.LayoutParams(-2, dp(32));
+        trLp.addRule(10);
+        trLp.addRule(11);
+        trLp.setMargins(0, dp(14), dp(20), 0);
+        hud.addView(trBox, trLp);
 
         txtFps = new TextView(this); txtFps.setTextColor(0xFFE2E8F0); txtFps.setTextSize(11f); txtFps.setVisibility(View.GONE);
         txtFps.setPadding(dp(12), dp(6), dp(12), dp(6)); txtFps.setBackground(LiquidGlass.panelBg(14, this));
@@ -252,10 +281,10 @@ public class MainActivity extends Activity {
                 boolean isWide = renderer.getAspectRatio() >= 1.70f;
                 if (defZ > 0) {
                     final int fixedScale = defZ - 1;
-                    if (isWide || fixedScale == 2) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                    if (isWide || fixedScale == 2) 
                     glView.postDelayed(new Runnable(){public void run(){applyScreenScale(fixedScale);}}, 140);
                 } else if (isWide) {
-                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                    
                     glView.postDelayed(new Runnable(){public void run(){applyScreenScale(2);}}, 140);
                 } else {
                     applyScreenScale(0);
@@ -268,7 +297,7 @@ public class MainActivity extends Activity {
                     public void run() {
                         if (ytBrowser != null) {
                             boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-                            setRequestedOrientation(isTv ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                            
                             ytBrowser.setVisibility(View.VISIBLE);
                             ytFromPlayer = true;
                             ytBrowser.bringToFront();
@@ -334,12 +363,12 @@ public class MainActivity extends Activity {
                 homeDashboard = new HomeDashboard(this, new HomeDashboard.HomeActions() {
             public void onOpenYoutube() {
                 homeDashboard.setVisibility(View.GONE);
-                if (!getPackageManager().hasSystemFeature("android.software.leanback")) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                if (!getPackageManager().hasSystemFeature("android.software.leanback")) 
                 ytBrowser.setVisibility(View.VISIBLE); ytBrowser.openHome(); ytBrowser.requestFocus();
             }
             public void onOpenLocalVideos() {
                 homeDashboard.setVisibility(View.GONE);
-                if (!getPackageManager().hasSystemFeature("android.software.leanback")) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                if (!getPackageManager().hasSystemFeature("android.software.leanback")) 
                 gallery.reload(MainActivity.this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
             }
             public void onOpenLinkSniffer() {
@@ -445,7 +474,7 @@ public class MainActivity extends Activity {
         btnRew.setOnClickListener(new View.OnClickListener(){public void onClick(View v){engine.seekTo(Math.max(0, engine.getCurrentPosition() - 10000)); engine.play();}});
         btnFwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){long dur = engine.getDuration(); long nxt = engine.getCurrentPosition() + 10000; engine.seekTo(dur > 0 ? Math.min(dur - 500, nxt) : nxt); engine.play();}});
         btnYt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytFromPlayer = true; ytBrowser.setVisibility(View.VISIBLE); ytBrowser.bringToFront(); ytBrowser.openHome();}});
+        ytFromPlayer = true; ytBrowser.setVisibility(View.VISIBLE); ytBrowser.bringToFront(); ytBrowser.openHome();}});
         btnMode.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMainMenu();}});
         btnTracks.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showTracksHubMenu();}});
         btnQuality.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showQualityMenu();}});
@@ -473,7 +502,7 @@ public class MainActivity extends Activity {
                 if (dir != lastDir) {
                     lastDir = dir;
                     final boolean toLand = (dir == 1 || dir == 2);
-                    setRequestedOrientation(dir == 1 ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : (dir == 2 ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+                    
                     glView.postDelayed(new Runnable(){public void run(){
                         boolean isWide = renderer.getAspectRatio() >= 1.70f;
                         applyScreenScale((toLand && isWide) ? 2 : 0);
@@ -595,7 +624,7 @@ public class MainActivity extends Activity {
         card.addView(statsRow);
         card.addView(LiquidGlass.makeRow(this, "▣", Lang.t("local_vids"), "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openGal();}}));
         card.addView(LiquidGlass.makeRow(this, "▶", "YouTube", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}}));
+        ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}}));
         card.addView(LiquidGlass.makeRow(this, "🔗", Lang.t("link"), "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openLinkDialog();}}));
         d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
         if (d.getWindow()!=null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -1003,7 +1032,7 @@ public class MainActivity extends Activity {
         String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_EXTERNAL_STORAGE;
         if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{p}, 10); return; }
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        setRequestedOrientation(isTv ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT); gallery.reload(MainActivity.this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
+         gallery.reload(MainActivity.this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
     }
 
     private void handleIntent(Intent in) {
@@ -1052,26 +1081,26 @@ public class MainActivity extends Activity {
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) { if (ytFromPlayer) { ytFromPlayer = false; ytBrowser.setVisibility(View.GONE); return; }
             ytBrowser.setVisibility(View.GONE);
-            if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (!isTv) 
             if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) {
             if (webSniffer.goBackInPage()) return;
             webSniffer.setVisibility(View.GONE);
-            if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (!isTv) 
             if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (gallery != null && gallery.getVisibility() == View.VISIBLE) {
             gallery.setVisibility(View.GONE);
-            if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (!isTv) 
             if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI(); }
             return;
         }
         if (homeDashboard != null && homeDashboard.getVisibility() != View.VISIBLE) {
             if (engine != null) engine.pause();
-            if (!isTv) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (!isTv) 
             homeDashboard.refreshUI();
             homeDashboard.setVisibility(View.VISIBLE); homeDashboard.refreshUI();
             return;

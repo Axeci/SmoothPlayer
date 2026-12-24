@@ -297,18 +297,21 @@ public class ExoEngine {
             player.play();
             final long basePos = Math.max(0L, startMs);
             mainHandler.removeCallbacksAndMessages(null);
-            mainHandler.postDelayed(new Runnable() {
+            Runnable unstuckTask = new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        if (player != null && !userPaused && player.getCurrentPosition() <= basePos + 80) {
-                            player.seekTo(basePos);
+                        if (player != null && !userPaused && player.getCurrentPosition() <= basePos + 120) {
+                            long nudge = basePos + 150L;
+                            player.seekTo(nudge);
                             player.setPlayWhenReady(true);
                             player.play();
                         }
                     } catch (Throwable ignored) {}
                 }
-            }, 1150);
+            };
+            mainHandler.postDelayed(unstuckTask, 950);
+            mainHandler.postDelayed(unstuckTask, 2200);
         } catch (Throwable ignored) {}
     }
 
