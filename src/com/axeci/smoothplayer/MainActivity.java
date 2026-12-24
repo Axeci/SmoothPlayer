@@ -115,10 +115,20 @@ public class MainActivity extends Activity {
                                     try {
                                         Thread.sleep(1000);
                                         if (engine != null) {
-                                            long cur = engine.getCurrentPosition();
-                                            long dur = engine.getDuration();
-                                            fpw.println("[TICK] " + engine.getDebugState() + " delta=" + (lastP >= 0 ? (cur - lastP) : 0));
-                                            lastP = cur;
+                                            final long prevP = lastP;
+                                            final long[] holder = new long[]{-1};
+                                            runOnUiThread(new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    try {
+                                                        long cur = engine.getCurrentPosition();
+                                                        holder[0] = cur;
+                                                        fpw.println("[TICK] " + engine.getDebugState() + " delta=" + (prevP >= 0 ? (cur - prevP) : 0));
+                                                    } catch (Throwable ignored) {}
+                                                }
+                                            });
+                                            Thread.sleep(100);
+                                            if (holder[0] >= 0) lastP = holder[0];
                                         }
                                     } catch (InterruptedException ie) { break; }
                                     catch (Throwable ignored) {}

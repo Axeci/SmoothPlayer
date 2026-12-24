@@ -71,9 +71,18 @@ public class ExoEngine {
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
-        DefaultRenderersFactory rf = new DefaultRenderersFactory(appCtx)
-            .setEnableDecoderFallback(true)
-            ;
+        DefaultRenderersFactory rf = new DefaultRenderersFactory(appCtx) {
+            @Override
+            protected androidx.media3.exoplayer.audio.AudioSink buildAudioSink(
+                    android.content.Context context,
+                    boolean enableFloatOutput,
+                    boolean enableAudioTrackPlaybackParams) {
+                return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(false)
+                        .setEnableAudioTrackPlaybackParams(false)
+                        .build();
+            }
+        }.setEnableDecoderFallback(true);
         player = new ExoPlayer.Builder(appCtx, rf)
             .setMediaSourceFactory(mediaFactory)
             .setLoadControl(loadControl)
