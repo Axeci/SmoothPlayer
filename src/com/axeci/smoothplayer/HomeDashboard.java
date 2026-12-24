@@ -310,4 +310,32 @@ public class HomeDashboard extends FrameLayout {
     }
 
     private int dp(Context c, int v) { return (int)(v * c.getResources().getDisplayMetrics().density); }
+
+    private void showLiquidGlassEditorDialog() {
+        final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
+        final android.app.Dialog ed = new android.app.Dialog(ctx); ed.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (ed.getWindow() != null) { ed.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); ed.getWindow().setDimAmount(0.10f); }
+        ScrollView sv = new ScrollView(ctx); final LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
+        TextView hdr = new TextView(ctx); hdr.setText("💧  " + Lang.t("lg_edit")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
+        final String[] labels = new String[]{ Lang.t("lg_refract"), Lang.t("lg_blur"), Lang.t("lg_spec"), Lang.t("lg_tint"), Lang.t("lg_radius") };
+        final String[] keys = new String[]{"lg_refract", "lg_blur", "lg_spec", "lg_tint", "lg_radius"};
+        final int[] defs = new int[]{55, 60, 65, 35, 24}, maxs = new int[]{100, 100, 100, 100, 38};
+        for (int i = 0; i < keys.length; i++) {
+            final int idx = i; int curVal = sp.getInt(keys[idx], defs[idx]);
+            final TextView lbl = new TextView(ctx); lbl.setText(labels[idx] + ": " + curVal + (idx == 4 ? " dp" : "%")); lbl.setTextSize(13f); LiquidGlass.styleGlassText(lbl, false); lbl.setPadding(0, dp(ctx, 6), 0, dp(ctx, 4)); card.addView(lbl);
+            SeekBar sb = new SeekBar(ctx); LiquidGlass.styleModernSlider(sb, ctx); sb.setMax(maxs[idx]); sb.setProgress(curVal);
+            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s, int p, boolean u) { int val = (idx == 4) ? Math.max(6, p) : p; lbl.setText(labels[idx] + ": " + val + (idx == 4 ? " dp" : "%")); sp.edit().putInt(keys[idx], val).apply(); card.setBackground(LiquidGlass.panelBg(24, ctx)); refreshUI(); }
+                public void onStartTrackingTouch(SeekBar s) {}
+                public void onStopTrackingTouch(SeekBar s) { if (actions != null) actions.onThemeOrDefaultsChanged(); }
+            });
+            card.addView(sb);
+        }
+        card.addView(LiquidGlass.makeRow(ctx, "↺", Lang.t("lg_reset"), "", new View.OnClickListener() {
+            public void onClick(View v) { SharedPreferences.Editor e = sp.edit(); for (int i = 0; i < keys.length; i++) e.putInt(keys[i], defs[i]); e.apply(); ed.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showLiquidGlassEditorDialog(); }
+        }));
+        sv.addView(card); ed.setContentView(sv); ed.show();
+    }
+
 }
