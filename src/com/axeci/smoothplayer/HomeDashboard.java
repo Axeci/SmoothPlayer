@@ -288,7 +288,7 @@ public class HomeDashboard extends FrameLayout {
                 int nx = 0;
                 String c = sp.getString("app_lang", "auto");
                 for (int i = 0; i < lCodes.length; i++) if (lCodes[i].equals(c)) nx = (i + 1) % lCodes.length;
-                Lang.setCode(ctx, lCodes[nx]);
+                Lang.setCode(ctx, lCodes[nx]); if (ctx instanceof android.app.Activity) { ((android.app.Activity) ctx).recreate(); }
                 d.dismiss(); refreshUI(); showSettingsDialog();
             }
         }));

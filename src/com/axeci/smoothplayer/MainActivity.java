@@ -616,7 +616,7 @@ public class MainActivity extends Activity {
             final int idx = i;
             boolean isGen = Lang.t("auto_3571a788").equals(items[i]);
             boolean isMemc = "MEMC".equals(items[i]);
-            String subTxt = isGen ? ("X" + renderer.getLsfgMult() + " " + Lang.t("hold")) : (isMemc ? (renderer.getMemcTargetFps() + " FPS (Mantener)") : "");
+            String subTxt = isGen ? ("X" + renderer.getLsfgMult() + " " + Lang.t("hold")) : (isMemc ? (renderer.getMemcTargetFps() + " FPS " + Lang.t("hold")) : "");
             LinearLayout row = LiquidGlass.makeRow(this, i == sel ? "✓" : "  ", items[i], subTxt, new View.OnClickListener(){public void onClick(View v){cb.accept(idx);d.dismiss();}});
             if (isGen) {
                 row.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){d.dismiss();showGenMultMenu();return true;}});
