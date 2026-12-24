@@ -112,6 +112,29 @@ public class Lang {
         D.put("auto_4538a9cb", new String[]{"No se pudo cargar este video", "Could not load this video", "无法加载此视频", "Não foi possível carregar este vídeo"});
         D.put("auto_5de04fbe", new String[]{"Cuenta de Google conectada", "Cuenta de Google conectada", "Cuenta de Google conectada", "Cuenta de Google conectada"});
         D.put("auto_b4e4adaf", new String[]{"Iniciar sesión en YouTube", "Iniciar sesión en YouTube", "Iniciar sesión en YouTube", "Iniciar sesión en YouTube"});
+        D.put("ex_0", new String[]{"Modo claro (Liquid Glass)", "Light mode (Liquid Glass)", "浅色模式 (毛玻璃)", "Modo claro (Liquid Glass)"});
+        D.put("ex_1", new String[]{"Modo oscuro (Liquid Glass)", "Dark mode (Liquid Glass)", "深色模式 (毛玻璃)", "Modo escuro (Liquid Glass)"});
+        D.put("ex_2", new String[]{"Quitar fondo personalizado", "Remove custom wallpaper", "移除自定义壁纸", "Remover papel de parede personalizado"});
+        D.put("ex_3", new String[]{"Visibilidad del fondo: ", "Wallpaper visibility: ", "壁纸可见度：", "Visibilidade do fundo: "});
+        D.put("ex_4", new String[]{"Multiplicador Generar", "Generate Multiplier", "生成倍增器", "Multiplicador Gerar"});
+        D.put("ex_5", new String[]{"Idioma", "Language", "语言", "Idioma"});
+        D.put("ex_6", new String[]{"Rosa Pixel", "Pixel Pink", "像素粉", "Rosa Pixel"});
+        D.put("ex_7", new String[]{"Nativo Off", "Native Off", "原生关闭", "Nativo Desligado"});
+        D.put("ex_8", new String[]{"Pantalla completa", "Full screen", "全屏", "Tela cheia"});
+        D.put("ex_9", new String[]{"Mis Videos", "My Videos", "我的视频", "Meus Vídeos"});
+        D.put("ex_10", new String[]{"Cerrar", "Close", "关闭", "Fechar"});
+        D.put("ex_11", new String[]{"Menú", "Menu", "菜单", "Menu"});
+        D.put("ex_12", new String[]{"Inicio", "Home", "首页", "Início"});
+        D.put("ex_13", new String[]{"Buscar en YouTube", "Search YouTube", "在 YouTube 上搜索", "Pesquisar no YouTube"});
+        D.put("ex_14", new String[]{"Cuenta", "Account", "账号", "Conta"});
+        D.put("ex_15", new String[]{"FPS Fuente / Salida", "Source / Output FPS", "源 / 输出帧率", "FPS Origem / Saída"});
+        D.put("ex_16", new String[]{"Pérdida de FPS y caídos", "FPS loss & dropped frames", "丢帧与帧率下降", "Perda de FPS e quadros perdidos"});
+        D.put("ex_17", new String[]{"Calidad y resolución", "Quality & resolution", "画质与分辨率", "Qualidade e resolução"});
+        D.put("ex_18", new String[]{"Códec Video y Audio", "Video & Audio Codec", "视频与音频编解码器", "Codec de Vídeo e Áudio"});
+        D.put("ex_19", new String[]{"Bitrate y Búfer", "Bitrate & Buffer", "码率与缓冲", "Taxa de bits e Buffer"});
+        D.put("ex_20", new String[]{"Motor activo (MEMC / GPU)", "Active Engine (MEMC / GPU)", "活动引擎 (MEMC / GPU)", "Motor ativo (MEMC / GPU)"});
+        D.put("ex_21", new String[]{"Pega o escribe el enlace web...", "Paste or type web link...", "粘贴或输入网页链接...", "Cole ou digite o link da web..."});
+        D.put("ex_22", new String[]{"Pega un enlace web en la barra superior y reproduce el video para detectarlo", "Paste a web link in the top bar and play the video to detect it", "在顶部栏粘贴网页链接并播放视频以检测", "Cole um link da web na barra superior e reproduza o vídeo para detectá-lo"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 
