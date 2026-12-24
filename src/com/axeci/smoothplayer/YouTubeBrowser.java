@@ -104,7 +104,7 @@ public class YouTubeBrowser extends FrameLayout {
         sel.setCornerRadius(dp(ctx, 12));
         sel.setStroke(dp(ctx, 3), 0xFFFFFFFF);
         listView.setSelector(sel);
-        listView.setDrawSelectorOnTop(true); listView.setDividerHeight(dp(ctx, 14));
+        listView.setDrawSelectorOnTop(true); listView.setDividerHeight(0);
         listView.setPadding(0, dp(ctx, 4), 0, dp(ctx, 20)); listView.setClipToPadding(false);
         listView.setFocusable(true);
         listView.setItemsCanFocus(false);
@@ -138,7 +138,7 @@ public class YouTubeBrowser extends FrameLayout {
                 LinearLayout info = new LinearLayout(ctx); info.setOrientation(LinearLayout.VERTICAL);
                 info.setBackground(LiquidGlass.panelBg(18, ctx));
                 LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
-                infoLp.setMargins(dp(ctx, 8), dp(ctx, 6), dp(ctx, 8), dp(ctx, 2));
+                infoLp.setMargins(0, 0, 0, 0);
                 info.setLayoutParams(infoLp);
                 info.setPadding(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
                 TextView tvT = new TextView(ctx); tvT.setText(it.title); LiquidGlass.styleGlassText(tvT, true);
