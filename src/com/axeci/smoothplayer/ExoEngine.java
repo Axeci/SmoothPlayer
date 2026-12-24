@@ -34,6 +34,7 @@ import java.util.Map;
 import android.webkit.CookieManager;
 
 public class ExoEngine {
+    private long pendingSeekMs = -1L;
     private volatile boolean userPaused = false;
     private volatile boolean initialFlushDone = false;
     private volatile boolean initialAutoUnstuckDone = false;
