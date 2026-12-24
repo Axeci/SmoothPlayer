@@ -57,7 +57,7 @@ public class ExoEngine {
 
             sock = new java.net.Socket();
             sock.setTcpNoDelay(true);
-            sock.setSoTimeout(30000);
+            sock.setSoTimeout(45000);
             sock.connect(new java.net.InetSocketAddress(host, port), 10000);
 
             StringBuilder req = new StringBuilder();
@@ -92,6 +92,14 @@ public class ExoEngine {
                     respHeaders.put(k, java.util.Collections.singletonList(v));
                     if (k.equalsIgnoreCase("Content-Length")) {
                         try { contentLen = Long.parseLong(v); } catch (Throwable ignored) {}
+                    } else if (k.equalsIgnoreCase("Content-Range") && contentLen == C.LENGTH_UNSET) {
+                        int slash = v.lastIndexOf('/');
+                        if (slash > 0) {
+                            try {
+                                long tot = Long.parseLong(v.substring(slash + 1).trim());
+                                contentLen = tot - spec.position;
+                            } catch (Throwable ignored) {}
+                        }
                     }
                 }
             }

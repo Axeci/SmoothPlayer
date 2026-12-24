@@ -443,7 +443,7 @@ public class MainActivity extends Activity {
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar sb, int p, boolean u){if(u){}}
             public void onStartTrackingTouch(SeekBar sb){dragging=true;}
-            public void onStopTrackingTouch(SeekBar sb){dragging=false;}
+            public void onStopTrackingTouch(SeekBar sb){dragging=false;if(engine!=null&&engine.getDuration()>0){engine.seekTo((engine.getDuration()*sb.getProgress())/1000);engine.play();}}
         });
 
                 new OrientationEventListener(this) {
