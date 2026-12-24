@@ -36,6 +36,8 @@ import android.webkit.CookieManager;
 public class ExoEngine {
     private volatile boolean userPaused = false;
     public volatile String lastErrorStr = "none";
+    public volatile String stremioNetStatus = "Conectando torrent...";
+    public boolean isBuffering() { return player != null && player.getPlaybackState() == Player.STATE_BUFFERING && player.getPlayWhenReady(); }
     public interface Listener {
         void onVideoSize(int w, int h);
         void onReady();
@@ -197,7 +199,20 @@ public class ExoEngine {
                             java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(statsUrl).openConnection();
                             c.setConnectTimeout(1500);
                             c.setReadTimeout(1500);
-                            c.getResponseCode();
+                            if (c.getResponseCode() == 200) {
+                                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream()));
+                                StringBuilder sb = new StringBuilder();
+                                String ln;
+                                while ((ln = r.readLine()) != null) sb.append(ln);
+                                r.close();
+                                org.json.JSONObject j = new org.json.JSONObject(sb.toString());
+                                double spd = j.optDouble("downloadSpeed", 0);
+                                int peers = j.optInt("peers", 0);
+                                String spdStr = spd >= 1048576 ? String.format(java.util.Locale.US, "%.1f MB/s", spd / 1048576.0)
+                                              : spd >= 1024 ? String.format(java.util.Locale.US, "%.0f KB/s", spd / 1024.0)
+                                              : "0 KB/s";
+                                stremioNetStatus = "Descargando: " + spdStr + " · " + peers + " peers";
+                            }
                             c.disconnect();
                         } catch (Throwable ignored) {}
                         Thread.sleep(1000);
