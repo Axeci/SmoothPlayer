@@ -638,8 +638,10 @@ public class MainActivity extends Activity {
                 d.dismiss(); showQualityMenu();
             }}));
         }
+        }}));
         card.addView(LiquidGlass.makeRow(this, "🎨", Lang.t("color"), Math.round(renderer.getContrast()*100) + "% / " + Math.round(renderer.getSaturation()*100) + "% ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showColorDialog();
+        }}));
         }}));
         card.addView(LiquidGlass.makeRow(this, "⛶", Lang.t("screen_fit"), sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showGlassSelect(Lang.t("screen_fit"), sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
@@ -667,8 +669,14 @@ public class MainActivity extends Activity {
         TextView h = new TextView(this); h.setText(title); h.setTextColor(Color.WHITE); h.setTextSize(15); h.setTypeface(Typeface.DEFAULT_BOLD); h.setPadding(0,0,0,dp(10)); card.addView(h);
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
-            String subTxt = "";
-            LinearLayout row = LiquidGlass.makeRow(this, i == sel ? "✓" : "  ", items[i], subTxt, new View.OnClickListener(){public void onClick(View v){cb.accept(idx);d.dismiss();}});});
+            boolean isGen = Lang.t("auto_3571a788").equals(items[i]);
+            boolean isMemc = "MEMC".equals(items[i]);
+            String subTxt = isGen ? ("X" + renderer.getLsfgMult() + " " + Lang.t("hold")) : (isMemc ? (renderer.getMemcTargetFps() + " FPS " + Lang.t("hold")) : "");
+            LinearLayout row = LiquidGlass.makeRow(this, i == sel ? "✓" : "  ", items[i], subTxt, new View.OnClickListener(){public void onClick(View v){cb.accept(idx);d.dismiss();}});
+            if (isGen) {
+                row.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){d.dismiss();showGenMultMenu();return true;}});
+            } else if (isMemc) {
+                row.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){d.dismiss();showMemcTargetMenu();return true;}});
             }
             card.addView(row);
         }
