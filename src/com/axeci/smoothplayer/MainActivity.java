@@ -221,7 +221,7 @@ public class MainActivity extends Activity {
         glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
         root.addView(glView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
 
-        hud = new RelativeLayout(this); hud.setBackgroundColor(0x55000000);
+        hud = new RelativeLayout(this); hud.setBackgroundColor(0);
         LinearLayout tl = new LinearLayout(this); tl.setId(View.generateViewId()); tl.setOrientation(LinearLayout.HORIZONTAL);
         btnYt = pillBtn("YouTube"); tl.addView(btnYt, new LinearLayout.LayoutParams(-2, dp(32)));
         btnMode = pillBtn(Lang.t("menu_btn")); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);

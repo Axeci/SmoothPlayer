@@ -41,9 +41,9 @@ public class YouTubeBrowser extends FrameLayout {
     private String pendingTitle = "YouTube", capturedVideoUrl = "";
 
     public YouTubeBrowser(final Context ctx, final OnStreamCaptured cb) {
-        super(ctx); this.callback = cb; setBackgroundColor(0xFF0A0D14);
+        super(ctx); this.callback = cb; LiquidGlass.applyBackdrop(this);
         LinearLayout mainCol = new LinearLayout(ctx); mainCol.setOrientation(LinearLayout.VERTICAL);
-        mainCol.setBackgroundColor(0xFF0A0D14);
+        mainCol.LiquidGlass.applyBackdrop(this);
 
         LinearLayout topBar = new LinearLayout(ctx); topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -124,7 +124,7 @@ public class YouTubeBrowser extends FrameLayout {
                 card.setOrientation(isLand ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
                 card.setGravity(Gravity.CENTER_VERTICAL);
                 card.setPadding(isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 8) : 0, isLand ? dp(ctx, 14) : 0, isLand ? dp(ctx, 8) : 0);
-                card.setBackgroundColor(0xFF090B10);
+                card.setBackgroundColor(0);
 
                 final ImageView th = new ImageView(ctx);
                 th.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -259,7 +259,7 @@ public class YouTubeBrowser extends FrameLayout {
         addView(accountSheet, new LayoutParams(-1, -2, Gravity.BOTTOM));
 
         loginContainer = new LinearLayout(ctx); loginContainer.setOrientation(LinearLayout.VERTICAL);
-        loginContainer.setBackgroundColor(0xFF0A0D14); loginContainer.setVisibility(8);
+        loginContainer.LiquidGlass.applyBackdrop(this); loginContainer.setVisibility(8);
         Button btnDone = makePill(ctx, "Listo • Volver a YouTube", true, false);
         btnDone.setOnClickListener(new OnClickListener() { public void onClick(View v) { loginContainer.setVisibility(8); loadSection(""); } });
         LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(-1, dp(ctx, 38)); dlLp.setMargins(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));

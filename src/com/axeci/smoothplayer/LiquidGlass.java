@@ -250,4 +250,34 @@ public class LiquidGlass {
         tv.setShadowLayer(3.5f, 0f, 1.5f, 0x55000000);
     }
 
+
+    public static void applyBackdrop(final View v) {
+        if (v == null) return;
+        final Context c = v.getContext();
+        final Bitmap bmp = getBackdropBitmap();
+        final android.graphics.drawable.Drawable glassOverlay = panelBg(0, c);
+        v.setBackground(new android.graphics.drawable.Drawable() {
+            @Override
+            public void draw(Canvas canvas) {
+                Rect b = getBounds();
+                if (b.width() <= 0 || b.height() <= 0) return;
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+                p.setColor(0xFF0A0D14);
+                canvas.drawRect(b, p);
+                if (bmp != null && !bmp.isRecycled()) {
+                    float scale = Math.max((float) b.width() / bmp.getWidth(), (float) b.height() / bmp.getHeight());
+                    float dw = bmp.getWidth() * scale, dh = bmp.getHeight() * scale;
+                    canvas.drawBitmap(bmp, null, new RectF(b.left + (b.width() - dw) * 0.5f, b.top + (b.height() - dh) * 0.5f, b.left + (b.width() + dw) * 0.5f, b.top + (b.height() + dh) * 0.5f), p);
+                    p.setColor(0x55080B10);
+                    canvas.drawRect(b, p);
+                }
+                glassOverlay.setBounds(b);
+                glassOverlay.draw(canvas);
+            }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(ColorFilter cf) {}
+            @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+        });
+    }
+
 }
