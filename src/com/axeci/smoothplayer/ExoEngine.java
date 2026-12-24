@@ -35,10 +35,10 @@ import android.webkit.CookieManager;
 
 public class ExoEngine {
 
-    private static class StremioWindowDataSource implements DataSource {
+    private static class StremioWindowDataSource implements androidx.media3.datasource.DataSource {
         private static final long CHUNK = 4L * 1024L * 1024L;
         private final DefaultHttpDataSource base;
-        private DataSpec origSpec;
+        private androidx.media3.datasource.DataSpec origSpec;
         private long pos;
         private long remaining;
 
@@ -48,15 +48,12 @@ public class ExoEngine {
         public void addTransferListener(androidx.media3.datasource.TransferListener l) { base.addTransferListener(l); }
 
         @Override
-        public long open(DataSpec spec) throws java.io.IOException {
+        public long open(androidx.media3.datasource.DataSpec spec) throws java.io.IOException {
             this.origSpec = spec;
             this.pos = spec.position;
+            this.remaining = spec.length;
             long len = openChunk();
-            if (spec.length != C.LENGTH_UNSET) {
-                this.remaining = spec.length;
-                return spec.length;
-            }
-            return len;
+            return (spec.length != C.LENGTH_UNSET) ? spec.length : len;
         }
 
         private long openChunk() throws java.io.IOException {
@@ -65,9 +62,8 @@ public class ExoEngine {
             if (origSpec.length != C.LENGTH_UNSET && remaining > 0 && remaining < CHUNK) {
                 reqLen = remaining;
             }
-            DataSpec sub = origSpec.buildUpon().setPosition(pos).setLength(reqLen).build();
-            long res = base.open(sub);
-            return res;
+            androidx.media3.datasource.DataSpec sub = origSpec.buildUpon().setPosition(pos).setLength(reqLen).build();
+            return base.open(sub);
         }
 
         @Override
@@ -254,9 +250,9 @@ public class ExoEngine {
                     .setDefaultRequestProperties(h);
             DefaultExtractorsFactory ef = new DefaultExtractorsFactory();
             mediaFactory = new DefaultMediaSourceFactory(appCtx, ef)
-                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new DataSource.Factory() {
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new androidx.media3.datasource.DataSource.Factory() {
                 @Override
-                public DataSource createDataSource() {
+                public androidx.media3.datasource.DataSource createDataSource() {
                     DefaultHttpDataSource d = hf.createDataSource();
                     if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) {
                         return new StremioWindowDataSource(d);
@@ -298,16 +294,7 @@ public class ExoEngine {
                     .setConnectTimeoutMs(12000)
                     .setReadTimeoutMs(15000)
                     .setDefaultRequestProperties(h);
-            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new DataSource.Factory() {
-                @Override
-                public DataSource createDataSource() {
-                    DefaultHttpDataSource d = hf.createDataSource();
-                    if (lowU.contains("127.0.0.1") || lowU.contains("localhost")) {
-                        return new StremioWindowDataSource(d);
-                    }
-                    return d;
-                }
-            })).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
+            mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf)).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(10));
             MediaSource vSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(videoUrl)));
             if (audioUrl != null && !audioUrl.isEmpty()) {
                 MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
