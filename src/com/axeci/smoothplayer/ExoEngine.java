@@ -241,7 +241,7 @@ public class ExoEngine {
             player.setPlayWhenReady(true);
             player.play();
         } catch (Throwable t) {
-            if (listener != null) listener.onError(String.valueOf(t.getMessage()));
+            
         }
     }
 
