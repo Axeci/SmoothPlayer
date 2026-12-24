@@ -245,7 +245,7 @@ public class HomeDashboard extends FrameLayout {
         lblVis.setPadding(dp(ctx, 16), dp(ctx, 6), dp(ctx, 16), dp(ctx, 4));
         card.addView(lblVis);
 
-        SeekBar sbVis = new SeekBar(ctx) { { LiquidGlass.styleModernSlider(this, ctx); } }; LiquidGlass.styleModernSlider(sbVis, ctx);
+        SeekBar sbVis = new SeekBar(ctx); LiquidGlass.styleModernSlider(sbVis, ctx);
         sbVis.setMax(100);
         sbVis.setProgress(sp.getInt("home_wall_alpha", 55));
         sbVis.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
