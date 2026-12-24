@@ -166,7 +166,7 @@ public class HomeDashboard extends FrameLayout {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.BOTTOM);
         card.setPadding(dp(c, 18), dp(c, 16), dp(c, 18), dp(c, 16));
-        android.graphics.drawable.Drawable glassBg = LiquidGlass.panelBg(26, c);
+        android.graphics.drawable.Drawable glassBg = large ? LiquidGlass.panelBgTinted(26, c, 0x4D1322) : LiquidGlass.panelBg(26, c);
         card.setBackground(glassBg);
         LiquidGlass.applyTvFocus(card, glassBg, 26);
         card.setOnClickListener(l);

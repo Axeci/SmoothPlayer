@@ -280,4 +280,40 @@ public class LiquidGlass {
         });
     }
 
+
+    public static android.graphics.drawable.Drawable panelBgTinted(final float rDp, final Context c, final int tintRgb) {
+        final android.graphics.drawable.Drawable base = panelBg(rDp, c);
+        final float d = c.getResources().getDisplayMetrics().density;
+        final int customR = getRadiusDp(c);
+        final int tint = getTintAmt(c);
+        final int spec = getSpecular(c);
+        return new android.graphics.drawable.Drawable() {
+            @Override
+            public void draw(Canvas canvas) {
+                base.setBounds(getBounds());
+                base.draw(canvas);
+                Rect b = getBounds();
+                if (b.width() <= 0 || b.height() <= 0) return;
+                float baseR = (rDp >= 20f) ? customR : Math.min(rDp, customR);
+                float r = Math.min(baseR * d, Math.min(b.width(), b.height()) * 0.48f);
+                RectF rect = new RectF(b.left + 0.5f, b.top + 0.5f, b.right - 0.5f, b.bottom - 0.5f);
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                int aFill = Math.min(185, 55 + (tint * 95) / 100);
+                p.setStyle(Paint.Style.FILL);
+                p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+                    new int[]{(aFill << 24) | (tintRgb & 0x00FFFFFF), (Math.min(210, aFill + 25) << 24) | 0x240911, ((aFill * 3 / 4) << 24) | (tintRgb & 0x00FFFFFF)},
+                    new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, r, r, p);
+                int aRim = Math.min(220, 75 + (spec * 120) / 100);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.3f * d);
+                p.setColor((aRim << 24) | 0xFF7A96);
+                canvas.drawRoundRect(rect, r, r, p);
+            }
+            @Override public void setAlpha(int a) {}
+            @Override public void setColorFilter(ColorFilter cf) {}
+            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        };
+    }
+
 }
