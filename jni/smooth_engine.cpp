@@ -1,266 +1,212 @@
 #include <jni.h>
 #include <stdint.h>
-#include <stddef.h>
-#include <dlfcn.h>
-
-typedef unsigned int GLenum;
-typedef unsigned int GLuint;
-typedef int GLint;
-typedef int GLsizei;
-typedef char GLchar;
-
-#define GL_FRAGMENT_SHADER 0x8B30
-#define GL_VERTEX_SHADER   0x8B31
-
-typedef GLuint (*PFN_glCreateShader)(GLenum);
-typedef void (*PFN_glShaderSource)(GLuint, GLsizei, const GLchar *const*, const GLint *);
-typedef void (*PFN_glCompileShader)(GLuint);
-typedef GLuint (*PFN_glCreateProgram)(void);
-typedef void (*PFN_glAttachShader)(GLuint, GLuint);
-typedef void (*PFN_glLinkProgram)(GLuint);
-
-static const char* VERTEX_SHADER =
-"attribute vec4 aPosition;\n"
-"attribute vec2 aTexCoord;\n"
-"varying vec2 vTexCoord;\n"
-"void main() {\n"
-"    gl_Position = aPosition;\n"
-"    vTexCoord = aTexCoord;\n"
-"}\n";
-
-static const char* FRAGMENT_SHADER =
-"#extension GL_OES_EGL_image_external : require\n"
-"precision mediump float;\n"
-"varying vec2 vTexCoord;\n"
-"uniform samplerExternalOES uCurrTex;\n"
-"uniform sampler2D uPrevTex;\n"
-"uniform sampler2D uMemcTex;\n"
-"uniform sampler2D uMemcTex;\n"
-"uniform float uBlendFactor;\n"
-"uniform int uMode;\n"
-"uniform int uReconMode;\n"
-"uniform float uContrast;\n"
-"uniform float uSaturation;\n"
-"uniform float uSharpness;\n"
-"uniform vec2 uTexelSize;\n"
-"vec4 samplePrev(vec2 uv) {\n"
-"    vec2 c = clamp(uv, 0.001, 0.999);\n"
-"    return texture2D(uPrevTex, vec2(c.x, 1.0 - c.y));\n"
-"}\n"
-"void main() {\n"
-"    vec4 curr = texture2D(uCurrTex, vTexCoord);\n"
-"    gl_FragColor = curr;\n"
-"    if (uMode != 0 && uBlendFactor > 0.01) {\n"
-"        vec4 prev = samplePrev(vTexCoord);\n"
-"        if (uMode == 1 || uMode == 2) {\n"
-"            float th = (uMode == 2) ? 0.14 : 0.16;\n"
-"            float mask = 1.0 - smoothstep(0.02, th, length(curr.rgb - prev.rgb));\n"
-"            gl_FragColor = mix(curr, mix(prev, curr, uBlendFactor), mask);\n"
-"        } else if (uMode == 3) {\n"
-"            vec3 diffRgb = abs(curr.rgb - prev.rgb);\n"
-"            float diff = max(diffRgb.r, max(diffRgb.g, diffRgb.b));\n"
-"            float antiGhost = 1.0 - smoothstep(0.04, 0.16, diff);\n"
-"            float p = (uGenMult >= 4) ? 0.80 : (uGenMult == 3 ? 0.90 : 1.0);\n"
-"            float t = clamp(pow(max(0.001, uBlendFactor), p), 0.0, 1.0);\n"
-"            float gain = (uGenMult >= 4) ? 0.95 : (uGenMult == 3 ? 0.85 : 0.72);\n"
-"            gl_FragColor = mix(curr, mix(prev, curr, t), antiGhost * gain);\n"
-"        } else if (uMode == 4) {\n"
-"            vec4 mv = texture2D(uMemcTex, clamp(vTexCoord, 0.001, 0.999));\n"
-"            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(10.0 / 256.0, 10.0 / 144.0);\n"
-"            float conf = mv.b;\n"
-"            float t = clamp(uBlendFactor, 0.0, 1.0);\n"
-"            vec2 uvF = clamp(vTexCoord - vel * t, 0.001, 0.999);\n"
-"            vec2 uvB = clamp(vTexCoord + vel * (1.0 - t), 0.001, 0.999);\n"
-"            vec4 pWarp = samplePrev(uvF);\n"
-"            vec4 cWarp = texture2D(uCurrTex, uvB);\n"
-"            float sad = length(pWarp.rgb - cWarp.rgb);\n"
-"            float w = conf * (1.0 - smoothstep(0.08, 0.35, sad));\n"
-"            vec4 comp = mix(pWarp, cWarp, t);\n"
-"            vec4 fallback = mix(curr, prev, (1.0 - t) * 0.25);\n"
-"            gl_FragColor = mix(fallback, comp, w);\n"
-"        } else if (uMode == 4) {\n"
-"            vec4 mv = texture2D(uMemcTex, clamp(vTexCoord, 0.001, 0.999));\n"
-"            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(6.0 / 128.0, 6.0 / 72.0);\n"
-"            float conf = mv.b;\n"
-"            float t = clamp(uBlendFactor, 0.0, 1.0);\n"
-"            vec2 uvF = clamp(vTexCoord - vel * t, 0.001, 0.999);\n"
-"            vec2 uvB = clamp(vTexCoord + vel * (1.0 - t), 0.001, 0.999);\n"
-"            vec4 pWarp = samplePrev(uvF);\n"
-"            vec4 cWarp = texture2D(uCurrTex, uvB);\n"
-"            float sad = length(pWarp.rgb - cWarp.rgb);\n"
-"            float w = conf * (1.0 - smoothstep(0.08, 0.35, sad));\n"
-"            vec4 comp = mix(pWarp, cWarp, t);\n"
-"            vec4 fallback = mix(curr, prev, (1.0 - t) * 0.25);\n"
-"            gl_FragColor = mix(fallback, comp, w);\n"
-"        }\n"
-"    }\n"
-"    vec3 rgb = gl_FragColor.rgb;\n"
-"    vec2 px = max(uTexelSize, vec2(1.0 / 1280.0, 1.0 / 720.0));\n"
-"    if (uReconMode > 0) {\n"
-"        vec3 n = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0, -px.y), 0.001, 0.999)).rgb;\n"
-"        vec3 s = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0, px.y), 0.001, 0.999)).rgb;\n"
-"        vec3 e = texture2D(uCurrTex, clamp(vTexCoord + vec2(px.x, 0.0), 0.001, 0.999)).rgb;\n"
-"        vec3 w = texture2D(uCurrTex, clamp(vTexCoord + vec2(-px.x, 0.0), 0.001, 0.999)).rgb;\n"
-"        float wn = exp(-dot(n - rgb, n - rgb) * 38.0);\n"
-"        float ws = exp(-dot(s - rgb, s - rgb) * 38.0);\n"
-"        float we = exp(-dot(e - rgb, e - rgb) * 38.0);\n"
-"        float ww = exp(-dot(w - rgb, w - rgb) * 38.0);\n"
-"        vec3 deblock = (rgb * 2.0 + n * wn + s * ws + e * we + w * ww) / (2.0 + wn + ws + we + ww);\n"
-"        vec3 hiFreq = rgb - (n + s + e + w) * 0.25;\n"
-"        vec3 minN = min(rgb, min(min(n, s), min(e, w)));\n"
-"        vec3 maxN = max(rgb, max(max(n, s), max(e, w)));\n"
-"        vec3 detail = clamp(deblock + hiFreq * 0.55, minN, maxN);\n"
-"        if (uReconMode == 2) {\n"
-"            vec4 mv = texture2D(uMemcTex, clamp(vTexCoord, 0.001, 0.999));\n"
-"            vec2 vel = (mv.rg * 2.0 - 1.0) * vec2(10.0 / 256.0, 10.0 / 144.0);\n"
-"            vec3 prevAligned = samplePrev(clamp(vTexCoord - vel, 0.001, 0.999)).rgb;\n"
-"            float tSim = 1.0 - smoothstep(0.03, 0.16, length(prevAligned - detail));\n"
-"            detail = mix(detail, prevAligned, mv.b * tSim * 0.35);\n"
-"        }\n"
-"        rgb = detail;\n"
-"    }\n"
-"    if (uSharpness > 0.01) {\n"
-"        vec3 n = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0, -px.y), 0.001, 0.999)).rgb;\n"
-"        vec3 s = texture2D(uCurrTex, clamp(vTexCoord + vec2(0.0, px.y), 0.001, 0.999)).rgb;\n"
-"        vec3 e = texture2D(uCurrTex, clamp(vTexCoord + vec2(px.x, 0.0), 0.001, 0.999)).rgb;\n"
-"        vec3 w = texture2D(uCurrTex, clamp(vTexCoord + vec2(-px.x, 0.0), 0.001, 0.999)).rgb;\n"
-"        vec3 minN = min(rgb, min(min(n, s), min(e, w)));\n"
-"        vec3 maxN = max(rgb, max(max(n, s), max(e, w)));\n"
-"        rgb = clamp(rgb + (rgb - (n + s + e + w) * 0.25) * (uSharpness * 1.6), minN, maxN);\n"
-"    }\n"
-"    rgb = (rgb - 0.5) * uContrast + 0.5;\n"
-"    float lum = dot(rgb, vec3(0.299, 0.587, 0.114));\n"
-"    rgb = mix(vec3(lum), rgb, uSaturation);\n"
-"    gl_FragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0);\n"
-"}\n";
-
-extern "C" JNIEXPORT jint JNICALL Java_com_axeci_smoothplayer_NativeEngine_initShader(JNIEnv* env, jclass clazz) {
-    PFN_glCreateShader pCreateShader = (PFN_glCreateShader)dlsym(RTLD_DEFAULT, "glCreateShader");
-    PFN_glShaderSource pShaderSource = (PFN_glShaderSource)dlsym(RTLD_DEFAULT, "glShaderSource");
-    PFN_glCompileShader pCompileShader = (PFN_glCompileShader)dlsym(RTLD_DEFAULT, "glCompileShader");
-    PFN_glCreateProgram pCreateProgram = (PFN_glCreateProgram)dlsym(RTLD_DEFAULT, "glCreateProgram");
-    PFN_glAttachShader pAttachShader = (PFN_glAttachShader)dlsym(RTLD_DEFAULT, "glAttachShader");
-    PFN_glLinkProgram pLinkProgram = (PFN_glLinkProgram)dlsym(RTLD_DEFAULT, "glLinkProgram");
-    if (!pCreateShader || !pCreateProgram) return 0;
-    GLuint vs = pCreateShader(GL_VERTEX_SHADER); pShaderSource(vs, 1, &VERTEX_SHADER, NULL); pCompileShader(vs);
-    GLuint fs = pCreateShader(GL_FRAGMENT_SHADER); pShaderSource(fs, 1, &FRAGMENT_SHADER, NULL); pCompileShader(fs);
-    GLuint p = pCreateProgram(); pAttachShader(p, vs); pAttachShader(p, fs); pLinkProgram(p);
-    return (jint)p;
-}
-
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
+#include <pthread.h>
+#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+#include <arm_neon.h>
+#define HAS_NEON 1
+#else
+#define HAS_NEON 0
+#endif
 
-static uint8_t g_luma_prev[256 * 144];
-static uint8_t g_luma_curr[256 * 144];
-static float g_vx[32 * 18];
-static float g_vy[32 * 18];
-static float g_conf[32 * 18];
+static bool g_isTv = false;
+static uint8_t* g_yPrev = nullptr;
+static uint8_t* g_yCurr = nullptr;
+static uint8_t* g_yHalfP = nullptr;
+static uint8_t* g_yHalfC = nullptr;
+static float* g_mvX = nullptr;
+static float* g_mvY = nullptr;
+static uint8_t* g_conf = nullptr;
+static int g_allocW = 0, g_allocH = 0;
 
-extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativeComputeMemc(
-    JNIEnv* env, jclass clazz, jobject prevBuf, jobject currBuf, jobject outVecBuf) {
-    if (!prevBuf || !currBuf || !outVecBuf) return;
-    const uint8_t* pPrev = (const uint8_t*)env->GetDirectBufferAddress(prevBuf);
-    const uint8_t* pCurr = (const uint8_t*)env->GetDirectBufferAddress(currBuf);
-    uint8_t* pOut = (uint8_t*)env->GetDirectBufferAddress(outVecBuf);
-    if (!pPrev || !pCurr || !pOut) return;
+static void ensureBuffers(int w, int h) {
+    if (w == g_allocW && h == g_allocH && g_yPrev) return;
+    free(g_yPrev); free(g_yCurr); free(g_yHalfP); free(g_yHalfC);
+    free(g_mvX); free(g_mvY); free(g_conf);
+    int n = w * h, hn = (w / 2 + 2) * (h / 2 + 2), bn = (w / 8 + 4) * (h / 8 + 4);
+    g_yPrev = (uint8_t*)malloc(n); g_yCurr = (uint8_t*)malloc(n);
+    g_yHalfP = (uint8_t*)malloc(hn); g_yHalfC = (uint8_t*)malloc(hn);
+    g_mvX = (float*)calloc(bn, sizeof(float)); g_mvY = (float*)calloc(bn, sizeof(float));
+    g_conf = (uint8_t*)malloc(bn);
+    g_allocW = w; g_allocH = h;
+}
 
-    const int W = 256, H = 144;
-    for (int i = 0; i < W * H; i++) {
+static void extractLumaAndPyr(const uint8_t* rgba, uint8_t* yOut, uint8_t* halfOut, int w, int h) {
+    for (int i = 0; i < w * h; i++) {
         int idx = i * 4;
-        g_luma_prev[i] = (uint8_t)((pPrev[idx] * 77 + pPrev[idx + 1] * 150 + pPrev[idx + 2] * 29) >> 8);
-        g_luma_curr[i] = (uint8_t)((pCurr[idx] * 77 + pCurr[idx + 1] * 150 + pCurr[idx + 2] * 29) >> 8);
+        yOut[i] = (uint8_t)((rgba[idx] * 77 + rgba[idx + 1] * 150 + rgba[idx + 2] * 29) >> 8);
     }
+    int hw = w / 2, hh = h / 2;
+    for (int y = 0; y < hh; y++) {
+        const uint8_t* r0 = yOut + (y * 2) * w;
+        const uint8_t* r1 = r0 + w;
+        uint8_t* dst = halfOut + y * hw;
+        for (int x = 0; x < hw; x++) {
+            int x2 = x * 2;
+            dst[x] = (uint8_t)((r0[x2] + r0[x2 + 1] + r1[x2] + r1[x2 + 1] + 2) >> 2);
+        }
+    }
+}
 
-    const int BW = 8, BH = 8, GX = 32, GY = 18, R = 10;
-    static const int stepDx[13] = {0, -3, 3, 0, 0, -3, 3, -3, 3, -6, 6, 0, 0};
-    static const int stepDy[13] = {0, 0, 0, -3, 3, -3, -3, 3, 3, 0, 0, -6, 6};
-    long totalBestSad = 0;
+static inline int blockSad8x8(const uint8_t* a, int strideA, const uint8_t* b, int strideB) {
+#if HAS_NEON
+    uint16x8_t acc = vdupq_n_u16(0);
+    for (int y = 0; y < 8; y++) {
+        uint8x8_t va = vld1_u8(a + y * strideA);
+        uint8x8_t vb = vld1_u8(b + y * strideB);
+        acc = vaddw_u8(acc, vabd_u8(va, vb));
+    }
+    uint32x4_t s4 = vpaddlq_u16(acc);
+    uint64x2_t s2 = vpaddlq_u32(s4);
+    return (int)(vgetq_lane_u64(s2, 0) + vgetq_lane_u64(s2, 1));
+#else
+    int sad = 0;
+    for (int y = 0; y < 8; y++) {
+        const uint8_t* pa = a + y * strideA, *pb = b + y * strideB;
+        for (int x = 0; x < 8; x++) { int d = (int)pa[x] - (int)pb[x]; sad += (d < 0 ? -d : d); }
+    }
+    return sad;
+#endif
+}
 
-    for (int by = 0; by < GY; by++) {
-        for (int bx = 0; bx < GX; bx++) {
-            int x0 = bx * BW, y0 = by * BH;
-            int bestSad = 1 << 30, bdx = 0, bdy = 0;
+struct FlowJob { int w, h, gx, gy, yStart, yEnd; bool tvProfile; long sadSum; };
 
-            for (int k = 0; k < 13; k++) {
-                int dx = stepDx[k], dy = stepDy[k];
-                int sx0 = x0 + dx, sy0 = y0 + dy;
-                if (sx0 < 0 || sx0 + BW > W || sy0 < 0 || sy0 + BH > H) continue;
-                int sad = ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy)) * 2;
-                for (int y = 0; y < BH; y += 2) {
-                    int rC = (y0 + y) * W + x0;
-                    int rP = (sy0 + y) * W + sx0;
-                    for (int x = 0; x < BW; x++) {
-                        int d = (int)g_luma_curr[rC + x] - (int)g_luma_prev[rP + x];
-                        sad += (d < 0 ? -d : d);
+static void* flowWorker(void* arg) {
+    FlowJob* job = (FlowJob*)arg;
+    int w = job->w, h = job->h, gx = job->gx, hw = w / 2, hh = h / 2;
+    int maxR = job->tvProfile ? 12 : 18, step = job->tvProfile ? 2 : 1;
+    long localSad = 0;
+    for (int by = job->yStart; by < job->yEnd; by++) {
+        for (int bx = 0; bx < gx; bx++) {
+            int bi = by * gx + bx, x0 = bx * 8, y0 = by * 8, hx0 = bx * 4, hy0 = by * 4;
+            int bestHalfSad = 1 << 30, hdx = 0, hdy = 0, hRange = maxR / 2;
+            for (int dy = -hRange; dy <= hRange; dy += step) {
+                int sy = hy0 + dy; if (sy < 0 || sy + 4 > hh) continue;
+                for (int dx = -hRange; dx <= hRange; dx += step) {
+                    int sx = hx0 + dx; if (sx < 0 || sx + 4 > hw) continue;
+                    int sad = (abs(dx) + abs(dy)) * 3;
+                    for (int y = 0; y < 4; y++) {
+                        const uint8_t* pc = g_yHalfC + (hy0 + y) * hw + hx0, *pp = g_yHalfP + (sy + y) * hw + sx;
+                        sad += abs((int)pc[0] - (int)pp[0]) + abs((int)pc[1] - (int)pp[1]) + abs((int)pc[2] - (int)pp[2]) + abs((int)pc[3] - (int)pp[3]);
                     }
-                    if (sad >= bestSad) break;
+                    if (sad < bestHalfSad) { bestHalfSad = sad; hdx = dx; hdy = dy; }
                 }
-                if (sad < bestSad) { bestSad = sad; bdx = dx; bdy = dy; }
             }
-
-            int cx = bdx, cy = bdy;
-            for (int dy = cy - 2; dy <= cy + 2; dy++) {
-                if (dy < -R || dy > R) continue;
-                int sy0 = y0 + dy;
-                if (sy0 < 0 || sy0 + BH > H) continue;
-                for (int dx = cx - 2; dx <= cx + 2; dx++) {
-                    if (dx < -R || dx > R) continue;
-                    int sx0 = x0 + dx;
-                    if (sx0 < 0 || sx0 + BW > W) continue;
-                    int sad = ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy)) * 2;
-                    for (int y = 0; y < BH; y++) {
-                        int rC = (y0 + y) * W + x0;
-                        int rP = (sy0 + y) * W + sx0;
-                        for (int x = 0; x < BW; x++) {
-                            int d = (int)g_luma_curr[rC + x] - (int)g_luma_prev[rP + x];
-                            sad += (d < 0 ? -d : d);
-                        }
-                        if (sad >= bestSad) break;
-                    }
+            int cx = hdx * 2, cy = hdy * 2, bestSad = 1 << 30, bdx = cx, bdy = cy, fineR = job->tvProfile ? 2 : 3;
+            for (int dy = cy - fineR; dy <= cy + fineR; dy++) {
+                if (dy < -maxR || dy > maxR) continue;
+                int sy0 = y0 + dy; if (sy0 < 0 || sy0 + 8 > h) continue;
+                for (int dx = cx - fineR; dx <= cx + fineR; dx++) {
+                    if (dx < -maxR || dx > maxR) continue;
+                    int sx0 = x0 + dx; if (sx0 < 0 || sx0 + 8 > w) continue;
+                    int sad = blockSad8x8(g_yCurr + y0 * w + x0, w, g_yPrev + sy0 * w + sx0, w) + (abs(dx) + abs(dy)) * 2;
                     if (sad < bestSad) { bestSad = sad; bdx = dx; bdy = dy; }
                 }
             }
-
-            int bi = by * GX + bx;
-            totalBestSad += bestSad;
-            g_vx[bi] = (float)bdx / (float)R;
-            g_vy[bi] = (float)bdy / (float)R;
-            float errNorm = (float)bestSad / (64.0f * 28.0f);
-            float c = 1.0f - errNorm;
-            g_conf[bi] = c < 0.0f ? 0.0f : (c > 1.0f ? 1.0f : c);
+            float fvx = (float)bdx, fvy = (float)bdy;
+            if (!job->tvProfile && x0 + bdx > 1 && x0 + bdx + 9 < w && y0 + bdy > 1 && y0 + bdy + 9 < h) {
+                int sL = blockSad8x8(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bdy) * w + (x0 + bdx - 1), w);
+                int sR = blockSad8x8(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bdy) * w + (x0 + bdx + 1), w);
+                int sU = blockSad8x8(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bdy - 1) * w + (x0 + bdx), w);
+                int sD = blockSad8x8(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bdy + 1) * w + (x0 + bdx), w);
+                float dX = (float)(sL + sR - 2 * bestSad), dY = (float)(sU + sD - 2 * bestSad);
+                if (dX > 8.0f) fvx += 0.5f * (float)(sL - sR) / dX;
+                if (dY > 8.0f) fvy += 0.5f * (float)(sU - sD) / dY;
+            }
+            g_mvX[bi] = fvx; g_mvY[bi] = fvy; localSad += bestSad;
+            int c = 255 - (bestSad / 14); g_conf[bi] = (uint8_t)(c < 0 ? 0 : (c > 255 ? 255 : c));
         }
     }
+    job->sadSum = localSad;
+    return nullptr;
+}
+static inline void sampleBilinearRGBA(const uint8_t* img, int w, int h, float fx, float fy, uint8_t out[4]) {
+    if (fx < 0.0f) fx = 0.0f; else if (fx > (float)(w - 1)) fx = (float)(w - 1);
+    if (fy < 0.0f) fy = 0.0f; else if (fy > (float)(h - 1)) fy = (float)(h - 1);
+    int x0 = (int)fx, y0 = (int)fy, x1 = (x0 + 1 < w) ? x0 + 1 : x0, y1 = (y0 + 1 < h) ? y0 + 1 : y0;
+    int wx = (int)((fx - x0) * 256.0f), wy = (int)((fy - y0) * 256.0f), iwx = 256 - wx, iwy = 256 - wy;
+    int w00 = (iwx * iwy) >> 8, w10 = (wx * iwy) >> 8, w01 = (iwx * wy) >> 8, w11 = (wx * wy) >> 8;
+    const uint8_t* p00 = img + (y0 * w + x0) * 4, *p10 = img + (y0 * w + x1) * 4;
+    const uint8_t* p01 = img + (y1 * w + x0) * 4, *p11 = img + (y1 * w + x1) * 4;
+    for (int c = 0; c < 3; c++) out[c] = (uint8_t)((p00[c] * w00 + p10[c] * w10 + p01[c] * w01 + p11[c] * w11) >> 8);
+    out[3] = 255;
+}
 
-    bool sceneCut = (totalBestSad / (GX * GY)) > (64 * 34);
-    for (int by = 0; by < GY; by++) {
-        for (int bx = 0; bx < GX; bx++) {
-            int bi = by * GX + bx;
-            float sx = 0.0f, sy = 0.0f, sw = 0.0f;
-            if (!sceneCut) {
-                for (int oy = -1; oy <= 1; oy++) {
-                    int ny = by + oy;
-                    if (ny < 0 || ny >= GY) continue;
-                    for (int ox = -1; ox <= 1; ox++) {
-                        int nx = bx + ox;
-                        if (nx < 0 || nx >= GX) continue;
-                        int ni = ny * GX + nx;
-                        float w = (ox == 0 && oy == 0) ? 3.5f : 1.0f;
-                        sx += g_vx[ni] * w; sy += g_vy[ni] * w; sw += w;
+struct SynthNediJob { const uint8_t* prev; const uint8_t* curr; uint8_t* out; int w, h, gx, gy, yStart, yEnd; float alpha; bool doFg, sceneCut, tvProfile; int nediMode; };
+
+static void* synthAndNediWorker(void* arg) {
+    SynthNediJob* j = (SynthNediJob*)arg;
+    int w = j->w, h = j->h, gx = j->gx, gy = j->gy, it = (int)(j->alpha * 256.0f), iit = 256 - it;
+    for (int y = j->yStart; y < j->yEnd; y++) {
+        int by = y / 8; if (by >= gy) by = gy - 1;
+        for (int x = 0; x < w; x++) {
+            int idx = (y * w + x) * 4; uint8_t pix[4];
+            if (j->doFg && !j->sceneCut) {
+                int bx = x / 8; if (bx >= gx) bx = gx - 1; int bi = by * gx + bx;
+                float vx = g_mvX[bi], vy = g_mvY[bi]; int conf = g_conf[bi];
+                if (conf > 65) {
+                    uint8_t pW[4], cW[4];
+                    sampleBilinearRGBA(j->prev, w, h, (float)x + vx * j->alpha, (float)y + vy * j->alpha, pW);
+                    sampleBilinearRGBA(j->curr, w, h, (float)x - vx * (1.0f - j->alpha), (float)y - vy * (1.0f - j->alpha), cW);
+                    int diff = abs((int)pW[0] - (int)cW[0]) + abs((int)pW[1] - (int)cW[1]) + abs((int)pW[2] - (int)cW[2]);
+                    if (diff < 95) for (int c = 0; c < 3; c++) pix[c] = (uint8_t)((pW[c] * iit + cW[c] * it) >> 8);
+                    else { const uint8_t* s = (j->alpha < 0.5f) ? (j->prev + idx) : (j->curr + idx); pix[0] = s[0]; pix[1] = s[1]; pix[2] = s[2]; }
+                } else for (int c = 0; c < 3; c++) pix[c] = (uint8_t)((j->prev[idx + c] * iit + j->curr[idx + c] * it) >> 8);
+                pix[3] = 255;
+            } else { const uint8_t* s = j->curr + idx; pix[0] = s[0]; pix[1] = s[1]; pix[2] = s[2]; pix[3] = 255; }
+
+            if (j->nediMode > 0 && x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+                int ym = (y - 1) * w, y0 = y * w, yp = (y + 1) * w;
+                int lTL = g_yCurr[ym + x - 1], lTC = g_yCurr[ym + x], lTR = g_yCurr[ym + x + 1];
+                int lML = g_yCurr[y0 + x - 1], lMR = g_yCurr[y0 + x + 1];
+                int lBL = g_yCurr[yp + x - 1], lBC = g_yCurr[yp + x], lBR = g_yCurr[yp + x + 1];
+                int edgeMag = abs((lTR + 2 * lMR + lBR) - (lTL + 2 * lML + lBL)) + abs((lBL + 2 * lBC + lBR) - (lTL + 2 * lTC + lTR));
+                if (edgeMag > (j->tvProfile ? 42 : 22)) {
+                    int dMain = abs(lTL - lBR), dAnti = abs(lTR - lBL), dHorz = abs(lML - lMR), dVert = abs(lTC - lBC);
+                    int oA, oB;
+                    if (dMain <= dAnti && dMain <= dHorz && dMain <= dVert) { oA = (ym + x - 1) * 4; oB = (yp + x + 1) * 4; }
+                    else if (dAnti <= dHorz && dAnti <= dVert) { oA = (ym + x + 1) * 4; oB = (yp + x - 1) * 4; }
+                    else if (dHorz <= dVert) { oA = (y0 + x - 1) * 4; oB = (y0 + x + 1) * 4; }
+                    else { oA = (ym + x) * 4; oB = (yp + x) * 4; }
+                    const uint8_t* pA = j->curr + oA, *pB = j->curr + oB;
+                    int st = (j->nediMode == 2) ? 96 : 64, invS = 256 - st;
+                    for (int c = 0; c < 3; c++) {
+                        int val = (pix[c] * invS + (((int)pA[c] + (int)pB[c] + 1) >> 1) * st) >> 8;
+                        int mn = pA[c] < pB[c] ? pA[c] : pB[c], mx = pA[c] > pB[c] ? pA[c] : pB[c];
+                        if (pix[c] < mn) mn = pix[c]; if (pix[c] > mx) mx = pix[c];
+                        pix[c] = (uint8_t)(val < mn ? mn : (val > mx ? mx : val));
                     }
                 }
             }
-            float vx = (sw > 0.0f) ? (sx / sw) : 0.0f;
-            float vy = (sw > 0.0f) ? (sy / sw) : 0.0f;
-            float cf = sceneCut ? 0.0f : g_conf[bi];
-            int o = bi * 4;
-            int ivx = (int)((vx * 0.5f + 0.5f) * 255.0f);
-            int ivy = (int)((vy * 0.5f + 0.5f) * 255.0f);
-            int icf = (int)(cf * 255.0f);
-            pOut[o] = (uint8_t)(ivx < 0 ? 0 : (ivx > 255 ? 255 : ivx));
-            pOut[o + 1] = (uint8_t)(ivy < 0 ? 0 : (ivy > 255 ? 255 : ivy));
-            pOut[o + 2] = (uint8_t)(icf < 0 ? 0 : (icf > 255 ? 255 : icf));
-            pOut[o + 3] = 255;
+            j->out[idx] = pix[0]; j->out[idx + 1] = pix[1]; j->out[idx + 2] = pix[2]; j->out[idx + 3] = 255;
         }
     }
+    return nullptr;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativeSetProfile(JNIEnv* env, jclass clazz, jboolean isTv) { g_isTv = (isTv == JNI_TRUE); }
+
+extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativeProcessFrame(
+    JNIEnv* env, jclass clazz, jobject prevBuf, jobject currBuf, jobject outBuf, jint w, jint h, jfloat alpha, jint fgMode, jint nediMode) {
+    if (!currBuf || !outBuf || w <= 16 || h <= 16) return;
+    const uint8_t* pPrev = prevBuf ? (const uint8_t*)env->GetDirectBufferAddress(prevBuf) : nullptr;
+    const uint8_t* pCurr = (const uint8_t*)env->GetDirectBufferAddress(currBuf);
+    uint8_t* pOut = (uint8_t*)env->GetDirectBufferAddress(outBuf);
+    if (!pCurr || !pOut) return;
+    ensureBuffers(w, h); extractLumaAndPyr(pCurr, g_yCurr, g_yHalfC, w, h);
+    if (pPrev) extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
+    bool doFg = (fgMode > 0 && pPrev != nullptr && alpha > 0.02f && alpha < 0.98f);
+    int gx = w / 8, gy = h / 8; bool sceneCut = false;
+    const int NUM_T = 4; pthread_t threads[NUM_T];
+    if (doFg) {
+        FlowJob fJobs[NUM_T]; int rpt = (gy + NUM_T - 1) / NUM_T, act = 0;
+        for (int t = 0; t < NUM_T; t++) { int ys = t * rpt, ye = ys + rpt; if (ye > gy) ye = gy; if (ys >= ye) break; fJobs[t] = {w, h, gx, gy, ys, ye, g_isTv, 0}; pthread_create(&threads[t], nullptr, flowWorker, &fJobs[t]); act++; }
+        long tSad = 0; for (int t = 0; t < act; t++) { pthread_join(threads[t], nullptr); tSad += fJobs[t].sadSum; }
+        sceneCut = (gx * gy > 0) && ((tSad / (gx * gy)) > (64 * 34));
+    }
+    SynthNediJob sJobs[NUM_T]; int pr = (h + NUM_T - 1) / NUM_T, actS = 0;
+    for (int t = 0; t < NUM_T; t++) { int ys = t * pr, ye = ys + pr; if (ye > h) ye = h; if (ys >= ye) break; sJobs[t] = {pPrev ? pPrev : pCurr, pCurr, pOut, w, h, gx, gy, ys, ye, alpha, doFg, sceneCut, g_isTv, nediMode}; pthread_create(&threads[t], nullptr, synthAndNediWorker, &sJobs[t]); actS++; }
+    for (int t = 0; t < actS; t++) pthread_join(threads[t], nullptr);
 }
