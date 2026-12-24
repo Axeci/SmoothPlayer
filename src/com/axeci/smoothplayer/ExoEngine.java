@@ -129,7 +129,8 @@ public class ExoEngine {
                     }, 900);
                 }
                 if (state == Player.STATE_ENDED && listener != null) { listener.onVideoEnded(); }
-                if (state == Player.STATE_READY) { if (pendingSeekMs > 0) { long s = pendingSeekMs; pendingSeekMs = -1L; player.seekTo(s); player.setPlayWhenReady(true); player.play(); } }
+                if (state == Player.STATE_READY) {
+                    if (pendingSeekMs > 0) { long s = pendingSeekMs; pendingSeekMs = -1L; player.seekTo(s); player.setPlayWhenReady(true); player.play(); }
                     streamRetryCount = 0;
                     if (!userPaused && !player.getPlayWhenReady()) {
                         player.setPlayWhenReady(true);
