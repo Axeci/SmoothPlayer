@@ -239,7 +239,7 @@ public class YouTubeBrowser extends FrameLayout {
 
         accountSheet = new LinearLayout(ctx); accountSheet.setOrientation(LinearLayout.VERTICAL);
         accountSheet.setBackground(ytBox(ctx, 20, 0xFF1F1F1F, 0x33FFFFFF));
-        accountSheet.setPadding(dp(ctx, 20), dp(ctx, 22), dp(ctx, 20), dp(ctx, 26)); accountSheet.setVisibility(8);
+        accountSheet.setPadding(dp(ctx, 20), dp(ctx, 22), dp(ctx, 20), dp(ctx, 26)); accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); }
         sheetTitle = new TextView(ctx); sheetTitle.setText(Lang.t("auto_374079ed")); sheetTitle.setTextColor(Color.WHITE);
         sheetTitle.setTextSize(16f); sheetTitle.setTypeface(null, Typeface.BOLD); sheetTitle.setPadding(0, 0, 0, dp(ctx, 16));
         accountSheet.addView(sheetTitle);
@@ -250,7 +250,7 @@ public class YouTubeBrowser extends FrameLayout {
         btnSheetSecondary.setVisibility(8); accountSheet.addView(btnSheetSecondary, secLp);
         Button btnCancel = makeSheetBtn(ctx, Lang.t("auto_92eb39a1"), 0xFFAAAAAA);
         LinearLayout.LayoutParams canLp = new LinearLayout.LayoutParams(-1, dp(ctx, 42)); canLp.setMargins(0, dp(ctx, 10), 0, 0);
-        btnCancel.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); } });
+        btnCancel.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } } });
         accountSheet.addView(btnCancel, canLp);
         addView(accountSheet, new LayoutParams(-1, -2, Gravity.BOTTOM));
 
@@ -362,20 +362,50 @@ public class YouTubeBrowser extends FrameLayout {
                 });
             }
 
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (event.getAction() == android.view.KeyEvent.ACTION_UP && event.getKeyCode() == android.view.KeyEvent.KEYCODE_BACK) {
+            if (loginContainer != null && loginContainer.getVisibility() == View.VISIBLE) {
+                loginContainer.setVisibility(View.GONE);
+                if (listView != null) { listView.setFocusable(true); listView.requestFocus(); }
+                return true;
+            }
+            if (accountSheet != null && accountSheet.getVisibility() == View.VISIBLE) {
+                accountSheet.setVisibility(View.GONE);
+                if (listView != null) { listView.setFocusable(true); listView.requestFocus(); }
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
     private void openAccountSheet() {
         String ck = android.webkit.CookieManager.getInstance().getCookie(ytBase());
         boolean ok = ck != null && (ck.contains("SID=") || ck.contains("LOGIN_INFO="));
         if (ok) {
             sheetTitle.setText(Lang.t("auto_5de04fbe")); btnSheetPrimary.setText("Actualizar recomendaciones");
-            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); loadSection(""); } });
+            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } loadSection(""); } });
             btnSheetSecondary.setVisibility(0);
-            btnSheetSecondary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); android.webkit.CookieManager.getInstance().removeAllCookies(null); openLogin(); } });
+            btnSheetSecondary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } android.webkit.CookieManager.getInstance().removeAllCookies(null); openLogin(); } });
         } else {
             sheetTitle.setText(Lang.t("auto_b4e4adaf")); btnSheetPrimary.setText(Lang.t("auto_12772fcc"));
-            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); openLogin(); } });
+            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } openLogin(); } });
             btnSheetSecondary.setVisibility(8);
         }
         accountSheet.setVisibility(0);
+        if (listView != null) listView.setFocusable(false);
+        LiquidGlass.enableTvFocus(btnSheetPrimary, getContext());
+        LiquidGlass.enableTvFocus(btnSheetSecondary, getContext());
+        if (btnSheetSecondary.getVisibility() == View.VISIBLE) {
+            btnSheetPrimary.setNextFocusDownId(btnSheetSecondary.getId());
+            btnSheetSecondary.setNextFocusUpId(btnSheetPrimary.getId());
+        }
+        btnSheetPrimary.post(new Runnable() {
+            @Override
+            public void run() {
+                btnSheetPrimary.requestFocus();
+            }
+        });
     }
     private void openLogin() {
         loginContainer.setVisibility(0); String d = String.valueOf((char)46);

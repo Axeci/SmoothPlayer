@@ -415,6 +415,7 @@ public class WebSnifferBrowser extends FrameLayout {
         hr.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView btnCl = makeBtn(ctx, Lang.t("auto_a96f30f0"), 0x33EF4444); btnCl.setTextSize(11f);
         btnCl.setOnClickListener(new OnClickListener() { public void onClick(View v) { pageItems.clear(); historyItems.clear(); thumbMap.clear(); saveHistory(); updateBadge(); d.dismiss(); } });
+        LiquidGlass.enableTvFocus(btnCl, ctx);
         hr.addView(btnCl, new LinearLayout.LayoutParams(-2, dp(ctx, 28))); card.addView(hr);
         ScrollView sv = new ScrollView(ctx); LinearLayout lb = new LinearLayout(ctx); lb.setOrientation(LinearLayout.VERTICAL);
         for (final SniffedItem item : historyItems) {
@@ -436,12 +437,14 @@ public class WebSnifferBrowser extends FrameLayout {
             info.setTextColor(Color.WHITE); info.setTextSize(11.5f); info.setMaxLines(3);
             LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(0, -2, 1f); iLp.setMargins(dp(ctx, 10), 0, 0, 0); row.addView(info, iLp);
             row.setOnClickListener(new OnClickListener() { public void onClick(View v) { d.dismiss(); if (callback != null) callback.onPick(item.url, item.referer != null && !item.referer.isEmpty() ? item.referer : currentPageUrl); } });
-            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(-1, -2); rLp.setMargins(0, 0, 0, dp(ctx, 8)); lb.addView(row, rLp);
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(-1, -2); rLp.setMargins(0, 0, 0, dp(ctx, 8)); LiquidGlass.enableTvFocus(row, ctx);
+            lb.addView(row, rLp);
         }
         sv.addView(lb); card.addView(sv, new LinearLayout.LayoutParams(-1, dp(ctx, 320)));
         d.setContentView(card, new ViewGroup.LayoutParams(dp(ctx, 355), -2));
         if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
+        if (lb.getChildCount() > 0) lb.getChildAt(0).requestFocus(); else btnCl.requestFocus();
     }
     private GradientDrawable boxBg(Context c, int r, int bg, int st) {
         float d = c.getResources().getDisplayMetrics().density;
