@@ -299,7 +299,7 @@ public class YouTubeBrowser extends FrameLayout {
                         engineWeb.loadUrl(ytBase() + "/embed/" + id + "?autoplay=1&playsinline=1");
                         main.postDelayed(new Runnable() {
                             public void run() {
-                                engineWeb.evaluateJavascript("(function(){var b=document.querySelector('.ytp-large-play-button');if(b)b.click();var v=document.querySelector('video');if(v){v.muted=true;v.play().catch(function(){});return v.currentSrc||v.src||'';}return '';})();", new android.webkit.ValueCallback<String>() {
+                                engineWeb.evaluateJavascript("(function(){var b=document.querySelector('.ytp-large-play-button');if(b)b.click();var v=document.querySelector('video');if(v){v.muted=true;v.pause();}if(v){v.muted=true;v.play().catch(function(){});return v.currentSrc||v.src||'';}return '';})();", new android.webkit.ValueCallback<String>() {
                                     public void onReceiveValue(String val) {
                                         String u = val == null ? "" : val.replace("\"", "").trim();
                                         if (u.startsWith("http") && callback != null) {
@@ -307,7 +307,7 @@ public class YouTubeBrowser extends FrameLayout {
                                         } else {
                                             main.postDelayed(new Runnable() {
                                                 public void run() {
-                                                    engineWeb.evaluateJavascript("(function(){var v=document.querySelector('video');return v?(v.currentSrc||v.src):'';})();", new android.webkit.ValueCallback<String>() {
+                                                    engineWeb.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){v.muted=true;v.pause();}return v?(v.currentSrc||v.src):'';})();", new android.webkit.ValueCallback<String>() {
                                                         public void onReceiveValue(String v2) {
                                                             String u2 = v2 == null ? "" : v2.replace("\"", "").trim();
                                                             if (u2.startsWith("http") && callback != null) {
@@ -319,12 +319,12 @@ public class YouTubeBrowser extends FrameLayout {
                                                         }
                                                     });
                                                 }
-                                            }, 2200);
+                                            }, 4200);
                                         }
                                     }
                                 });
                             }
-                        }, 2200);
+                        }, 4200);
                     }
                 });
             }

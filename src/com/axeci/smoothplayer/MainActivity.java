@@ -710,6 +710,62 @@ public class MainActivity extends Activity {
     }
 
     private void showTrackSelectorDialog(final int trackType, String title) {
+        final boolean isSub = (trackType == androidx.media3.common.C.TRACK_TYPE_TEXT);
+        if (!isSub && RealYtExtractor.lastAudioLabels.size() > 1 && !qVideo.isEmpty()) {
+            final android.app.Dialog d = new android.app.Dialog(this);
+            d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+            LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
+            for (int i = 0; i < RealYtExtractor.lastAudioLabels.size(); i++) {
+                final int idx = i;
+                String lbl = RealYtExtractor.lastAudioLabels.get(i);
+                card.addView(LiquidGlass.makeRow(this, "🔊", lbl, "", new View.OnClickListener() {
+                    public void onClick(View v) {
+                        d.dismiss();
+                        long pos = engine.getCurrentPosition();
+                        String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
+                        engine.playMerged(vUrl, RealYtExtractor.lastAudioUrls.get(idx));
+                        engine.seekTo(pos);
+                    }
+                }));
+            }
+            d.setContentView(card, new ViewGroup.LayoutParams(dp(320), -2));
+            if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            d.show();
+            return;
+        }
+        if (isSub && !RealYtExtractor.lastSubLabels.isEmpty() && !qVideo.isEmpty()) {
+            final android.app.Dialog d = new android.app.Dialog(this);
+            d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+            LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
+            card.addView(LiquidGlass.makeRow(this, "🚫", Lang.t("off"), "", new View.OnClickListener() {
+                public void onClick(View v) {
+                    d.dismiss();
+                    engine.setTrackDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT);
+                    if (txtSubs != null) txtSubs.setVisibility(View.GONE);
+                }
+            }));
+            for (int i = 0; i < RealYtExtractor.lastSubLabels.size(); i++) {
+                final int idx = i;
+                String lbl = RealYtExtractor.lastSubLabels.get(i);
+                card.addView(LiquidGlass.makeRow(this, "💬", lbl, "", new View.OnClickListener() {
+                    public void onClick(View v) {
+                        d.dismiss();
+                        long pos = engine.getCurrentPosition();
+                        String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
+                        java.util.List<Uri> oneSub = new java.util.ArrayList<>();
+                        oneSub.add(Uri.parse(RealYtExtractor.lastSubUrls.get(idx)));
+                        engine.playUrlWithHeadersAndSubs(Uri.parse(vUrl), "https://youtube.com", oneSub);
+                        engine.seekTo(pos);
+                    }
+                }));
+            }
+            d.setContentView(card, new ViewGroup.LayoutParams(dp(320), -2));
+            if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            d.show();
+            return;
+        }
         final List<ExoEngine.TrackInfoItem> tracks = engine.getTracksByType(trackType);
         boolean isSub = (trackType == androidx.media3.common.C.TRACK_TYPE_TEXT);
         if (tracks.isEmpty() && !isSub) {
