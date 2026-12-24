@@ -97,7 +97,7 @@ public class YouTubeBrowser extends FrameLayout {
             }
         });
 
-        ListView listView = new ListView(ctx); listView.setDivider(null);
+        listView = new ListView(ctx); listView.setDivider(null);
         android.graphics.drawable.GradientDrawable sel = new android.graphics.drawable.GradientDrawable();
         sel.setColor(0x223B82F6);
         sel.setCornerRadius(dp(ctx, 12));
