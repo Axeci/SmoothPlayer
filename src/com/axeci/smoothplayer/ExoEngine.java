@@ -193,7 +193,7 @@ public class ExoEngine {
                 try {
                     java.util.List<String> segs = uri.getPathSegments();
                     String statsUrl = (segs != null && segs.size() >= 1)
-                        ? "http://127.0.0" + segs.get(0) + "/stats.json"
+                        ? "http://127.0.0" + segs.get(0) + "/0/stats.json"
                         : "http://127.0.0";
                     while (!Thread.currentThread().isInterrupted()) {
                         try {
