@@ -24,62 +24,101 @@ public class LiquidGlass {
         return c.getSharedPreferences("smooth_prefs", Context.MODE_PRIVATE);
     }
 
+    public static boolean isLiquidGlassEnabled(Context c) {
+        return prefs(c).getBoolean("ios_liquid_glass", true);
+    }
+
     public static boolean isLightMode(Context c) {
-        return prefs(c).getBoolean("glass_light", false);
+        return false;
     }
 
     public static int getAccentColor(Context c) {
-        int idx = prefs(c).getInt("glass_accent_idx", 0);
-        return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, idx))];
+        return isLiquidGlassEnabled(c) ? 0xFFFFFFFF : 0xFF94A3B8;
     }
 
     public static int getTextColor(Context c) {
-        return isLightMode(c) ? 0xFF111827 : Color.WHITE;
+        return Color.WHITE;
     }
 
     public static int getSubTextColor(Context c) {
-        return isLightMode(c) ? 0xFF374151 : 0xB0FFFFFF;
+        return isLiquidGlassEnabled(c) ? 0xD8FFFFFF : 0xB0FFFFFF;
     }
 
-    public static GradientDrawable panelBg(float rDp, Context c) {
+    public static android.graphics.drawable.Drawable panelBg(float rDp, Context c) {
         float d = c.getResources().getDisplayMetrics().density;
-        boolean light = isLightMode(c);
-        int acc = getAccentColor(c);
-        int r = Color.red(acc), g = Color.green(acc), b = Color.blue(acc);
-        int fill = light
-            ? Color.argb(218, Math.min(255, 225 + r / 9), Math.min(255, 228 + g / 9), Math.min(255, 232 + b / 9))
-            : Color.argb(190, 18 + r / 12, 20 + g / 12, 26 + b / 12);
-        int stroke = light ? Color.argb(120, r, g, b) : Color.argb(95, Math.min(255, 160 + r / 3), Math.min(255, 160 + g / 3), Math.min(255, 160 + b / 3));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setColor(fill);
-        gd.setCornerRadius(rDp * d);
-        gd.setStroke((int)(1.3f * d), stroke);
-        return gd;
+        float r = rDp * d;
+        boolean glass = isLiquidGlassEnabled(c);
+
+        if (!glass) {
+            GradientDrawable solid = new GradientDrawable();
+            solid.setColor(0xEB111318);
+            solid.setCornerRadius(r);
+            solid.setStroke(Math.round(1f * d), 0x28FFFFFF);
+            return solid;
+        }
+
+        // Capa 1: Cristal liquido ultra-translucido con refraccion de luz vertical estilo iOS
+        GradientDrawable body = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0x42FFFFFF, 0x22FFFFFF, 0x30FFFFFF}
+        );
+        body.setCornerRadius(r);
+
+        // Capa 2: Reflejo especular en el borde superior e inferior tipo lente optica iOS
+        GradientDrawable specularRim = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{0xB8FFFFFF, 0x38FFFFFF, 0x78FFFFFF}
+        );
+        specularRim.setColor(0x140B0E14);
+        specularRim.setCornerRadius(r);
+        specularRim.setStroke(Math.round(1.5f * d), 0x9EFFFFFF);
+
+        android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
+            new android.graphics.drawable.Drawable[]{specularRim, body}
+        );
+        int inset = Math.round(1f * d);
+        layer.setLayerInset(1, inset, inset, inset, inset);
+        return layer;
     }
 
     public static GradientDrawable pillBg(Context c, boolean active) {
         float d = c.getResources().getDisplayMetrics().density;
-        boolean light = isLightMode(c);
-        int acc = getAccentColor(c);
+        boolean glass = isLiquidGlassEnabled(c);
         GradientDrawable g = new GradientDrawable();
         if (active) {
-            g.setColor(Color.argb(185, Color.red(acc), Color.green(acc), Color.blue(acc)));
-            g.setStroke((int)(1.2f * d), Color.WHITE);
+            if (glass) {
+                g.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+                g.setColors(new int[]{0x66FFFFFF, 0x3DFFFFFF});
+                g.setStroke(Math.round(1.4f * d), 0xCCFFFFFF);
+            } else {
+                g.setColor(0x44FFFFFF);
+                g.setStroke(Math.round(1f * d), 0x88FFFFFF);
+            }
         } else {
-            g.setColor(light ? 0x33000000 : 0x26FFFFFF);
-            g.setStroke((int)(1f * d), light ? 0x44000000 : 0x30FFFFFF);
+            if (glass) {
+                g.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+                g.setColors(new int[]{0x2EFFFFFF, 0x18FFFFFF});
+                g.setStroke(Math.round(1.1f * d), 0x66FFFFFF);
+            } else {
+                g.setColor(0x22FFFFFF);
+                g.setStroke(Math.round(1f * d), 0x33FFFFFF);
+            }
         }
-        g.setCornerRadius(20 * d);
+        g.setCornerRadius(22 * d);
         return g;
     }
 
     public static void applyBlur(View v) {
         if (Build.VERSION.SDK_INT >= 31 && v != null) {
-            v.setRenderEffect(RenderEffect.createBlurEffect(28f, 28f, Shader.TileMode.CLAMP));
+            if (isLiquidGlassEnabled(v.getContext())) {
+                v.setRenderEffect(RenderEffect.createBlurEffect(36f, 36f, Shader.TileMode.CLAMP));
+            } else {
+                v.setRenderEffect(null);
+            }
         }
     }
 
-        public static void applyTvFocus(final View v, final android.graphics.drawable.Drawable normalBg, final float rDp) {
+    public static void applyTvFocus(final View v, final android.graphics.drawable.Drawable normalBg, final float rDp) {
         if (v == null) return;
         final Context c = v.getContext();
         final float d = c.getResources().getDisplayMetrics().density;

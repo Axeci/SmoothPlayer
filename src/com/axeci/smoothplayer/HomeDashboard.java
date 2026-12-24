@@ -209,20 +209,11 @@ public class HomeDashboard extends FrameLayout {
         h.setPadding(0, 0, 0, dp(ctx, 10));
         card.addView(h);
 
-        // 1. Apariencia Liquid Glass
-        boolean light = LiquidGlass.isLightMode(ctx);
-        card.addView(LiquidGlass.makeRow(ctx, "☀", Lang.t("light_mode"), light ? Lang.t("on") : Lang.t("dark"), new OnClickListener() {
+        // 1. Apariencia Liquid Glass (estilo iOS)
+        boolean glassOn = LiquidGlass.isLiquidGlassEnabled(ctx);
+        card.addView(LiquidGlass.makeRow(ctx, "💧", Lang.t("ios_glass"), glassOn ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
             public void onClick(View v) {
-                sp.edit().putBoolean("glass_light", !LiquidGlass.isLightMode(ctx)).apply();
-                d.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
-            }
-        }));
-
-        int accIdx = sp.getInt("glass_accent_idx", 0);
-        card.addView(LiquidGlass.makeRow(ctx, "🎨", Lang.t("glass_col"), LiquidGlass.accentName(accIdx) + " ›", new OnClickListener() {
-            public void onClick(View v) {
-                int next = (sp.getInt("glass_accent_idx", 0) + 1) % LiquidGlass.ACCENTS.length;
-                sp.edit().putInt("glass_accent_idx", next).apply();
+                sp.edit().putBoolean("ios_liquid_glass", !LiquidGlass.isLiquidGlassEnabled(ctx)).apply();
                 d.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
             }
         }));

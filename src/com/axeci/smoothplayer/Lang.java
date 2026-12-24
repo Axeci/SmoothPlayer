@@ -155,6 +155,7 @@ public class Lang {
         D.put("fit_orig", new String[]{"Original", "Original", "原始比例", "Original"});
         D.put("fit_zoom", new String[]{"Zoom", "Zoom", "缩放裁剪", "Zoom"});
         D.put("sniffer_empty", new String[]{"Pega un enlace web en la barra superior\ny reproduce el video para detectarlo", "Paste a web link in the top bar\nand play the video to detect it", "在顶部栏粘贴网页链接\n并播放视频以检测", "Cole um link da web na barra superior\ne reproduza o vídeo para detectá-lo"});
+        D.put("ios_glass", new String[]{"Liquid Glass", "Liquid Glass", "液态玻璃 (Liquid Glass)", "Liquid Glass"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 
