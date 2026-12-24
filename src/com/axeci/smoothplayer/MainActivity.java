@@ -177,12 +177,15 @@ public class MainActivity extends Activity {
     }
 
     private TextView pillBtn(String t) {
-        TextView b = new TextView(this); b.setText(t); b.setTextColor(Color.WHITE); b.setTextSize(12f);
-        b.setTypeface(Typeface.DEFAULT_BOLD); b.setGravity(Gravity.CENTER);
+        TextView b = new TextView(this);
+        b.setText(t);
+        b.setTextSize(12f);
+        LiquidGlass.styleGlassText(b, true);
+        b.setGravity(Gravity.CENTER);
         b.setPadding(dp(14), 0, dp(14), 0);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(LiquidGlass.isLightMode(this) ? 0xCCFFFFFF : 0x99161922); g.setCornerRadius(dp(16)); g.setStroke(dp(1), 0x33FFFFFF);
-        b.setBackground(g); LiquidGlass.applyTvFocus(b, g, 16);
+        android.graphics.drawable.Drawable bg = LiquidGlass.panelBg(22, this);
+        b.setBackground(bg);
+        LiquidGlass.applyTvFocus(b, bg, 22);
         return b;
     }
 
@@ -386,7 +389,14 @@ public class MainActivity extends Activity {
         webSniffer.setVisibility(View.GONE); root.addView(webSniffer, new FrameLayout.LayoutParams(-1, -1));
 
                 homeDashboard = new HomeDashboard(this, new HomeDashboard.HomeActions() {
-            public void onOpenPlayer() { homeDashboard.setVisibility(View.GONE); hud.setVisibility(View.VISIBLE); }
+            public void onOpenPlayer() {
+                for (TextView pb : new TextView[]{btnYt, btnMode, btnTracks, btnQuality, btnRotate}) {
+            if (pb != null) {
+                android.graphics.drawable.Drawable nb = LiquidGlass.panelBg(22, MainActivity.this);
+                pb.setBackground(nb);
+                LiquidGlass.applyTvFocus(pb, nb, 22);
+            }
+        } homeDashboard.setVisibility(View.GONE); hud.setVisibility(View.VISIBLE); }
             public void onOpenYoutube() {
                 homeDashboard.setVisibility(View.GONE);
                 if (!getPackageManager().hasSystemFeature("android.software.leanback")) 
