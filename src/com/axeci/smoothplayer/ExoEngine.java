@@ -66,7 +66,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(12000, 30000, 500, 1000)
+            .setBufferDurationsMs(15000, 50000, 2500, 3000)
                 .setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
@@ -81,8 +81,14 @@ public class ExoEngine {
 
         player.setRepeatMode(Player.REPEAT_MODE_ONE);
         player.addListener(new Player.Listener() {
+            private boolean initialFlushDone = false;
             @Override
             public void onRenderedFirstFrame() {
+                if (!initialFlushDone && player != null) {
+                    initialFlushDone = true;
+                    long p = player.getCurrentPosition();
+                    if (p < 1500) player.seekTo(0);
+                }
                 if (!userPaused && player != null && !player.getPlayWhenReady()) {
                     player.setPlayWhenReady(true);
                     player.play();
