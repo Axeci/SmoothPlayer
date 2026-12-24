@@ -115,25 +115,7 @@ public class ExoEngine {
             public void onIsPlayingChanged(boolean isPlaying) {
                 if (isPlaying) userPaused = false;
             }
-                        @Override
-            public void onPlayerError(androidx.media3.common.PlaybackException error) {
-                lastErrorStr = error.getErrorCodeName() + " | " + error.getMessage();
-                if (!userPaused && player != null && lastUri != null && streamRetryCount < 15) {
-                    streamRetryCount++;
-                    final long pos = Math.max(0, player.getCurrentPosition());
-                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (!userPaused && player != null) {
-                                player.seekTo(pos);
-                                player.prepare();
-                                player.setPlayWhenReady(true);
-                                player.play();
-                            }
-                        }
-                    }, 1500);
-                }
-            }
+                        
             @Override
             public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_READY) {
@@ -164,6 +146,7 @@ public class ExoEngine {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+                lastErrorStr = error.getErrorCodeName() + " | " + error.getMessage();
                 if (hadExtSubs && lastUri != null) {
                     hadExtSubs = false;
                     long pos = getCurrentPosition();
