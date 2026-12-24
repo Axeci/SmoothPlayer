@@ -259,4 +259,13 @@ public class LiquidGlass {
         });
     }
 
+
+    public static void styleGlassText(TextView tv, boolean isTitle) {
+        if (tv == null) return;
+        tv.setTypeface(android.graphics.Typeface.create("sans-serif-medium", isTitle ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
+        tv.setTextColor(isTitle ? 0xF5FFFFFF : 0xE6F2F6FA);
+        tv.setLetterSpacing(isTitle ? 0.01f : 0.015f);
+        tv.setShadowLayer(3.5f, 0f, 1.5f, 0x55000000);
+    }
+
 }
