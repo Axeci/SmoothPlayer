@@ -136,7 +136,7 @@ public class YouTubeBrowser extends FrameLayout {
                 card.addView(th, thLp);
 
                 LinearLayout info = new LinearLayout(ctx); info.setOrientation(LinearLayout.VERTICAL);
-                info.setBackground(LiquidGlass.panelBg(18, ctx));
+                info.setBackground(LiquidGlass.panelBg(0, ctx));
                 LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
                 infoLp.setMargins(0, 0, 0, 0);
                 info.setLayoutParams(infoLp);
@@ -273,6 +273,7 @@ public class YouTubeBrowser extends FrameLayout {
     public void setVisibility(int visibility) {
         super.setVisibility(visibility);
         if (visibility == View.VISIBLE) {
+            if (mainCol != null) LiquidGlass.applyBackdrop(mainCol);
             post(new Runnable() {
                 @Override
                 public void run() {
