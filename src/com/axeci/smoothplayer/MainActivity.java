@@ -583,7 +583,7 @@ public class MainActivity extends Activity {
                 if (engine != null && txtGesture != null) {
                 if (engine.isBuffering()) {
                     autoBufferingBanner = true;
-                    String msg = (lastStreamUrl != null && lastStreamUrl.contains("11470"))
+                    String msg = engine.isStremioStream()
                         ? ("⏳ " + engine.stremioNetStatus)
                         : "⏳ Cargando...";
                     txtGesture.setText(msg);

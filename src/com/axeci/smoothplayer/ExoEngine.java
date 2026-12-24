@@ -37,6 +37,7 @@ public class ExoEngine {
     private volatile boolean userPaused = false;
     public volatile String lastErrorStr = "none";
     public volatile String stremioNetStatus = "Conectando torrent...";
+    public boolean isStremioStream() { return lastUri != null && lastUri.toString().contains("11470"); }
     public boolean isBuffering() { return player != null && player.getPlaybackState() == Player.STATE_BUFFERING && player.getPlayWhenReady(); }
     public interface Listener {
         void onVideoSize(int w, int h);
