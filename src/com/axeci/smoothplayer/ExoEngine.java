@@ -35,6 +35,7 @@ import android.webkit.CookieManager;
 
 public class ExoEngine {
     private volatile boolean userPaused = false;
+    private volatile boolean initialFlushDone = false;
     public interface Listener {
         void onVideoSize(int w, int h);
         void onReady();
@@ -81,8 +82,7 @@ public class ExoEngine {
 
         player.setRepeatMode(Player.REPEAT_MODE_ONE);
         player.addListener(new Player.Listener() {
-            private volatile boolean initialFlushDone = false;
-            @Override
+                        @Override
             public void onRenderedFirstFrame() {
                 if (!initialFlushDone && player != null) {
                     initialFlushDone = true;
