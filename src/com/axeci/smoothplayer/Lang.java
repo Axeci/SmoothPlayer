@@ -158,6 +158,13 @@ public class Lang {
         D.put("ios_glass", new String[]{"Liquid Glass", "Liquid Glass", "液态玻璃 (Liquid Glass)", "Liquid Glass"});
         D.put("glass_frosted", new String[]{"Esmerilado", "Frosted", "磨砂玻璃", "Fosco"});
         D.put("glass_lens", new String[]{"Lente 3D", "3D Lens", "3D 透镜", "Lente 3D"});
+        D.put("lg_edit", new String[]{"Personalizar Liquid Glass", "Customize Liquid Glass", "跪态玻理", "Personalizar Liquid Glass"});
+        D.put("lg_refract", new String[]{"Refracción de borde", "Edge Refraction", "边优折抄", "Refração de borda"});
+        D.put("lg_blur", new String[]{"Desenfoque (Esmerilado)", "Blur (Frosted)", "模泊 (磨砂)", "Desfoque (Fosco)"});
+        D.put("lg_spec", new String[]{"Brillo especular", "Specular Highlight", "高光反射", "Brilho especular"});
+        D.put("lg_tint", new String[]{"Opacidad del cristal", "Glass Opacity", "玻璃不透明度", "Opacidade do vidro"});
+        D.put("lg_radius", new String[]{"Curvatura de esquinas", "Corner Radius", "圆*)弹度", "Curvatura dos cantos"});
+        D.put("lg_reset", new String[]{"Restaurar valores", "Reset defaults", "恢夏默认", "Restaurar padrões"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 

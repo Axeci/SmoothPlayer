@@ -26,100 +26,83 @@ public class LiquidGlass {
 
     private static Bitmap cachedWallpaperBmp = null;
     public static void setBackdropBitmap(Bitmap bmp) { cachedWallpaperBmp = bmp; }
-    public static int getGlassStyle(Context c) { return prefs(c).getInt("ios_glass_style", 1); }
+    private static Bitmap cachedWallpaperBmp = null;
+    public static void setBackdropBitmap(Bitmap bmp) { cachedWallpaperBmp = bmp; }
     public static boolean isLiquidGlassEnabled(Context c) { return true; }
     public static boolean isLightMode(Context c) { return false; }
     public static int getAccentColor(Context c) { return 0xFFFFFFFF; }
     public static int getTextColor(Context c) { return Color.WHITE; }
     public static int getSubTextColor(Context c) { return 0xEBFFFFFF; }
-
+    public static int getRefraction(Context c) { return prefs(c).getInt("lg_refract", 55); }
+    public static int getBlurAmt(Context c) { return prefs(c).getInt("lg_blur", 60); }
+    public static int getSpecular(Context c) { return prefs(c).getInt("lg_spec", 65); }
+    public static int getTintAmt(Context c) { return prefs(c).getInt("lg_tint", 35); }
+    public static int getRadiusDp(Context c) { return prefs(c).getInt("lg_radius", 24); }
     public static android.graphics.drawable.Drawable panelBg(final float rDp, final Context c) {
         final float d = c.getResources().getDisplayMetrics().density;
-        final int style = getGlassStyle(c);
+        final int refract = getRefraction(c), blur = getBlurAmt(c), spec = getSpecular(c), tint = getTintAmt(c), customR = getRadiusDp(c);
         return new android.graphics.drawable.Drawable() {
-            private Bitmap patch = null;
-            private int lw = -1, lh = -1, ls = -1;
-            @Override
-            public void draw(Canvas canvas) {
-                Rect b = getBounds();
-                int bw = b.width(), bh = b.height();
+            private Bitmap patch = null; private int lw = -1, lh = -1, lb = -1;
+            @Override public void draw(Canvas canvas) {
+                Rect b = getBounds(); int bw = b.width(), bh = b.height();
                 if (bw <= 0 || bh <= 0) return;
-                float r = (style == 1) ? Math.min(Math.max(rDp * d, 30f * d), bh * 0.48f) : (rDp * d);
+                float r = Math.min(((rDp >= 20f) ? customR : Math.min(rDp, customR)) * d, Math.min(bw, bh) * 0.48f);
                 RectF rect = new RectF(b.left + 0.5f, b.top + 0.5f, b.right - 0.5f, b.bottom - 0.5f);
                 Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-                Path clip = new Path();
-                clip.addRoundRect(rect, r, r, Path.Direction.CW);
+                Path clip = new Path(); clip.addRoundRect(rect, r, r, Path.Direction.CW);
                 if (cachedWallpaperBmp != null && !cachedWallpaperBmp.isRecycled()) {
-                    if (patch == null || lw != bw || lh != bh || ls != style) {
-                        lw = bw; lh = bh; ls = style;
+                    if (patch == null || lw != bw || lh != bh || lb != blur) {
+                        lw = bw; lh = bh; lb = blur;
                         try {
-                            int sc = (style == 0) ? 14 : 5;
-                            Bitmap sub = Bitmap.createScaledBitmap(cachedWallpaperBmp, Math.max(12, bw / sc), Math.max(12, bh / sc), true);
+                            int sc = Math.max(3, 3 + (blur * 16) / 100);
+                            Bitmap sub = Bitmap.createScaledBitmap(cachedWallpaperBmp, Math.max(10, bw / sc), Math.max(10, bh / sc), true);
                             patch = Bitmap.createScaledBitmap(sub, Math.max(24, bw / 3), Math.max(24, bh / 3), true);
                         } catch (Throwable ignored) {}
                     }
                     if (patch != null) {
-                        int save = canvas.save();
-                        canvas.clipPath(clip);
-                        if (style == 1) {
-                            int MW = 10, MH = 10;
-                            float[] v = new float[(MW + 1) * (MH + 1) * 2];
+                        int save = canvas.save(); canvas.clipPath(clip);
+                        if (refract > 5) {
+                            int MW = 10, MH = 10; float[] v = new float[(MW + 1) * (MH + 1) * 2];
+                            double eY = 1.0 - (refract / 100.0) * 0.38, eX = 1.0 - (refract / 100.0) * 0.30;
                             int idx = 0;
                             for (int y = 0; y <= MH; y++) {
                                 float dy = ((float) y / MH - 0.5f) * 2f;
-                                float wy = (float) Math.signum(dy) * (float) Math.pow(Math.abs(dy), 0.70) * 0.5f + 0.5f;
+                                float wy = (float) Math.signum(dy) * (float) Math.pow(Math.abs(dy), eY) * 0.5f + 0.5f;
                                 for (int x = 0; x <= MW; x++) {
                                     float dx = ((float) x / MW - 0.5f) * 2f;
-                                    float wx = (float) Math.signum(dx) * (float) Math.pow(Math.abs(dx), 0.76) * 0.5f + 0.5f;
-                                    v[idx++] = rect.left + wx * bw;
-                                    v[idx++] = rect.top + wy * bh;
+                                    float wx = (float) Math.signum(dx) * (float) Math.pow(Math.abs(dx), eX) * 0.5f + 0.5f;
+                                    v[idx++] = rect.left + wx * bw; v[idx++] = rect.top + wy * bh;
                                 }
                             }
                             canvas.drawBitmapMesh(patch, MW, MH, v, 0, null, 0, p);
-                        } else {
-                            canvas.drawBitmap(patch, null, rect, p);
-                        }
+                        } else canvas.drawBitmap(patch, null, rect, p);
                         canvas.restoreToCount(save);
                     }
                 }
-                if (style == 1) {
-                    p.setStyle(Paint.Style.FILL);
-                    p.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                        new int[]{0x55000000, 0x08FFFFFF, 0x05FFFFFF, 0x5C000000},
-                        new float[]{0f, 0.22f, 0.78f, 1f}, Shader.TileMode.CLAMP));
-                    canvas.drawRoundRect(rect, r, r, p);
-                    RectF tg = new RectF(rect.left + 2 * d, rect.top + 1.5f * d, rect.right - 2 * d, rect.top + Math.min(bh * 0.44f, 28 * d));
-                    p.setShader(new LinearGradient(0, tg.top, 0, tg.bottom,
-                        new int[]{0xD4FFFFFF, 0x3DFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
-                    canvas.drawRoundRect(tg, r * 0.92f, r * 0.92f, p);
-                    RectF bg = new RectF(rect.left + 3 * d, rect.bottom - Math.min(bh * 0.34f, 22 * d), rect.right - 3 * d, rect.bottom - 1.5f * d);
-                    p.setShader(new LinearGradient(0, bg.top, 0, bg.bottom,
-                        new int[]{0x00FFFFFF, 0x30FFFFFF, 0xA6FFFFFF}, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
-                    canvas.drawRoundRect(bg, r * 0.90f, r * 0.90f, p);
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(2.0f * d);
-                    p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-                        new int[]{0xFFFFFFFF, 0x70FFFFFF, 0xEBFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-                    canvas.drawRoundRect(rect, r, r, p);
-                } else {
-                    p.setStyle(Paint.Style.FILL);
-                    p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-                        new int[]{0x38FFFFFF, 0x2410151E, 0x2EFFFFFF}, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
-                    canvas.drawRoundRect(rect, r, r, p);
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(1.2f * d);
-                    p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-                        new int[]{0xBDFFFFFF, 0x45FFFFFF, 0x8FFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-                    canvas.drawRoundRect(rect, r, r, p);
+                int aD = Math.min(210, (tint * 145) / 100), aL = Math.min(140, 18 + (tint * 55) / 100);
+                p.setStyle(Paint.Style.FILL);
+                p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom, new int[]{(aL << 24) | 0xFFFFFF, (aD << 24) | 0x10151E, ((aL * 3 / 4) << 24) | 0xFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, r, r, p);
+                if (spec > 5) {
+                    int tA = Math.min(235, (spec * 225) / 100), bA = Math.min(180, (spec * 160) / 100);
+                    RectF tg = new RectF(rect.left + 2 * d, rect.top + 1.5f * d, rect.right - 2 * d, rect.top + Math.min(bh * 0.42f, 26 * d));
+                    p.setShader(new LinearGradient(0, tg.top, 0, tg.bottom, new int[]{(tA << 24) | 0xFFFFFF, ((tA / 4) << 24) | 0xFFFFFF, 0x00FFFFFF}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+                    canvas.drawRoundRect(tg, r * 0.9f, r * 0.9f, p);
+                    RectF bg = new RectF(rect.left + 3 * d, rect.bottom - Math.min(bh * 0.30f, 18 * d), rect.right - 3 * d, rect.bottom - 1.5f * d);
+                    p.setShader(new LinearGradient(0, bg.top, 0, bg.bottom, new int[]{0x00FFFFFF, ((bA / 3) << 24) | 0xFFFFFF, (bA << 24) | 0xFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                    canvas.drawRoundRect(bg, r * 0.9f, r * 0.9f, p);
                 }
+                int rT = Math.min(255, 70 + (spec * 185) / 100), rB = Math.min(240, 50 + (spec * 165) / 100);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth((1.1f + (spec / 100f) * 0.9f) * d);
+                p.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom, new int[]{(rT << 24) | 0xFFFFFF, 0x45FFFFFF, (rB << 24) | 0xFFFFFF}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, r, r, p);
             }
             @Override public void setAlpha(int a) {}
             @Override public void setColorFilter(ColorFilter cf) {}
             @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
         };
     }
-
-    public static android.graphics.drawable.Drawable pillBg(Context c, boolean active) { return panelBg(26f, c); }
+    public static android.graphics.drawable.Drawable pillBg(Context c, boolean active) { return panelBg(24f, c); }
     public static void applyBlur(View v) {}
     public static void applyTvFocus(final View v, final android.graphics.drawable.Drawable normalBg, final float rDp) {
         if (v == null) return;

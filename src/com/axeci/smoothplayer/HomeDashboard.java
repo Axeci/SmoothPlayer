@@ -189,7 +189,7 @@ public class HomeDashboard extends FrameLayout {
         final Context ctx = getContext();
         final SharedPreferences sp = LiquidGlass.prefs(ctx);
         final android.app.Dialog d = new android.app.Dialog(ctx);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE); if (d.getWindow() != null) { d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); d.getWindow().setDimAmount(0.12f); }
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE); if (d.getWindow() != null) { d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); d.getWindow().setDimAmount(0.12f); } if (d.getWindow() != null) { d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); d.getWindow().setDimAmount(0.12f); }
 
         ScrollView sv = new ScrollView(ctx);
         LinearLayout card = new LinearLayout(ctx);
@@ -206,15 +206,9 @@ public class HomeDashboard extends FrameLayout {
         h.setPadding(0, 0, 0, dp(ctx, 10));
         card.addView(h);
 
-        // 1. Apariencia Liquid Glass (2 estilos de referencia)
-        int gStyle = LiquidGlass.getGlassStyle(ctx);
-        String gLabel = (gStyle == 1) ? Lang.t("glass_lens") : Lang.t("glass_frosted");
-        card.addView(LiquidGlass.makeRow(ctx, "💧", Lang.t("ios_glass"), gLabel + " >", new View.OnClickListener() {
-            public void onClick(View v) {
-                int next = (LiquidGlass.getGlassStyle(ctx) == 0) ? 1 : 0;
-                sp.edit().putInt("ios_glass_style", next).apply();
-                d.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
-            }
+        // 1. Personalizar Liquid Glass
+        card.addView(LiquidGlass.makeRow(ctx, "💧", Lang.t("lg_edit"), ">", new View.OnClickListener() {
+            public void onClick(View v) { d.dismiss(); showLiquidGlassEditorDialog(); }
         }));
 
         // 2. Fondo personalizado + Opacidad
