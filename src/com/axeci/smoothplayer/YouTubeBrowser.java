@@ -18,6 +18,7 @@ import java.util.concurrent.*;
 import org.json.*;
 
 public class YouTubeBrowser extends FrameLayout {
+    private ListView listView;
     public interface OnStreamCaptured {
         void onStream(String streamUrl, String title, List<String> labels, List<String> urls);
         void onClose();
