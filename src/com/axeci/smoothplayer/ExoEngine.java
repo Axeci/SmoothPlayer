@@ -256,7 +256,7 @@ public class ExoEngine {
         this.initialAutoUnstuckDone = false;
         try {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
             h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
@@ -285,12 +285,11 @@ public class ExoEngine {
             } else {
                 finalSrc = vSrc;
             }
-            if (startMs > 0) {
-                player.setMediaSource(finalSrc, startMs);
-            } else {
-                player.setMediaSource(finalSrc);
-            }
+            player.setMediaSource(finalSrc);
             player.prepare();
+            if (startMs > 0) {
+                player.seekTo(startMs);
+            }
             player.setPlayWhenReady(true);
             player.play();
         } catch (Throwable ignored) {}
