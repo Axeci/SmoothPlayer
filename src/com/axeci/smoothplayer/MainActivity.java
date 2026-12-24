@@ -26,6 +26,9 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private GLSurfaceView glView;
+    private android.view.SurfaceView nativeView;
+    private android.view.Surface glSurface;
+    private android.view.Surface nativeSurface;
     private VideoRenderer renderer;
     private ExoEngine engine;
     private VideoGallery gallery;
@@ -48,10 +51,27 @@ public class MainActivity extends Activity {
     private int scaleMode = 0, curMode = 0, curQuality = 0;
     private List<String> qLabels = new ArrayList<>(), qVideo = new ArrayList<>();
 
-        private void applySavedPreferences() {
+        private void syncVideoSurfaceMode() {
+        if (nativeView == null || glView == null) return;
+        if (curMode == 0) {
+            glView.setVisibility(View.GONE);
+            nativeView.setVisibility(View.VISIBLE);
+            if (engine != null && nativeSurface != null && nativeSurface.isValid()) {
+                engine.setSurface(nativeSurface);
+            }
+        } else {
+            nativeView.setVisibility(View.GONE);
+            glView.setVisibility(View.VISIBLE);
+            if (engine != null && glSurface != null && glSurface.isValid()) {
+                engine.setSurface(glSurface);
+            }
+        }
+    }
+
+    private void applySavedPreferences() {
         android.content.SharedPreferences sp = LiquidGlass.prefs(this);
         curMode = sp.getInt("def_mode", 0);
-        renderer.setMode(curMode);
+        renderer.setMode(curMode); syncVideoSurfaceMode();
         renderer.setLsfgMult(sp.getInt("def_gen_mult", 2));
         renderer.setReconMode(sp.getInt("def_recon", 0));
         renderer.setColorParams(sp.getFloat("col_c", 1.0f), sp.getFloat("col_s", 1.0f), sp.getFloat("col_sh", 0.0f));
@@ -194,10 +214,33 @@ public class MainActivity extends Activity {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
         }
         FrameLayout root = new FrameLayout(this); root.setBackgroundColor(Color.BLACK);
+        nativeView = new android.view.SurfaceView(this);
+        nativeView.getHolder().addCallback(new android.view.SurfaceHolder.Callback() {
+            public void surfaceCreated(android.view.SurfaceHolder h) {
+                nativeSurface = h.getSurface();
+                if (curMode == 0 && engine != null && nativeSurface != null) engine.setSurface(nativeSurface);
+            }
+            public void surfaceChanged(android.view.SurfaceHolder h, int f, int w, int ht) {
+                nativeSurface = h.getSurface();
+                if (curMode == 0 && engine != null && nativeSurface != null) engine.setSurface(nativeSurface);
+            }
+            public void surfaceDestroyed(android.view.SurfaceHolder h) {
+                nativeSurface = null;
+            }
+        });
+        root.addView(nativeView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+
         glView = new GLSurfaceView(this);
         glView.setEGLContextClientVersion(2);
         renderer = new VideoRenderer(new VideoRenderer.SurfaceReadyListener() {
-            public void onSurfaceReady(final Surface s) { handler.post(new Runnable(){public void run(){if(engine!=null)engine.setSurface(s);}}); }
+            public void onSurfaceReady(final Surface s) {
+                handler.post(new Runnable() {
+                    public void run() {
+                        glSurface = s;
+                        if (curMode != 0 && engine != null && glSurface != null) engine.setSurface(glSurface);
+                    }
+                });
+            }
         });
         glView.setRenderer(renderer);
         glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
@@ -563,7 +606,7 @@ public class MainActivity extends Activity {
         } else if (mode == 1) {
             w = (int)(sw * 1.25f); h = (int)(sh * 1.25f);
         }
-        glView.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
+        glView.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER)); if (nativeView != null) nativeView.setLayoutParams(new FrameLayout.LayoutParams(w, h, Gravity.CENTER));
         glView.requestLayout();
     }
     private void showMainMenu() {
@@ -578,7 +621,7 @@ public class MainActivity extends Activity {
             }}));
         }
         card.addView(LiquidGlass.makeRow(this, "✦", Lang.t("fx_video"), mNames[Math.min(curMode, mNames.length - 1)] + " ›", new View.OnClickListener(){public void onClick(View v){
-            d.dismiss(); showGlassSelect(Lang.t("fx_video"), mNames, curMode, new java.util.function.IntConsumer(){public void accept(int i){curMode=i;renderer.setMode(i);}});
+            d.dismiss(); showGlassSelect(Lang.t("fx_video"), mNames, curMode, new java.util.function.IntConsumer(){public void accept(int i){curMode=i;renderer.setMode(i);syncVideoSurfaceMode();}});
         }}));
         card.addView(LiquidGlass.makeRow(this, "🎨", Lang.t("color"), Math.round(renderer.getContrast()*100) + "% / " + Math.round(renderer.getSaturation()*100) + "% ›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showColorDialog();
@@ -632,7 +675,7 @@ public class MainActivity extends Activity {
     private String buildStatsOverlay() {
         StringBuilder sb = new StringBuilder();
         float src = renderer.getSourceFps(), out = renderer.getOutputFps();
-        if (stFps) sb.append(String.format(Locale.US, "Fuente: %.1f FPS  •  Salida: %.1f FPS", src, out));
+        if (stFps) sb.append(Lang.t("st_src") + String.format(Locale.US, "%.1f FPS", src) + Lang.t("st_out") + String.format(Locale.US, "%.1f FPS", out));
         if (stDrop) {
             if (sb.length() > 0) sb.append("\n");
             float refGoal = (curMode == 4) ? (float) renderer.getMemcTargetFps() : 60.0f;
@@ -977,7 +1020,7 @@ public class MainActivity extends Activity {
         int curT = renderer.getMemcTargetFps(), sel = 4;
         for (int i = 0; i < targets.length; i++) if (targets[i] == curT) sel = i;
         showGlassSelect(Lang.t("memc_goal"), labels, sel, new java.util.function.IntConsumer(){public void accept(int i){
-            curMode = 4; renderer.setMode(4);
+            curMode = 4; renderer.setMode(4); syncVideoSurfaceMode();
             renderer.setMemcTargetFps(targets[i]); applyDisplayRefreshRate(targets[i]);
             LiquidGlass.prefs(MainActivity.this).edit().putInt("memc_target_fps", targets[i]).apply();
         }});
@@ -987,7 +1030,7 @@ public class MainActivity extends Activity {
         final String[] mults = {"X2 (Fluido)", "X3 (Ultra)", Lang.t("auto_d55b6ad4")};
         int curM = Math.max(0, Math.min(2, renderer.getLsfgMult() - 2));
         showGlassSelect(Lang.t("auto_3feffc9e"), mults, curM, new java.util.function.IntConsumer(){public void accept(int i){
-            curMode = 3; renderer.setMode(3); renderer.setLsfgMult(i + 2);
+            curMode = 3; renderer.setMode(3); syncVideoSurfaceMode(); renderer.setLsfgMult(i + 2);
         }});
     }
     private void showQualityMenu() {
