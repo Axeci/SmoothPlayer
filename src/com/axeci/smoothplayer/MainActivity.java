@@ -104,6 +104,7 @@ public class MainActivity extends Activity {
                         pw.println("=== SmoothPlayer Debug Log ===");
                         pw.println("URI: " + uri);
                         pw.println("Path: " + logFile.getAbsolutePath());
+                        try { Runtime.getRuntime().exec(new String[]{"logcat", "-c"}).waitFor(); } catch (Throwable ignored) {}
                         proc = Runtime.getRuntime().exec(new String[]{"logcat", "-v", "time", "*:V"});
                         final java.io.PrintWriter fpw = pw;
                         Thread ticker = new Thread(new Runnable() {
@@ -116,7 +117,7 @@ public class MainActivity extends Activity {
                                         if (engine != null) {
                                             long cur = engine.getCurrentPosition();
                                             long dur = engine.getDuration();
-                                            fpw.println("[TICK] pos=" + cur + " dur=" + dur + " delta=" + (lastP >= 0 ? (cur - lastP) : 0));
+                                            fpw.println("[TICK] " + engine.getDebugState() + " delta=" + (lastP >= 0 ? (cur - lastP) : 0));
                                             lastP = cur;
                                         }
                                     } catch (InterruptedException ie) { break; }

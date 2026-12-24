@@ -35,6 +35,7 @@ import android.webkit.CookieManager;
 
 public class ExoEngine {
     private volatile boolean userPaused = false;
+    public volatile String lastErrorStr = "none";
     public interface Listener {
         void onVideoSize(int w, int h);
         void onReady();
@@ -135,6 +136,7 @@ public class ExoEngine {
 
             @Override
             public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                lastErrorStr = error.getErrorCodeName() + " | " + error.getMessage() + " | cause=" + error.getCause();
                 if (!userPaused && player != null && lastUri != null && streamRetryCount < 15) {
                     streamRetryCount++;
                     final long pos = Math.max(0, player.getCurrentPosition());
@@ -242,6 +244,16 @@ public class ExoEngine {
     public void pause() { player.setPlayWhenReady(false); player.pause(); }
     public long getCurrentPosition() { return Math.max(0, player.getCurrentPosition()); }
     public long getDuration() { return Math.max(0, player.getDuration()); }
+    
+    public String getDebugState() {
+        if (player == null) return "player=null";
+        int st = player.getPlaybackState();
+        String stName = (st == 1) ? "IDLE" : (st == 2) ? "BUFFERING" : (st == 3) ? "READY" : (st == 4) ? "ENDED" : String.valueOf(st);
+        return "st=" + stName + " pwr=" + player.getPlayWhenReady() + " play=" + player.isPlaying()
+            + " pos=" + player.getCurrentPosition() + " buf=" + player.getBufferedPosition()
+            + " dur=" + player.getDuration() + " retry=" + streamRetryCount + " err=" + lastErrorStr;
+    }
+
     public void seekTo(long ms) {
         long target = Math.max(0, ms);
         long dur = getDuration();
