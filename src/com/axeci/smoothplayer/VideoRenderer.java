@@ -20,6 +20,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private int oesTexId, prevTexId, capTexId, vecTexId, fboId, mainProg, copyProg;
     private SurfaceTexture surfaceTexture;
     private volatile boolean frameAvailable = false;
+    public volatile int decodedFramesCount = 0;
     private long lastFrameNs = 0, frameIntervalNs = 33333333L, lastDrawNs = 0;
     private int fgMode = 0, nediMode = 0, viewW = 1920, viewH = 1080, vidW = 1280, vidH = 720, prevW = 1280, prevH = 720;
     private static final int FLOW_W = 320, FLOW_H = 180, VEC_W = 40, VEC_H = 22;
@@ -47,7 +48,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             NativeEngine.setTvProfile(um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION);
         }
     }
-    public void resetVideo() { hasPrev = false; lastFrameNs = 0; frameAvailable = true; if (hostView != null) hostView.requestRender(); }
+    public void resetVideo() { decodedFramesCount = 0; hasPrev = false; lastFrameNs = 0; frameAvailable = true; if (hostView != null) hostView.requestRender(); }
     public void setVideoSize(int w, int h) { if (w > 0 && h > 0) { vidW = w; vidH = h; hasPrev = false; lastFrameNs = 0; } }
     public float getAspectRatio() { return (vidH > 0) ? ((float) vidW / (float) vidH) : (16f / 9f); }
     public void setScaleMode(int m) {}
@@ -90,7 +91,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public float getContrast() { return 1f; }
     public float getSaturation() { return 1f; }
     public float getSharpness() { return 0f; }
-    @Override public void onFrameAvailable(SurfaceTexture st) { frameAvailable = true; if (hostView != null) hostView.requestRender(); }
+    @Override public void onFrameAvailable(SurfaceTexture st) { frameAvailable = true; decodedFramesCount++; if (hostView != null) hostView.requestRender(); }
     @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
         hasPrev = false;
         int[] tex = new int[4]; GLES20.glGenTextures(4, tex, 0);
