@@ -14,7 +14,42 @@ public class NativeEngine {
         try { return nativeComputeMotionField(prev, curr, vecOut, w, h); } catch (Throwable ignored) { return false; }
     }
     private static final String VS = "attribute vec4 aPosition; attribute vec2 aTexCoord; varying vec2 vTexCoord; void main() { gl_Position = aPosition; vTexCoord = aTexCoord; }";
-    private static final String FS =
+
+    private static final String FS_TV =
+        "#extension GL_OES_EGL_image_external : require\n" +
+        "precision lowp float;\n" +
+        "varying vec2 vTexCoord;\n" +
+        "uniform samplerExternalOES uCurrTex;\n" +
+        "uniform sampler2D uPrevTex;\n" +
+        "uniform sampler2D uVecTex;\n" +
+        "uniform vec2 uTexel;\n" +
+        "uniform vec2 uMaxShift;\n" +
+        "uniform float uAlpha;\n" +
+        "uniform int uFgMode;\n" +
+        "uniform int uNediMode;\n" +
+        "void main() {\n" +
+        "    vec2 uv = vTexCoord;\n" +
+        "    vec3 col = texture2D(uCurrTex, uv).rgb;\n" +
+        "    if (uFgMode > 0 && uAlpha > 0.02 && uAlpha < 0.98) {\n" +
+        "        vec4 mvData = texture2D(uVecTex, vec2(uv.x, 1.0 - uv.y));\n" +
+        "        vec2 mv = (mvData.xy - vec2(0.5)) * 2.0 * uMaxShift;\n" +
+        "        if (mvData.z > 0.15) {\n" +
+        "            vec3 pW = texture2D(uPrevTex, clamp(uv + mv * uAlpha, 0.002, 0.998)).rgb;\n" +
+        "            vec3 cW = texture2D(uCurrTex, clamp(uv - mv * (1.0 - uAlpha), 0.002, 0.998)).rgb;\n" +
+        "            col = mix(col, mix(pW, cW, uAlpha), mvData.z);\n" +
+        "        }\n" +
+        "    }\n" +
+        "    if (uNediMode > 0) {\n" +
+        "        vec3 cR = texture2D(uCurrTex, uv + vec2(uTexel.x, 0.0)).rgb;\n" +
+        "        vec3 cD = texture2D(uCurrTex, uv + vec2(0.0, uTexel.y)).rgb;\n" +
+        "        vec3 avg = 0.5 * (cR + cD);\n" +
+        "        float gain = (uNediMode == 2) ? 0.65 : 0.40;\n" +
+        "        col = clamp(col + (col - avg) * gain, min(col, avg) - 0.04, max(col, avg) + 0.04);\n" +
+        "    }\n" +
+        "    gl_FragColor = vec4(col, 1.0);\n" +
+        "}\n";
+
+    private static final String FS_MOBILE =
         "#extension GL_OES_EGL_image_external : require\n" +
         "precision mediump float;\n" +
         "varying vec2 vTexCoord;\n" +
@@ -26,7 +61,6 @@ public class NativeEngine {
         "uniform float uAlpha;\n" +
         "uniform int uFgMode;\n" +
         "uniform int uNediMode;\n" +
-        "uniform int uIsTv;\n" +
         "float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\n" +
         "void main() {\n" +
         "    vec2 uv = vTexCoord;\n" +
@@ -42,19 +76,7 @@ public class NativeEngine {
         "            col = mix(col, mix(pW, cW, uAlpha), occ);\n" +
         "        }\n" +
         "    }\n" +
-        "    if (uNediMode > 0 && uIsTv == 1) {\n" +
-        "        vec3 cTC = texture2D(uCurrTex, uv - vec2(0.0, uTexel.y)).rgb;\n" +
-        "        vec3 cBC = texture2D(uCurrTex, uv + vec2(0.0, uTexel.y)).rgb;\n" +
-        "        vec3 cML = texture2D(uCurrTex, uv - vec2(uTexel.x, 0.0)).rgb;\n" +
-        "        vec3 cMR = texture2D(uCurrTex, uv + vec2(uTexel.x, 0.0)).rgb;\n" +
-        "        float dH = abs(luma(cML) - luma(cMR)), dV = abs(luma(cTC) - luma(cBC));\n" +
-        "        vec3 along = (dH <= dV) ? 0.5 * (cML + cMR) : 0.5 * (cTC + cBC);\n" +
-        "        vec3 cross = (dH <= dV) ? 0.5 * (cTC + cBC) : 0.5 * (cML + cMR);\n" +
-        "        vec3 edgeDir = mix(col, along, 0.5);\n" +
-        "        float gain = (uNediMode == 2) ? 1.15 : 0.75;\n" +
-        "        col = clamp(edgeDir + (edgeDir - cross) * gain, min(col, along) - 0.05, max(col, along) + 0.05);\n" +
-        "    }\n" +
-        "    if (uNediMode > 0 && uIsTv == 0) {\n" +
+        "    if (uNediMode > 0) {\n" +
         "        vec2 dx = vec2(uTexel.x, 0.0), dy = vec2(0.0, uTexel.y);\n" +
         "        vec3 cTL = texture2D(uCurrTex, uv - dx - dy).rgb, cTC = texture2D(uCurrTex, uv - dy).rgb, cTR = texture2D(uCurrTex, uv + dx - dy).rgb;\n" +
         "        vec3 cML = texture2D(uCurrTex, uv - dx).rgb, cMR = texture2D(uCurrTex, uv + dx).rgb;\n" +
@@ -70,9 +92,10 @@ public class NativeEngine {
         "    }\n" +
         "    gl_FragColor = vec4(col, 1.0);\n" +
         "}\n";
+
     public static int initShader() {
         int vs = GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER); GLES20.glShaderSource(vs, VS); GLES20.glCompileShader(vs);
-        int fs = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(fs, FS); GLES20.glCompileShader(fs);
+        int fs = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(fs, tvProfile ? FS_TV : FS_MOBILE); GLES20.glCompileShader(fs);
         int p = GLES20.glCreateProgram(); GLES20.glAttachShader(p, vs); GLES20.glAttachShader(p, fs); GLES20.glLinkProgram(p);
         return p;
     }

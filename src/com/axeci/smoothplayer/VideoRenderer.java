@@ -68,7 +68,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void setMode(int m) {
         fgMode = m; updateDisplayFrameRate();
         if (hostView != null) {
-            hostView.setRenderMode((fgMode > 0 || nediMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+            hostView.setRenderMode((fgMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
             hostView.requestRender();
         }
     }
@@ -76,7 +76,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void setReconMode(int r) {
         nediMode = r; updateDisplayFrameRate();
         if (hostView != null) {
-            hostView.setRenderMode((fgMode > 0 || nediMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+            hostView.setRenderMode((fgMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
             hostView.requestRender();
         }
     }
