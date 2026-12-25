@@ -184,7 +184,8 @@ public class ExoEngine {
         String u = uri.toString();
         boolean isStremio = u.contains("11470");
         player.setRepeatMode(isStremio ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
-        if (u.startsWith("http")) {
+        player.stop(); player.clearMediaItems();
+        if (!u.startsWith("http")) { mediaFactory = new DefaultMediaSourceFactory(appCtx); } else {
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
             if (!isStremio) {
@@ -236,8 +237,8 @@ public class ExoEngine {
         this.initialFlushDone = false;
         this.initialAutoUnstuckDone = false;
         if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
+        player.stop(); player.clearMediaItems();
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
-        this.initialFlushDone = false;
         this.initialAutoUnstuckDone = false;
         try {
             Map<String, String> h = new HashMap<>();
