@@ -26,6 +26,7 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private boolean orientApplied = false;
+    private long lastSeekMs = 0;
     private TextView btnRotate;
     private int rotState = 0;
     private GLSurfaceView glView;
@@ -157,7 +158,7 @@ public class MainActivity extends Activity {
         String ref = intent.getStringExtra("referer");
         if (ref == null) ref = intent.getStringExtra("Referer");
         autoResume = true;
-        applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playUrlWithHeadersAndSubs"); if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeadersAndSubs(data, ref, extSubs);
+        applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playUrlWithHeadersAndSubs"); if (glView != null) { glView.setVisibility(View.VISIBLE); glView.setFocusable(true); } if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeadersAndSubs(data, ref, extSubs);
         if (btnPlay != null) btnPlay.setText("❚❚");
     }
 
@@ -398,7 +399,7 @@ public class MainActivity extends Activity {
             public void onPick(String url, String referer) {
                 if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); webSniffer.setVisibility(View.GONE);
                 qLabels.clear(); btnQuality.setVisibility(View.GONE);
-                applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playUrlWithHeaders"); if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeaders(Uri.parse(url), referer);
+                applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playUrlWithHeaders"); if (glView != null) { glView.setVisibility(View.VISIBLE); glView.setFocusable(true); } if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeaders(Uri.parse(url), referer);
             }
             public void onClose() { webSniffer.setVisibility(View.GONE); }
         });
@@ -413,7 +414,7 @@ public class MainActivity extends Activity {
                 pb.setBackground(nb);
                 LiquidGlass.applyTvFocus(pb, nb, 22);
             }
-        } homeDashboard.setVisibility(View.GONE); hud.setVisibility(View.VISIBLE); }
+        } homeDashboard.setVisibility(View.GONE); if (glView != null) { glView.setVisibility(View.VISIBLE); glView.setFocusable(true); } hud.setVisibility(View.VISIBLE); }
             public void onOpenYoutube() {
                 homeDashboard.setVisibility(View.GONE);
                 if (!getPackageManager().hasSystemFeature("android.software.leanback")) 
@@ -453,6 +454,7 @@ public class MainActivity extends Activity {
         root.addView(txtSubs, root.indexOfChild(hud), subLp);
 
         setContentView(root);
+        if (glView != null) { glView.setFocusable(false); glView.setVisibility(View.GONE); }
         hud.setVisibility(View.GONE);
         homeDashboard.focusDefaultTile();
         handleIncomingIntent(getIntent());
@@ -535,9 +537,9 @@ public class MainActivity extends Activity {
         btnQuality.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showQualityMenu();}});
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar sb, int p, boolean u){}
+            public void onProgressChanged(SeekBar sb, int p, boolean u){ if(u && engine.getDuration()>0){ lastSeekMs = System.currentTimeMillis(); if (renderer != null) renderer.resetVideo(); engine.seekTo((engine.getDuration()*p)/1000); } }
             public void onStartTrackingTouch(SeekBar sb){dragging=true;}
-            public void onStopTrackingTouch(SeekBar sb){dragging=false; if(engine.getDuration()>0){LogHelper.log(MainActivity.this, "SeekTo"); if (renderer != null) renderer.resetVideo(); engine.seekTo((engine.getDuration()*sb.getProgress())/1000);}}
+            public void onStopTrackingTouch(SeekBar sb){dragging=false; if(engine.getDuration()>0){ lastSeekMs = System.currentTimeMillis(); if (renderer != null) renderer.resetVideo(); engine.seekTo((engine.getDuration()*sb.getProgress())/1000); }}
         });
 
                 new OrientationEventListener(this) {
@@ -912,7 +914,7 @@ public class MainActivity extends Activity {
                         String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
                         String aUrl = RealYtExtractor.lastAudioUrls.get(idx);
                         String sUrl = (selectedYtSubIdx >= 0 && selectedYtSubIdx < RealYtExtractor.lastSubUrls.size()) ? RealYtExtractor.lastSubUrls.get(selectedYtSubIdx) : null;
-                        applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playMergedFull"); if (renderer != null) renderer.resetVideo(); engine.playMergedFull(vUrl, aUrl, sUrl, pos);
+                        applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playMergedFull"); if (glView != null) { glView.setVisibility(View.VISIBLE); glView.setFocusable(true); } if (renderer != null) renderer.resetVideo(); engine.playMergedFull(vUrl, aUrl, sUrl, pos);
                     }
                 }));
             }
@@ -1147,27 +1149,27 @@ public class MainActivity extends Activity {
         if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) { if (ytFromPlayer) { ytFromPlayer = false; ytBrowser.setVisibility(View.GONE); return; }
             ytBrowser.setVisibility(View.GONE);
             if (!isTv) 
-            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); hud.setVisibility(View.GONE); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.focusDefaultTile(); homeDashboard.refreshUI(); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); if (glView != null) { glView.setFocusable(false); glView.setVisibility(View.GONE); } hud.setVisibility(View.GONE); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.focusDefaultTile(); homeDashboard.refreshUI(); }
             return;
         }
         if (webSniffer != null && webSniffer.getVisibility() == View.VISIBLE) {
             if (webSniffer.goBackInPage()) return;
             webSniffer.setVisibility(View.GONE);
             if (!isTv) 
-            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); hud.setVisibility(View.GONE); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.focusDefaultTile(); homeDashboard.refreshUI(); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); if (glView != null) { glView.setFocusable(false); glView.setVisibility(View.GONE); } hud.setVisibility(View.GONE); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.focusDefaultTile(); homeDashboard.refreshUI(); }
             return;
         }
         if (gallery != null && gallery.getVisibility() == View.VISIBLE) {
             gallery.setVisibility(View.GONE);
             if (!isTv) 
-            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); hud.setVisibility(View.GONE); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.focusDefaultTile(); homeDashboard.refreshUI(); }
+            if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); if (glView != null) { glView.setFocusable(false); glView.setVisibility(View.GONE); } hud.setVisibility(View.GONE); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.focusDefaultTile(); homeDashboard.refreshUI(); }
             return;
         }
         if (homeDashboard != null && homeDashboard.getVisibility() != View.VISIBLE) {
             if (engine != null) engine.pause();
             if (!isTv) 
             homeDashboard.refreshUI();
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); hud.setVisibility(View.GONE); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.focusDefaultTile(); homeDashboard.refreshUI();
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); if (glView != null) { glView.setFocusable(false); glView.setVisibility(View.GONE); } hud.setVisibility(View.GONE); homeDashboard.setVisibility(View.VISIBLE); homeDashboard.focusDefaultTile(); homeDashboard.refreshUI();
             return;
         }
         long now = System.currentTimeMillis();

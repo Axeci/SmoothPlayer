@@ -55,7 +55,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void updateDisplayFrameRate() {
         if (hostView == null) return;
         try {
-            if (android.os.Build.VERSION.SDK_INT >= 30 && hostView.getHolder() != null && hostView.getHolder().getSurface() != null && hostView.getHolder().getSurface().isValid()) {
+            if (android.os.Build.VERSION.SDK_INT >= 31 && hostView.getHolder() != null && hostView.getHolder().getSurface() != null && hostView.getHolder().getSurface().isValid()) {
                 float targetHz = (fgMode == 2 && !NativeEngine.isTvProfile()) ? 120f : ((fgMode > 0) ? 60f : 0f);
                 hostView.getHolder().getSurface().setFrameRate(targetHz, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, android.view.Surface.CHANGE_FRAME_RATE_ALWAYS);
                 LogHelper.log(hostView.getContext(), "Surface.setFrameRate -> " + targetHz + " Hz (fgMode=" + fgMode + ", nediMode=" + nediMode + ")");
@@ -175,6 +175,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform1f(GLES20.glGetUniformLocation(mainProg, "uAlpha"), alpha);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uFgMode"), (fgMode > 0 && hasPrev) ? fgMode : 0);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uNediMode"), nediMode);
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uIsTv"), NativeEngine.isTvProfile() ? 1 : 0);
         drawQuad(mainProg, "aPosition", "aTexCoord");
         if (fgMode == 0 && nediMode == 0) outFps = srcFps;
     }

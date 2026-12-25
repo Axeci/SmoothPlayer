@@ -27,7 +27,7 @@ public class NativeEngine {
 
     private static final String FS =
         "#extension GL_OES_EGL_image_external : require\n" +
-        "precision highp float;\n" +
+        "precision mediump float;\n" +
         "varying vec2 vTexCoord;\n" +
         "uniform samplerExternalOES uCurrTex;\n" +
         "uniform sampler2D uPrevTex;\n" +
@@ -36,7 +36,8 @@ public class NativeEngine {
         "uniform vec2 uMaxShift;\n" +
         "uniform float uAlpha;\n" +
         "uniform int uFgMode;\n" +
-        "uniform int uNediMode;\n" +
+        "uniform int uNediMode;
+uniform int uIsTv;\n" +
         "float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\n" +
         "void main() {\n" +
         "    vec2 uv = vTexCoord;\n" +
@@ -53,7 +54,19 @@ public class NativeEngine {
         "            col = mix(col, interp, occ);\n" +
         "        }\n" +
         "    }\n" +
-        "    if (uNediMode > 0) {\n" +
+        "        if (uNediMode > 0 && uIsTv) {
+        vec3 cTC = texture2D(uCurrTex, uv - vec2(0.0, uTexel.y)).rgb;
+        vec3 cBC = texture2D(uCurrTex, uv + vec2(0.0, uTexel.y)).rgb;
+        vec3 cML = texture2D(uCurrTex, uv - vec2(uTexel.x, 0.0)).rgb;
+        vec3 cMR = texture2D(uCurrTex, uv + vec2(uTexel.x, 0.0)).rgb;
+        float dH = abs(luma(cML) - luma(cMR)), dV = abs(luma(cTC) - luma(cBC));
+        vec3 along = (dH <= dV) ? 0.5 * (cML + cMR) : 0.5 * (cTC + cBC);
+        vec3 cross = (dH <= dV) ? 0.5 * (cTC + cBC) : 0.5 * (cML + cMR);
+        vec3 edgeDir = mix(col, along, 0.5);
+        float gain = (uNediMode == 2) ? 1.15 : 0.75;
+        col = clamp(edgeDir + (edgeDir - cross) * gain, min(col, along) - 0.05, max(col, along) + 0.05);
+    }
+    if (uNediMode > 0 && uIsTv == 0) {\n" +
         "        vec2 dx = vec2(uTexel.x, 0.0);\n" +
         "        vec2 dy = vec2(0.0, uTexel.y);\n" +
         "        vec3 cTL = texture2D(uCurrTex, uv - dx - dy).rgb;\n" +
