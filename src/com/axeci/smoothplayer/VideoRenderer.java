@@ -21,7 +21,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private SurfaceTexture surfaceTexture;
     private volatile boolean frameAvailable = false;
     private long lastFrameNs = 0, frameIntervalNs = 33333333L, lastDrawNs = 0;
-    private int fgMode = 0, nediMode = 0, procW = 960, procH = 540, viewW = 1920, viewH = 1080, vidW = 16, vidH = 9;
+    private int fgMode = 0, nediMode = 0, procW = 1920, procH = 1080, viewW = 1920, viewH = 1080, vidW = 16, vidH = 9;
     private float srcFps = 30f, outFps = 60f;
     private ByteBuffer prevBuf, currBuf, outBuf;
     private boolean hasPrev = false, validPixels = false, loggedDiag = false;
@@ -33,14 +33,14 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public VideoRenderer(SurfaceReadyListener l) {
         this.listener = l;
         quadBuf = ByteBuffer.allocateDirect(QUAD.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
-        quadBuf.put(QUAD).position(0); allocBuffers(960, 540);
+        quadBuf.put(QUAD).position(0); allocBuffers(1920, 1080);
     }
     public void attachView(GLSurfaceView v) {
         this.hostView = v;
         if (v != null && v.getContext() != null) {
             UiModeManager um = (UiModeManager) v.getContext().getSystemService(Context.UI_MODE_SERVICE);
             boolean isTv = (um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION);
-            NativeEngine.setTvProfile(isTv); allocBuffers(isTv ? 640 : 960, isTv ? 360 : 540);
+            NativeEngine.setTvProfile(isTv); allocBuffers(isTv ? 1280 : 1920, isTv ? 720 : 1080);
         }
     }
     private void allocBuffers(int nw, int nh) {
@@ -60,12 +60,12 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void setMode(int m) {
         fgMode = m;
         if (hostView != null) {
-            hostView.setRenderMode(fgMode > 0 ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+            hostView.setRenderMode((fgMode > 0 || nediMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
             hostView.requestRender();
         }
     }
     public int getMode() { return fgMode; }
-    public void setReconMode(int r) { nediMode = r; if (hostView != null) hostView.requestRender(); }
+    public void setReconMode(int r) { nediMode = r; if (hostView != null) { hostView.setRenderMode((fgMode > 0 || nediMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY); hostView.requestRender(); } }
     public int getReconMode() { return nediMode; }
     public void setLsfgMult(int m) {}
     public int getLsfgMult() { return 2; }

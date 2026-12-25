@@ -76,7 +76,7 @@ struct FlowJob { int w, h, gx, gy, yStart, yEnd; bool tvProfile; long sadSum; };
 static void* flowWorker(void* arg) {
     FlowJob* job = (FlowJob*)arg;
     int w = job->w, h = job->h, gx = job->gx, hw = w / 2, hh = h / 2;
-    int maxR = job->tvProfile ? 12 : 18, step = job->tvProfile ? 2 : 1;
+    int maxR = job->tvProfile ? 12 : 24, step = job->tvProfile ? 2 : 1;
     long localSad = 0;
     for (int by = job->yStart; by < job->yEnd; by++) {
         for (int bx = 0; bx < gx; bx++) {
@@ -175,7 +175,7 @@ static void* synthAndNediWorker(void* arg) {
                     int oP1 = (y0 + x - 1) * 4, oP2 = (y0 + x + 1) * 4;
                     if (oA == oP1) { oP1 = (ym + x) * 4; oP2 = (yp + x) * 4; }
                     const uint8_t* q1 = j->curr + oP1, *q2 = j->curr + oP2;
-                    int gain = (j->nediMode == 2) ? 145 : 85;
+                    int gain = (j->nediMode == 2) ? 235 : 155;
                     for (int c = 0; c < 3; c++) {
                         int along = ((int)pA[c] + (int)pB[c] + 1) >> 1;
                         int cross = ((int)q1[c] + (int)q2[c] + 1) >> 1;
@@ -184,7 +184,7 @@ static void* synthAndNediWorker(void* arg) {
                         int val = base + ((edgeDetail * gain) >> 8);
                         int mn = pA[c] < pB[c] ? pA[c] : pB[c], mx = pA[c] > pB[c] ? pA[c] : pB[c];
                         if (pix[c] < mn) mn = pix[c]; if (pix[c] > mx) mx = pix[c];
-                        int pad = (j->nediMode == 2) ? 18 : 10;
+                        int pad = (j->nediMode == 2) ? 34 : 20;
                         mn -= pad; mx += pad;
                         if (mn < 0) mn = 0; if (mx > 255) mx = 255;
                         pix[c] = (uint8_t)(val < mn ? mn : (val > mx ? mx : val));
@@ -210,7 +210,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
     if (pPrev) extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
     bool doFg = (fgMode > 0 && pPrev != nullptr && alpha > 0.02f && alpha < 0.98f);
     int gx = w / 8, gy = h / 8; bool sceneCut = false;
-    const int NUM_T = 4; pthread_t threads[NUM_T];
+    const int NUM_T = g_isTv ? 4 : 8; pthread_t threads[8];
     if (doFg) {
         FlowJob fJobs[NUM_T]; int rpt = (gy + NUM_T - 1) / NUM_T, act = 0;
         for (int t = 0; t < NUM_T; t++) { int ys = t * rpt, ye = ys + rpt; if (ye > gy) ye = gy; if (ys >= ye) break; fJobs[t] = {w, h, gx, gy, ys, ye, g_isTv, 0}; pthread_create(&threads[t], nullptr, flowWorker, &fJobs[t]); act++; }
