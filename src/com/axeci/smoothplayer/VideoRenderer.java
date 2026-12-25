@@ -21,7 +21,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private SurfaceTexture surfaceTexture;
     private volatile boolean frameAvailable = false;
     private long lastFrameNs = 0, frameIntervalNs = 33333333L, lastDrawNs = 0;
-    private int fgMode = 0, nediMode = 0, procW = 512, procH = 288, viewW = 1920, viewH = 1080, vidW = 16, vidH = 9;
+    private int fgMode = 0, nediMode = 0, procW = 960, procH = 540, viewW = 1920, viewH = 1080, vidW = 16, vidH = 9;
     private float srcFps = 30f, outFps = 60f;
     private ByteBuffer prevBuf, currBuf, outBuf;
     private boolean hasPrev = false, validPixels = false, loggedDiag = false;
@@ -33,14 +33,14 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public VideoRenderer(SurfaceReadyListener l) {
         this.listener = l;
         quadBuf = ByteBuffer.allocateDirect(QUAD.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
-        quadBuf.put(QUAD).position(0); allocBuffers(512, 288);
+        quadBuf.put(QUAD).position(0); allocBuffers(960, 540);
     }
     public void attachView(GLSurfaceView v) {
         this.hostView = v;
         if (v != null && v.getContext() != null) {
             UiModeManager um = (UiModeManager) v.getContext().getSystemService(Context.UI_MODE_SERVICE);
             boolean isTv = (um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION);
-            NativeEngine.setTvProfile(isTv); allocBuffers(isTv ? 320 : 512, isTv ? 180 : 288);
+            NativeEngine.setTvProfile(isTv); allocBuffers(isTv ? 640 : 960, isTv ? 360 : 540);
         }
     }
     private void allocBuffers(int nw, int nh) {
@@ -51,7 +51,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         outBuf = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
         hasPrev = false; validPixels = false;
     }
-    public void setVideoSize(int w, int h) { if (w > 0 && h > 0) { vidW = w; vidH = h; } }
+    public void setVideoSize(int w, int h) { if (w > 0 && h > 0) { vidW = w; vidH = h; hasPrev = false; validPixels = false; lastFrameNs = 0; } }
     public float getAspectRatio() { return (vidH > 0) ? ((float) vidW / (float) vidH) : (16f / 9f); }
     public void setScaleMode(int m) {}
     public float getSourceFps() { return srcFps; }
@@ -136,7 +136,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         boolean useNative = (fgMode > 0 || nediMode > 0) && hasPrev && validPixels;
         if (useNative) {
             float raw = (fgMode > 0 && frameIntervalNs > 0) ? Math.min(1.0f, Math.max(0.0f, (float)(now - lastFrameNs) / (float)frameIntervalNs)) : 1.0f;
-            float alpha = (fgMode == 1 || NativeEngine.isTvProfile()) ? (raw < 0.5f ? 0.5f : 1.0f) : raw;
+            float alpha = raw;
             prevBuf.position(0); currBuf.position(0); outBuf.position(0);
             NativeEngine.processFrame(prevBuf, currBuf, outBuf, procW, procH, alpha, fgMode, nediMode);
             outBuf.position(0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, outTexId);

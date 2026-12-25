@@ -171,7 +171,7 @@ static void* synthAndNediWorker(void* arg) {
                     else if (dHorz <= dVert) { oA = (y0 + x - 1) * 4; oB = (y0 + x + 1) * 4; }
                     else { oA = (ym + x) * 4; oB = (yp + x) * 4; }
                     const uint8_t* pA = j->curr + oA, *pB = j->curr + oB;
-                    int st = (j->nediMode == 2) ? 96 : 64, invS = 256 - st;
+                    int st = (j->nediMode == 2) ? 210 : 135, invS = 256 - st;
                     for (int c = 0; c < 3; c++) {
                         int val = (pix[c] * invS + (((int)pA[c] + (int)pB[c] + 1) >> 1) * st) >> 8;
                         int mn = pA[c] < pB[c] ? pA[c] : pB[c], mx = pA[c] > pB[c] ? pA[c] : pB[c];
