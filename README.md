@@ -1,25 +1,27 @@
 # SmoothPlayer
 
-Reproductor de video para **Android** y **Google TV / Android TV** con **interpolación de fotogramas en tiempo real por GPU (GLSL)** para llevar películas, anime y videos de 24/30 FPS a **60+ FPS fluidos**, con diseño **Liquid Glass** y navegador de YouTube integrado.
+Video player for **Android** and **Google TV / Android TV** featuring **real-time GPU & C++ NEON frame interpolation** to boost 24/30 FPS movies, anime, and videos up to smooth **60+ FPS**, designed with a **Liquid Glass** interface and built-in YouTube browser.
 
-## Descargar APK
+## Download APK
 
-Descarga la última versión lista para instalar (compatible con celulares **ARM64** y TV Box / Google TV **ARMv7**):
+Download the latest ready-to-install release (compatible with **ARM64** phones and **ARMv7** TV Boxes / Google TV):
 
-👉 **[Descargar SmoothPlayer.apk (Última versión)](https://github.com)**
+👉 **[Download SmoothPlayer.apk (Latest Release)](https://github.com)**
 
-También puedes ver todas las versiones en la pestaña **[Releases](https://github.com)**.
+You can also browse all available versions on the **[Releases](https://github.com)** page.
 
-## Características principales
+## Key Features
 
-* **Interpolación de fotogramas en tiempo real (GPU / OpenGL ES):** Modos de fluidez (incluyendo multiplicadores X2, X3, X4) con detección de cambio de escena para evitar *ghosting*.
-* **Compatible con Celular y Android TV / Google TV:** Soporte nativo para arquitecturas `arm64-v8a` y `armeabi-v7a` (Android 7.0 en adelante) y navegación con control remoto D-Pad.
-* **YouTube integrado y enlaces directos:** Búsqueda, inicio de sesión opcional con cuenta de Google, selección manual de resolución (`144p` hasta `1080p/4K`) y reproducción de enlaces MP4 / MKV / WebM / HLS.
-* **Archivos locales:** Reproducción directa desde el almacenamiento del dispositivo.
-* **Interfaz Liquid Glass:** Controles translúcidos ligeros y optimizados para bajo consumo.
+* **Real-Time Frame Interpolation (OpenGL ES & C++ NEON):** Fluid motion modes (**2X** and **3X**) with optical flow and scene-change detection to prevent ghosting.
+* **Image Reconstruction (NEDI):** Optional edge-directed sharpening and detail enhancement during playback.
+* **Subtitles & Audio Tracks:** Direct selection of embedded and external subtitles as well as multiple audio tracks from the player HUD.
+* **Built-In YouTube & Direct Streams:** Fast YouTube search, optional Google account sign-in, manual resolution selection (`144p` up to `1080p/4K`), back-buffer preloading, and direct MP4 / MKV / WebM / HLS playback.
+* **Local Media Playback:** Smooth direct playback from local device storage (`content://` and file paths) with full state reset when switching sources.
+* **Adaptive Liquid Glass UI:** Lightweight translucent controls with instant touch response on mobile phones and dedicated D-Pad focus highlights on Android TV / Google TV.
+* **Real-Time Performance Stats:** Live monitoring of actual process CPU usage, OpenGL/GPU load, and output FPS.
 
-## Instalación
+## Installation
 
-1. Descarga **`SmoothPlayer.apk`** desde el enlace superior.
-2. Abre el archivo en tu teléfono Android o envíalo a tu Google TV / Android TV.
-3. Si Android lo solicita, permite **Instalar aplicaciones desconocidas** para tu navegador o gestor de archivos.
+1. Download **`SmoothPlayer.apk`** from the link above.
+2. Open the file on your Android phone or transfer it to your Google TV / Android TV device.
+3. If prompted by Android, allow **Install unknown apps** for your file manager or browser.
