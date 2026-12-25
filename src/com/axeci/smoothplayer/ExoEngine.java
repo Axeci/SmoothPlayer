@@ -36,6 +36,7 @@ import android.webkit.CookieManager;
 public class ExoEngine {
     private long pendingSeekMs = -1L;
     private volatile boolean userPaused = false;
+    private volatile boolean firstKeyframeSynced = false;
     private volatile boolean initialFlushDone = false;
     private volatile boolean initialAutoUnstuckDone = false;
     private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -107,6 +108,13 @@ public class ExoEngine {
             }
             @Override
             public void onPlaybackStateChanged(int state) {
+        if (state == Player.STATE_READY && !firstKeyframeSynced && !userPaused && player != null) {
+            firstKeyframeSynced = true;
+            if (lastUri != null && lastUri.toString().startsWith("http") && player.getCurrentPosition() < 500) {
+                player.seekTo(250);
+            }
+        }
+
         LogHelper.log(appCtx, "Exo state=" + state + " pos=" + (player != null ? player.getCurrentPosition() : -1));
                 if (state == Player.STATE_ENDED && listener != null) { listener.onVideoEnded(); }
                 if (state == Player.STATE_READY) {
@@ -184,6 +192,7 @@ public class ExoEngine {
         String u = uri.toString();
         boolean isStremio = u.contains("11470");
         player.setRepeatMode(isStremio ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
+        firstKeyframeSynced = false;
         player.stop(); player.clearMediaItems();
         if (!u.startsWith("http")) { mediaFactory = new DefaultMediaSourceFactory(appCtx); } else {
             Map<String, String> h = new HashMap<>();
@@ -237,6 +246,7 @@ public class ExoEngine {
         this.initialFlushDone = false;
         this.initialAutoUnstuckDone = false;
         if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
+        firstKeyframeSynced = false;
         player.stop(); player.clearMediaItems();
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
         this.initialAutoUnstuckDone = false;

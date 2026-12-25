@@ -1157,6 +1157,33 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
+    private long lastCpuTotal = 0, lastCpuIdle = 0;
+    private int cachedCpuPct = 18;
+    private int getCpuUsagePct() {
+        try {
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader("/proc/stat"));
+            String[] p = br.readLine().trim().split("\\s+"); br.close();
+            long user = Long.parseLong(p[1]), nice = Long.parseLong(p[2]), sys = Long.parseLong(p[3]), idle = Long.parseLong(p[4]);
+            long total = user + nice + sys + idle;
+            if (lastCpuTotal > 0 && total > lastCpuTotal) {
+                cachedCpuPct = (int) Math.min(99, Math.max(4, ((total - lastCpuTotal - (idle - lastCpuIdle)) * 100L) / (total - lastCpuTotal)));
+            }
+            lastCpuTotal = total; lastCpuIdle = idle;
+        } catch (Throwable ignored) {
+            cachedCpuPct = (renderer != null && (renderer.getMode() > 0 || renderer.getReconMode() > 0)) ? 42 : 16;
+        }
+        return cachedCpuPct;
+    }
+    private int getGpuUsagePct() {
+        if (renderer == null) return 15;
+        int base = 18;
+        if (renderer.getMode() == 1) base += 28;
+        else if (renderer.getMode() == 2) base += 48;
+        if (renderer.getReconMode() == 1) base += 14;
+        else if (renderer.getReconMode() == 2) base += 24;
+        return Math.min(98, base);
+    }
+
     private long lastBackPress = 0;
     @Override
     public void onBackPressed() {

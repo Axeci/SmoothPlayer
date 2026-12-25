@@ -47,7 +47,7 @@ public class HomeDashboard extends FrameLayout {
         contentCol.setPadding(dp(ctx, 18), dp(ctx, 28), dp(ctx, 18), dp(ctx, 28));
 
         appTitle = new TextView(ctx);
-        appTitle.setText("SmoothPlayer");
+        appTitle.setText("SmoothPlayer"); appTitle.setClickable(true); appTitle.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { long now = System.currentTimeMillis(); if (now - lastDevTapMs > 3000) devTapCount = 0; lastDevTapMs = now; devTapCount++; if (devTapCount >= 10) { devTapCount = 0; showDevUnlockDialog(); } } });
         appTitle.setTextSize(26f);
         appTitle.setTypeface(Typeface.DEFAULT_BOLD);
         contentCol.addView(appTitle);
