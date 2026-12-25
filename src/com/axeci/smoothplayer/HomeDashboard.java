@@ -576,7 +576,7 @@ public class HomeDashboard extends FrameLayout {
         root.setBackgroundColor(0x99000000);
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(LiquidGlass.dp(ctx, 20), LiquidGlass.dp(ctx, 20), LiquidGlass.dp(ctx, 20), LiquidGlass.dp(ctx, 20));
+        card.setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 20));
         card.setBackground(LiquidGlass.glassCard(ctx, 22));
         android.widget.TextView t = new android.widget.TextView(ctx);
         t.setText("Acceso Desarrollador"); t.setTextColor(0xFFFFFFFF); t.setTextSize(17); t.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -597,7 +597,7 @@ public class HomeDashboard extends FrameLayout {
             }
         });
         card.addView(btn);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LiquidGlass.dp(ctx, 300), -2, android.view.Gravity.CENTER);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(ctx, 300), -2, android.view.Gravity.CENTER);
         root.addView(card, lp);
         root.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
         d.setContentView(root);
@@ -612,7 +612,7 @@ public class HomeDashboard extends FrameLayout {
         root.setBackgroundColor(0x99000000);
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(LiquidGlass.dp(ctx, 18), LiquidGlass.dp(ctx, 18), LiquidGlass.dp(ctx, 18), LiquidGlass.dp(ctx, 18));
+        card.setPadding(dp(ctx, 18), dp(ctx, 18), dp(ctx, 18), dp(ctx, 18));
         card.setBackground(LiquidGlass.glassCard(ctx, 22));
         boolean logOn = sp.getBoolean("dev_log_enabled", false);
         card.addView(LiquidGlass.makeRow(ctx, "📝", "Guardar Log de diagnóstico", (logOn ? "Activado" : "Desactivado") + " ›", new View.OnClickListener() {
@@ -634,7 +634,7 @@ public class HomeDashboard extends FrameLayout {
                 d.dismiss(); refreshUI();
             }
         }));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LiquidGlass.dp(ctx, 340), -2, android.view.Gravity.CENTER);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(ctx, 340), -2, android.view.Gravity.CENTER);
         root.addView(card, lp);
         root.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
         d.setContentView(root);
