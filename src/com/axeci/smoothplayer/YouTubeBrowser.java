@@ -411,7 +411,6 @@ public class YouTubeBrowser extends FrameLayout {
         else if (p.contains("search_query=")) fetchBrowseDirect("", p.substring(p.indexOf("search_query=") + 13).replace("+", " "));
         else fetchBrowseDirect("FEwhat_to_watch", "");
     }
-    private void searchYoutube(String q) { isPlayingTarget = false; isAppending = false; fetchBrowseDirect("", q); }
     private void extractVideosJson(Object node, org.json.JSONArray out, java.util.HashSet<String> seen) {
         if (node == null || out.length() >= 40) return;
         if (node instanceof org.json.JSONObject) {
