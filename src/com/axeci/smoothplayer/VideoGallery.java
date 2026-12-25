@@ -44,7 +44,7 @@ public class VideoGallery extends LinearLayout {
                 LinearLayout card = new LinearLayout(c); card.setOrientation(VERTICAL);
                 android.graphics.drawable.Drawable cardBg = LiquidGlass.panelBg(18, c);
             card.setBackground(cardBg);
-            LiquidGlass.applyTvFocus(card, cardBg, 18); card.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 8));
+            card.setFocusable(false); card.setClickable(false); card.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 8));
 
                 final ImageView iv = new ImageView(c); iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 iv.setBackgroundColor(0x33000000); card.addView(iv, new LayoutParams(-1, dp(c, 95)));
