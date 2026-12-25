@@ -1133,7 +1133,7 @@ public class MainActivity extends Activity {
             if (!overlayOpen) {
                 if (visible) resetHudTimer();
                 if (!visible && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_MENU)) {
-                    visible = true; hud.setVisibility(View.VISIBLE); btnPlay.requestFocus(); resetHudTimer(); return true;
+                    visible = true; focusPlayerControls(); btnPlay.requestFocus(); resetHudTimer(); return true;
                 }
                 if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
                     btnPlay.performClick(); return true;
