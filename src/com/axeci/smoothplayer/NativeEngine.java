@@ -36,8 +36,8 @@ public class NativeEngine {
         "uniform vec2 uMaxShift;\n" +
         "uniform float uAlpha;\n" +
         "uniform int uFgMode;\n" +
-        "uniform int uNediMode;
-uniform int uIsTv;\n" +
+        "uniform int uNediMode;\n" +
+        "uniform int uIsTv;\n" +
         "float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\n" +
         "void main() {\n" +
         "    vec2 uv = vTexCoord;\n" +
