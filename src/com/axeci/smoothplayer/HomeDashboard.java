@@ -63,7 +63,7 @@ public class HomeDashboard extends FrameLayout {
         refreshUI();
     }
 
-    private void stopBgVideo() {
+    private android.view.TextureView bgVideo; private android.media.MediaPlayer bgPlayer; private String playingWallUri = ""; private void stopBgVideo() {
         playingWallUri = "";
         if (bgPlayer != null) {
             try { bgPlayer.stop(); bgPlayer.release(); } catch (Throwable ignored) {}
