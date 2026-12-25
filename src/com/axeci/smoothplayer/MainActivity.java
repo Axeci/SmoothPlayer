@@ -478,7 +478,7 @@ public class MainActivity extends Activity {
                 final AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         final GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             public boolean onSingleTapConfirmed(MotionEvent e) {
-                visible = !visible;
+                visible = (hud.getVisibility() != View.VISIBLE);
                 hud.setVisibility(visible ? View.VISIBLE : View.GONE);
                 resetHudTimer();
                 return true;
