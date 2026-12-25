@@ -102,7 +102,7 @@ public class YouTubeBrowser extends FrameLayout {
         android.graphics.drawable.GradientDrawable sel = new android.graphics.drawable.GradientDrawable();
         sel.setColor(0x223B82F6);
         sel.setCornerRadius(dp(ctx, 12));
-        sel.setStroke(dp(ctx, 3), 0xFFFFFFFF);
+        if (NativeEngine.isTvProfile()) sel.setStroke(dp(ctx, 3), 0xFFFFFFFF);
         listView.setSelector(sel);
         listView.setDrawSelectorOnTop(true); listView.setDividerHeight(0);
         listView.setPadding(0, dp(ctx, 4), 0, dp(ctx, 20)); listView.setClipToPadding(false);
