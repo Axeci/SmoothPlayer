@@ -1161,31 +1161,38 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
-    private long lastCpuTotal = 0, lastCpuIdle = 0;
-    private int cachedCpuPct = 18;
+    private long lastProcCpuMs = 0, lastWallMs = 0;
+    private int cachedCpuPct = 8;
     private int getCpuUsagePct() {
-        try {
-            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader("/proc/stat"));
-            String[] p = br.readLine().trim().split("\\s+"); br.close();
-            long user = Long.parseLong(p[1]), nice = Long.parseLong(p[2]), sys = Long.parseLong(p[3]), idle = Long.parseLong(p[4]);
-            long total = user + nice + sys + idle;
-            if (lastCpuTotal > 0 && total > lastCpuTotal) {
-                cachedCpuPct = (int) Math.min(99, Math.max(4, ((total - lastCpuTotal - (idle - lastCpuIdle)) * 100L) / (total - lastCpuTotal)));
-            }
-            lastCpuTotal = total; lastCpuIdle = idle;
-        } catch (Throwable ignored) {
-            cachedCpuPct = (renderer != null && (renderer.getMode() > 0 || renderer.getReconMode() > 0)) ? 42 : 16;
+        long nowWall = android.os.SystemClock.elapsedRealtime();
+        long nowCpu = android.os.Process.getElapsedCpuTime();
+        if (lastWallMs > 0 && (nowWall - lastWallMs) >= 200) {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            long dCpu = Math.max(0, nowCpu - lastProcCpuMs);
+            long dWall = Math.max(1, nowWall - lastWallMs);
+            int pct = (int) Math.round((dCpu * 100.0) / (dWall * cores));
+            cachedCpuPct = Math.min(99, Math.max(1, pct));
+            lastWallMs = nowWall;
+            lastProcCpuMs = nowCpu;
+        } else if (lastWallMs == 0) {
+            lastWallMs = nowWall;
+            lastProcCpuMs = nowCpu;
         }
         return cachedCpuPct;
     }
     private int getGpuUsagePct() {
-        if (renderer == null) return 15;
-        int base = 18;
-        if (renderer.getMode() == 1) base += 28;
-        else if (renderer.getMode() == 2) base += 48;
-        if (renderer.getReconMode() == 1) base += 14;
-        else if (renderer.getReconMode() == 2) base += 24;
-        return Math.min(98, base);
+        try {
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader("/sys/class/kgsl/kgsl-3d0/gpubusy"));
+            String line = br.readLine(); br.close();
+            if (line != null) {
+                String[] p = line.trim().split("\\s+");
+                if (p.length >= 2) {
+                    long busy = Long.parseLong(p[0]), total = Long.parseLong(p[1]);
+                    if (total > 0) return (int) Math.min(99, Math.max(1, (busy * 100L) / total));
+                }
+            }
+        } catch (Throwable ignored) {}
+        return (renderer != null) ? renderer.getGpuLoadPct() : 10;
     }
 
     private long lastBackPress = 0;

@@ -24,7 +24,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private long lastFrameNs = 0, frameIntervalNs = 33333333L, lastDrawNs = 0;
     private int fgMode = 0, nediMode = 0, viewW = 1920, viewH = 1080, vidW = 1280, vidH = 720, prevW = 1280, prevH = 720;
     private static final int FLOW_W = 320, FLOW_H = 180, VEC_W = 40, VEC_H = 22;
-    private float srcFps = 30f, outFps = 60f;
+    private float srcFps = 30f, outFps = 60f, gpuLoadPct = 12f;
     private final ByteBuffer prevSmall, currSmall, vecBuf;
     private boolean hasPrev = false;
     private int tvSkipCounter = 0;
@@ -54,6 +54,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void setScaleMode(int m) {}
     public float getSourceFps() { return srcFps; }
     public float getOutputFps() { return outFps; }
+    public int getGpuLoadPct() { return Math.min(99, Math.max(4, Math.round(gpuLoadPct))); }
     public void updateDisplayFrameRate() {
         if (hostView == null) return;
         try {
@@ -182,5 +183,9 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uIsTv"), NativeEngine.isTvProfile() ? 1 : 0);
         drawQuad(mainProg, "aPosition", "aTexCoord");
         if (fgMode == 0 && nediMode == 0) outFps = srcFps;
+        long frameWorkNs = System.nanoTime() - now;
+        float budgetNs = (fgMode == 2 && !NativeEngine.isTvProfile()) ? 8333333f : 16666666f;
+        float instantGpu = Math.min(99f, Math.max(5f, (frameWorkNs / budgetNs) * 100f + (nediMode > 0 ? 14f : 0f) + (fgMode > 0 ? 18f : 0f)));
+        gpuLoadPct = (gpuLoadPct * 5f + instantGpu) / 6f;
     }
 }
