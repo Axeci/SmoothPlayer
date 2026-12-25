@@ -1182,7 +1182,7 @@ public class MainActivity extends Activity {
         lockFocusGroup(videoGallery, false);
         if (homeDashboard != null) homeDashboard.setVisibility(View.GONE);
         if (ytBrowser != null) ytBrowser.setVisibility(View.GONE);
-        if (videoGallery != null) videoGallery.setVisibility(View.GONE); focusPlayerControls();
+        if (videoGallery != null) videoGallery.setVisibility(View.GONE); focusPlayerControls(); focusPlayerControls();
         if (hud != null) {
             lockFocusGroup(hud, true);
             hud.setVisibility(View.VISIBLE);
