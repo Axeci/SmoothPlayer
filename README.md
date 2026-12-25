@@ -6,10 +6,6 @@ Video player for **Android** and **Google TV / Android TV** featuring **real-tim
 
 Download the latest ready-to-install release (compatible with **ARM64** phones and **ARMv7** TV Boxes / Google TV):
 
-👉 **[Download SmoothPlayer.apk (Latest Release)](https://github.com)**
-
-You can also browse all available versions on the **[Releases](https://github.com)** page.
-
 ## Key Features
 
 * **Real-Time Frame Interpolation (OpenGL ES & C++ NEON):** Fluid motion modes (**2X** and **3X**) with optical flow and scene-change detection to prevent ghosting.
