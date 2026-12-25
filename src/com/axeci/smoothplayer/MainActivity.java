@@ -417,12 +417,12 @@ public class MainActivity extends Activity {
         } homeDashboard.setVisibility(View.GONE); if (glView != null) { glView.setVisibility(View.VISIBLE); glView.setFocusable(true); } hud.setVisibility(View.VISIBLE); }
             public void onOpenYoutube() {
                 homeDashboard.setVisibility(View.GONE);
-                if (!getPackageManager().hasSystemFeature("android.software.leanback")) 
+                 
                 ytBrowser.setVisibility(View.VISIBLE); ytBrowser.openHome(); ytBrowser.requestFocus();
             }
             public void onOpenLocalVideos() {
                 homeDashboard.setVisibility(View.GONE);
-                if (!getPackageManager().hasSystemFeature("android.software.leanback")) 
+                 
                 gallery.reload(MainActivity.this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
             }
             public void onOpenLinkSniffer() {
