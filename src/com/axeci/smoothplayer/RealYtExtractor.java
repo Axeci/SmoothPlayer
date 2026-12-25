@@ -89,16 +89,18 @@ public class RealYtExtractor {
         String ck = "";
         try { ck = CookieManager.getInstance().getCookie("https:" + s + s + "www" + d + "youtube" + d + "com"); } catch (Throwable ignored) {}
         String[][] clients = new String[][]{
-            {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"},
-            {"IOS", "19.29.1", "5", "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"},
-            {"ANDROID", "19.29.37", "3", "com.google.android.youtube/19.29.37 (Linux; U; Android 11) gzip"}
+            {"ANDROID_VR", "1.60.19", "28", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip"},
+            {"IOS", "20.10.4", "5", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"},
+            {"ANDROID", "20.10.38", "3", "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip"},
+            {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"}
         };
         for (String[] c : clients) {
             try {
                 JSONObject cl = new JSONObject();
                 cl.put("clientName", c[0]); cl.put("clientVersion", c[1]); cl.put("hl", "es"); cl.put("gl", "CO");
-                if ("IOS".equals(c[0])) { cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2"); cl.put("osName", "iPhone"); cl.put("osVersion", "17.5.1.21F90"); }
-                else if ("ANDROID".equals(c[0])) { cl.put("androidSdkVersion", 32); cl.put("osName", "Android"); cl.put("osVersion", "12"); }
+                if ("ANDROID_VR".equals(c[0])) { cl.put("deviceMake", "Oculus"); cl.put("deviceModel", "Quest 3"); cl.put("androidSdkVersion", 32); cl.put("osName", "Android"); cl.put("osVersion", "12L"); }
+                else if ("IOS".equals(c[0])) { cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2"); cl.put("osName", "iPhone"); cl.put("osVersion", "18.3.2.22D82"); }
+                else if ("ANDROID".equals(c[0])) { cl.put("androidSdkVersion", 34); cl.put("osName", "Android"); cl.put("osVersion", "14"); }
                 JSONObject ctx = new JSONObject(); ctx.put("client", cl);
                 if (c[0].contains("EMBEDDED")) {
                     JSONObject tp = new JSONObject(); tp.put("embedUrl", "https:" + s + s + "www" + d + "youtube" + d + "com" + s);
