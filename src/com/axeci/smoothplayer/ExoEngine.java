@@ -72,7 +72,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(6));
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(45000, 90000, 350, 350)
+            .setBufferDurationsMs(50000, 100000, 500, 900).setBackBuffer(15000, true).setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
         player = new ExoPlayer.Builder(appCtx)
@@ -114,11 +114,11 @@ public class ExoEngine {
                 public void run() {
                     if (player != null && !userPaused && player.getPlaybackState() == Player.STATE_BUFFERING && Math.abs(player.getCurrentPosition() - stuckPos) < 50) {
                         LogHelper.log(appCtx, "Auto-reenganche buffering en pos=" + stuckPos);
-                        player.seekTo(stuckPos < 400 ? 450 : Math.max(0, stuckPos - 100));
+                        player.seekTo(stuckPos < 400 ? 450 : (stuckPos + 120));
                         player.play();
                     }
                 }
-            }, 350);
+            }, 950);
         }
 
 
