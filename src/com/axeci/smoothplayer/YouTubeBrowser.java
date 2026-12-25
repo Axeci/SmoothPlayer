@@ -477,7 +477,7 @@ public class YouTubeBrowser extends FrameLayout {
             + "if(av&&av.src&&window.AndroidBridge&&AndroidBridge.onAccountAvatar)AndroidBridge.onAccountAvatar(av.src);}catch(e){}"
             + "var r=[],s={},a=document.querySelectorAll('a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"]');"
             + "for(var i=0;i<a.length;i++){"
-            + "var h=a[i].getAttribute('href')||'',m=h.match(/(?:v=|\/shorts\/)([a-zA-Z0-9_-]{11})/);if(m&&!s[m[1]]){"
+            + "var h=a[i].getAttribute('href')||'',m=h.match(/(?:v=|\\/shorts\\/)([a-zA-Z0-9_-]{11})/);if(m&&!s[m[1]]){"
             + "var c=a[i].closest('ytm-media-item,ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-rich-item-renderer,ytm-playlist-video-renderer,yt-lockup-view-model')||a[i].parentElement;"
             + "var t=c?c.querySelector('h3,h4,.media-item-headline,.yt-core-attributed-string'):null;"
             + "var ch=c?c.querySelector('.ytm-badge-and-byline-item-byline,.subhead'):null;"
