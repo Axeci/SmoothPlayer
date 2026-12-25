@@ -277,7 +277,6 @@ public class ExoEngine {
             player.play();
             final long basePos = Math.max(0L, startMs);
             mainHandler.removeCallbacksAndMessages(null);
-            mainHandler.postDelayed(unstuckTask, 2200);
         } catch (Throwable ignored) {}
     }
 
