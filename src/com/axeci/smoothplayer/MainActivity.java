@@ -157,7 +157,7 @@ public class MainActivity extends Activity {
         String ref = intent.getStringExtra("referer");
         if (ref == null) ref = intent.getStringExtra("Referer");
         autoResume = true;
-        orientApplied = false; LogHelper.log(MainActivity.this, "Play nuevo: engine.playUrlWithHeadersAndSubs"); if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeadersAndSubs(data, ref, extSubs);
+        applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playUrlWithHeadersAndSubs"); if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeadersAndSubs(data, ref, extSubs);
         if (btnPlay != null) btnPlay.setText("❚❚");
     }
 
@@ -334,7 +334,7 @@ public class MainActivity extends Activity {
                     applyScreenScale(0);
                 }
             }
-            public void onReady() { LogHelper.log(MainActivity.this, "onReady (orientApplied=" + orientApplied + ")"); if (!orientApplied) { orientApplied = true; applyOrientationPrefs(); } if (autoResume && engine != null) { autoResume = false; engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
+            public void onReady() { if (autoResume && engine != null) { autoResume = false; engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } btnPlay.setText(engine.isPlaying() ? "❚❚" : "▶"); resetHudTimer(); }
             public void onVideoEnded() {
                 runOnUiThread(new Runnable() {
                     @Override
@@ -398,7 +398,7 @@ public class MainActivity extends Activity {
             public void onPick(String url, String referer) {
                 if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); webSniffer.setVisibility(View.GONE);
                 qLabels.clear(); btnQuality.setVisibility(View.GONE);
-                orientApplied = false; LogHelper.log(MainActivity.this, "Play nuevo: engine.playUrlWithHeaders"); if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeaders(Uri.parse(url), referer);
+                applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playUrlWithHeaders"); if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeaders(Uri.parse(url), referer);
             }
             public void onClose() { webSniffer.setVisibility(View.GONE); }
         });
@@ -406,6 +406,7 @@ public class MainActivity extends Activity {
 
                 homeDashboard = new HomeDashboard(this, new HomeDashboard.HomeActions() {
             public void onOpenPlayer() {
+                applyOrientationPrefs();
                 for (TextView pb : new TextView[]{btnYt, btnMode, btnTracks, btnQuality, btnRotate}) {
             if (pb != null) {
                 android.graphics.drawable.Drawable nb = LiquidGlass.panelBg(22, MainActivity.this);
@@ -909,7 +910,7 @@ public class MainActivity extends Activity {
                         String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
                         String aUrl = RealYtExtractor.lastAudioUrls.get(idx);
                         String sUrl = (selectedYtSubIdx >= 0 && selectedYtSubIdx < RealYtExtractor.lastSubUrls.size()) ? RealYtExtractor.lastSubUrls.get(selectedYtSubIdx) : null;
-                        orientApplied = false; LogHelper.log(MainActivity.this, "Play nuevo: engine.playMergedFull"); if (renderer != null) renderer.resetVideo(); engine.playMergedFull(vUrl, aUrl, sUrl, pos);
+                        applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playMergedFull"); if (renderer != null) renderer.resetVideo(); engine.playMergedFull(vUrl, aUrl, sUrl, pos);
                     }
                 }));
             }
