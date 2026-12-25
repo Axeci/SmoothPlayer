@@ -307,7 +307,95 @@ public class YouTubeBrowser extends FrameLayout {
         }
     }
 
-    private void searchYoutube(String q) { isPlayingTarget = false; isAppending = false; fetchBrowseDirect("", q); }
+
+    private void searchYoutube(String q) {
+        isPlayingTarget = false;
+        isAppending = false;
+        fetchBrowseDirect("", q);
+    }
+
+    private void fetchBrowseDirect(final String browseId, final String query) {
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    String d = String.valueOf((char) 46);
+                    String ep = (query != null && !query.isEmpty()) ? "search" : "browse";
+                    java.net.URL url = new java.net.URL("https://www" + d + "youtube" + d + "com/youtubei/v1/" + ep + "?prettyPrint=false");
+                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setConnectTimeout(6000);
+                    conn.setReadTimeout(7000);
+                    conn.setDoOutput(true);
+                    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
+                    conn.setRequestProperty("X-YouTube-Client-Name", "2");
+                    conn.setRequestProperty("X-YouTube-Client-Version", "2.20240501.01.00");
+                    String ck = android.webkit.CookieManager.getInstance().getCookie("https://www" + d + "youtube" + d + "com");
+                    if (ck != null && !ck.isEmpty()) {
+                        conn.setRequestProperty("Cookie", ck);
+                        for (String part : ck.split(";")) {
+                            String pr = part.trim();
+                            if (pr.startsWith("SAPISID=") || pr.startsWith("__Secure-3PAPISID=")) {
+                                String sid = pr.substring(pr.indexOf('=') + 1);
+                                long ts = System.currentTimeMillis() / 1000L;
+                                String origin = "https://www" + d + "youtube" + d + "com";
+                                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+                                byte[] dig = md.digest((ts + " " + sid + " " + origin).getBytes("UTF-8"));
+                                StringBuilder hex = new StringBuilder();
+                                for (byte b : dig) hex.append(String.format("%02x", b));
+                                conn.setRequestProperty("Authorization", "SAPISIDHASH " + ts + "_" + hex.toString());
+                                conn.setRequestProperty("Origin", origin);
+                                break;
+                            }
+                        }
+                    }
+                    org.json.JSONObject clObj = new org.json.JSONObject();
+                    clObj.put("clientName", "MWEB");
+                    clObj.put("clientVersion", "2.20240501.01.00");
+                    clObj.put("hl", "es");
+                    clObj.put("gl", "CO");
+                    org.json.JSONObject ctxObj = new org.json.JSONObject();
+                    ctxObj.put("client", clObj);
+                    org.json.JSONObject body = new org.json.JSONObject();
+                    body.put("context", ctxObj);
+                    if (query != null && !query.isEmpty()) body.put("query", query);
+                    else body.put("browseId", (browseId == null || browseId.isEmpty()) ? "FEwhat_to_watch" : browseId);
+                    java.io.OutputStream os = conn.getOutputStream();
+                    os.write(body.toString().getBytes("UTF-8"));
+                    os.close();
+                    java.io.InputStream is = (conn.getResponseCode() < 400) ? conn.getInputStream() : conn.getErrorStream();
+                    java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
+                    StringBuilder sb = new StringBuilder();
+                    String ln;
+                    while ((ln = br.readLine()) != null) sb.append(ln);
+                    br.close();
+                    conn.disconnect();
+                    String raw = sb.toString();
+                    java.util.regex.Matcher avM = java.util.regex.Pattern.compile("https://yt3\\.ggpht\\.com/[a-zA-Z0-9_\\-=/]+").matcher(raw);
+                    if (avM.find()) loadAvatarIcon(avM.group(0));
+                    org.json.JSONObject root = new org.json.JSONObject(raw);
+                    final org.json.JSONArray out = new org.json.JSONArray();
+                    extractVideosJson(root, out, new java.util.HashSet<String>());
+                    if (out.length() > 0) {
+                        main.post(new Runnable() {
+                            public void run() {
+                                try {
+                                    if (!isAppending) items.clear();
+                                    String dot = String.valueOf((char) 46);
+                                    for (int i = 0; i < out.length(); i++) {
+                                        org.json.JSONObject o = out.getJSONObject(i);
+                                        String vid = o.optString("id");
+                                        if (!vid.isEmpty()) items.add(new YtItem(vid, o.optString("title"), o.optString("channel", "YouTube"), "https://i" + dot + "ytimg" + dot + "com/vi/" + vid + "/hqdefault" + dot + "jpg"));
+                                    }
+                                    if (adapter != null) adapter.notifyDataSetChanged();
+                                } catch (Throwable ignored) {}
+                            }
+                        });
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }).start();
+    }
 
     public void openHome() {
         new Thread(new Runnable() { public void run() { try { RealYtExtractor.init(); } catch (Throwable e) {} } }).start();
