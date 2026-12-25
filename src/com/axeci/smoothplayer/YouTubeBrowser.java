@@ -201,7 +201,7 @@ public class YouTubeBrowser extends FrameLayout {
         ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
         engineWeb.addJavascriptInterface(new Object() {
             @JavascriptInterface
-            @android.webkit.JavascriptInterface public void onAccountAvatar(final String avUrl) { loadAvatarIcon(avUrl); }
+            public void onAccountAvatar(final String avUrl) { loadAvatarIcon(avUrl); }
             public void onParsedItems(final String jsonStr) {
                 main.post(new Runnable() {
                     public void run() {
@@ -402,7 +402,7 @@ public class YouTubeBrowser extends FrameLayout {
         return super.dispatchKeyEvent(event);
     }
 
-    private void loadAvatarIcon(final String url) {
+    private String loadedAvatarUrl = ""; private void loadAvatarIcon(final String url) {
         if (url == null || url.isEmpty() || url.equals(loadedAvatarUrl) || !url.startsWith("http")) return;
         loadedAvatarUrl = url;
         new Thread(new Runnable() {
