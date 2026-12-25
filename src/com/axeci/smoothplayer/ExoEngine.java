@@ -69,10 +69,10 @@ public class ExoEngine {
 
         // Soporta tanto archivos locales (content://, file://) como streams HTTP/HTTPS de YouTube
         DefaultDataSource.Factory dataFactory = new DefaultDataSource.Factory(appCtx, httpFactory);
-        mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory);
+        mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(6));
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(25000, 60000, 1200, 2000)
+            .setBufferDurationsMs(40000, 90000, 2500, 4500)
             .build();
 
         player = new ExoPlayer.Builder(appCtx)
@@ -108,12 +108,19 @@ public class ExoEngine {
             }
             @Override
             public void onPlaybackStateChanged(int state) {
-        if (state == Player.STATE_READY && !firstKeyframeSynced && !userPaused && player != null) {
-            firstKeyframeSynced = true;
-            if (lastUri != null && lastUri.toString().startsWith("http") && player.getCurrentPosition() < 500) {
-                player.seekTo(250);
-            }
+        if (state == Player.STATE_BUFFERING && !userPaused && player != null) {
+            final long stuckPos = player.getCurrentPosition();
+            mainHandler.postDelayed(new Runnable() {
+                public void run() {
+                    if (player != null && !userPaused && player.getPlaybackState() == Player.STATE_BUFFERING && Math.abs(player.getCurrentPosition() - stuckPos) < 50) {
+                        LogHelper.log(appCtx, "Auto-reenganche buffering en pos=" + stuckPos);
+                        player.seekTo(Math.max(0, stuckPos - 150));
+                        player.play();
+                    }
+                }
+            }, 3200);
         }
+
 
         LogHelper.log(appCtx, "Exo state=" + state + " pos=" + (player != null ? player.getCurrentPosition() : -1));
                 if (state == Player.STATE_ENDED && listener != null) { listener.onVideoEnded(); }
@@ -152,6 +159,15 @@ public class ExoEngine {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+        if (streamRetryCount < 2 && lastUri != null && player != null) {
+            streamRetryCount++;
+            LogHelper.log(appCtx, "Reintento automatico stream #" + streamRetryCount);
+            mainHandler.postDelayed(new Runnable() {
+                public void run() { if (player != null) { player.prepare(); player.play(); } }
+            }, 500);
+            return;
+        }
+
         LogHelper.log(appCtx, "Exo ERROR: " + error.getMessage());
                 if (hadExtSubs && lastUri != null) {
                     hadExtSubs = false;
