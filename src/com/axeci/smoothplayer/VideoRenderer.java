@@ -52,8 +52,21 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public void setScaleMode(int m) {}
     public float getSourceFps() { return srcFps; }
     public float getOutputFps() { return outFps; }
+    public void updateDisplayFrameRate() {
+        if (hostView == null) return;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 30 && hostView.getHolder() != null && hostView.getHolder().getSurface() != null) {
+                float targetHz = (fgMode == 2 && !NativeEngine.isTvProfile()) ? 120f : ((fgMode > 0) ? 60f : 0f);
+                hostView.getHolder().getSurface().setFrameRate(targetHz, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, android.view.Surface.CHANGE_FRAME_RATE_ALWAYS);
+                LogHelper.log(hostView.getContext(), "Surface.setFrameRate -> " + targetHz + " Hz (fgMode=" + fgMode + ", nediMode=" + nediMode + ")");
+            }
+        } catch (Throwable t) {
+            LogHelper.log(hostView.getContext(), "setFrameRate err: " + t.getMessage());
+        }
+    }
+
     public void setMode(int m) {
-        fgMode = m;
+        fgMode = m; updateDisplayFrameRate();
         if (hostView != null) {
             hostView.setRenderMode((fgMode > 0 || nediMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
             hostView.requestRender();
@@ -61,7 +74,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     }
     public int getMode() { return fgMode; }
     public void setReconMode(int r) {
-        nediMode = r;
+        nediMode = r; updateDisplayFrameRate();
         if (hostView != null) {
             hostView.setRenderMode((fgMode > 0 || nediMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
             hostView.requestRender();

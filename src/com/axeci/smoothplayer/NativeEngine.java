@@ -75,9 +75,9 @@ public class NativeEngine {
         "        vec3 cross = (dMain <= dAnti && dMain <= dHorz && dMain <= dVert) ? 0.5 * (cTR + cBL) :\n" +
         "                     (dAnti <= dHorz && dAnti <= dVert) ? 0.5 * (cTL + cBR) :\n" +
         "                     (dHorz <= dVert) ? 0.5 * (cTC + cBC) : 0.5 * (cML + cMR);\n" +
-        "        vec3 edgeDir = mix(col, along, 0.45);\n" +
+        "        vec3 edgeDir = mix(col, along, 0.55);\n" +
         "        vec3 detail = edgeDir - cross;\n" +
-        "        float gain = (uNediMode == 2) ? 0.72 : 0.44;\n" +
+        "        float gain = (uNediMode == 2) ? 1.15 : 0.75;\n" +
         "        vec3 mn = min(min(min(cTC, cBC), min(cML, cMR)), col) - vec3(0.04);\n" +
         "        vec3 mx = max(max(max(cTC, cBC), max(cML, cMR)), col) + vec3(0.04);\n" +
         "        col = clamp(edgeDir + detail * gain, mn, mx);\n" +
