@@ -110,6 +110,7 @@ public class HomeDashboard extends FrameLayout {
     }
 
     public void refreshUI() {
+        if (devCard != null) devCard.setVisibility(LiquidGlass.prefs(getContext()).getBoolean("dev_unlocked", false) ? VISIBLE : GONE);
         Context ctx = getContext();
         SharedPreferences sp = LiquidGlass.prefs(ctx);
         boolean light = LiquidGlass.isLightMode(ctx);
@@ -550,7 +551,10 @@ public class HomeDashboard extends FrameLayout {
     }
 
 
-    private LinearLayout ytCard; public void focusDefaultTile() { if (!NativeEngine.isTvProfile()) return;
+    private LinearLayout ytCard;
+    private LinearLayout devCard;
+    private int devTapCount = 0;
+    private long lastDevTapMs = 0; public void focusDefaultTile() { if (!NativeEngine.isTvProfile()) return;
         setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
         postDelayed(new Runnable(){
             public void run(){
@@ -561,5 +565,77 @@ public class HomeDashboard extends FrameLayout {
                 }
             }
         }, 120);
+    }
+
+    private void showDevUnlockDialog() {
+        final Context ctx = getContext();
+        final android.app.Dialog d = new android.app.Dialog(ctx, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
+        FrameLayout root = new FrameLayout(ctx);
+        root.setBackgroundColor(0x99000000);
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(LiquidGlass.dp(ctx, 20), LiquidGlass.dp(ctx, 20), LiquidGlass.dp(ctx, 20), LiquidGlass.dp(ctx, 20));
+        card.setBackground(LiquidGlass.glassCard(ctx, 22));
+        android.widget.TextView t = new android.widget.TextView(ctx);
+        t.setText("Acceso Desarrollador"); t.setTextColor(0xFFFFFFFF); t.setTextSize(17); t.setTypeface(null, android.graphics.Typeface.BOLD);
+        card.addView(t);
+        final android.widget.EditText et = new android.widget.EditText(ctx);
+        et.setHint("Código"); et.setTextColor(0xFFFFFFFF); et.setHintTextColor(0x88FFFFFF);
+        et.setSingleLine(true); et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        card.addView(et);
+        android.widget.Button btn = new android.widget.Button(ctx);
+        btn.setText("Confirmar");
+        btn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if ("axeci".equals(et.getText().toString().trim())) {
+                    LiquidGlass.prefs(ctx).edit().putBoolean("dev_unlocked", true).apply();
+                    refreshUI();
+                }
+                d.dismiss();
+            }
+        });
+        card.addView(btn);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LiquidGlass.dp(ctx, 300), -2, android.view.Gravity.CENTER);
+        root.addView(card, lp);
+        root.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
+        d.setContentView(root);
+        d.show();
+    }
+
+    private void showDevSettingsDialog() {
+        final Context ctx = getContext();
+        final android.content.SharedPreferences sp = LiquidGlass.prefs(ctx);
+        final android.app.Dialog d = new android.app.Dialog(ctx, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
+        FrameLayout root = new FrameLayout(ctx);
+        root.setBackgroundColor(0x99000000);
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(LiquidGlass.dp(ctx, 18), LiquidGlass.dp(ctx, 18), LiquidGlass.dp(ctx, 18), LiquidGlass.dp(ctx, 18));
+        card.setBackground(LiquidGlass.glassCard(ctx, 22));
+        boolean logOn = sp.getBoolean("dev_log_enabled", false);
+        card.addView(LiquidGlass.makeRow(ctx, "📝", "Guardar Log de diagnóstico", (logOn ? "Activado" : "Desactivado") + " ›", new View.OnClickListener() {
+            public void onClick(View v) {
+                sp.edit().putBoolean("dev_log_enabled", !sp.getBoolean("dev_log_enabled", false)).apply();
+                d.dismiss(); showDevSettingsDialog();
+            }
+        }));
+        card.addView(LiquidGlass.makeRow(ctx, "🗑️", "Borrar archivo de Log", "Limpiar ›", new View.OnClickListener() {
+            public void onClick(View v) {
+                try { new java.io.File("/sdcard/Download/SmoothPlayer_log.txt").delete(); } catch (Throwable ignored) {}
+                try { java.io.File dir = ctx.getExternalFilesDir(null); if (dir != null) new java.io.File(dir, "SmoothPlayer_log.txt").delete(); } catch (Throwable ignored) {}
+                d.dismiss(); showDevSettingsDialog();
+            }
+        }));
+        card.addView(LiquidGlass.makeRow(ctx, "🔒", "Ocultar modo Desarrollador", "Salir ›", new View.OnClickListener() {
+            public void onClick(View v) {
+                sp.edit().putBoolean("dev_unlocked", false).apply();
+                d.dismiss(); refreshUI();
+            }
+        }));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(LiquidGlass.dp(ctx, 340), -2, android.view.Gravity.CENTER);
+        root.addView(card, lp);
+        root.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
+        d.setContentView(root);
+        d.show();
     }
 }
