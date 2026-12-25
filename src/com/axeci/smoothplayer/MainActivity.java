@@ -204,6 +204,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){ public void uncaughtException(Thread t, Throwable e){ try { java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter("/sdcard/Download/SmoothPlayer_log.txt", true)); pw.println(new java.util.Date() + ": " + android.util.Log.getStackTraceString(e)); pw.close(); } catch (Throwable ignored) {} } });
         Lang.init(this);
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         
@@ -220,7 +221,7 @@ public class MainActivity extends Activity {
         renderer = new VideoRenderer(new VideoRenderer.SurfaceReadyListener() {
             public void onSurfaceReady(final Surface s) { handler.post(new Runnable(){public void run(){if(engine!=null)engine.setSurface(s);}}); }
         });
-        glView.setRenderer(renderer);
+        glView.setRenderer(renderer); renderer.attachView(glView);
         glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
         root.addView(glView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
 
