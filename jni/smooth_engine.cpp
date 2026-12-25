@@ -221,3 +221,49 @@ extern "C" JNIEXPORT void JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativ
     for (int t = 0; t < NUM_T; t++) { int ys = t * pr, ye = ys + pr; if (ye > h) ye = h; if (ys >= ye) break; sJobs[t] = {pPrev ? pPrev : pCurr, pCurr, pOut, w, h, gx, gy, ys, ye, alpha, doFg, sceneCut, g_isTv, nediMode}; pthread_create(&threads[t], nullptr, synthAndNediWorker, &sJobs[t]); actS++; }
     for (int t = 0; t < actS; t++) pthread_join(threads[t], nullptr);
 }
+
+
+extern "C" JNIEXPORT jboolean JNICALL Java_com_axeci_smoothplayer_NativeEngine_nativeComputeMotionField(
+    JNIEnv* env, jclass clazz, jobject prevBuf, jobject currBuf, jobject vecOutBuf, jint w, jint h) {
+    if (!prevBuf || !currBuf || !vecOutBuf || w < 32 || h < 32) return JNI_FALSE;
+    const uint8_t* pPrev = (const uint8_t*)env->GetDirectBufferAddress(prevBuf);
+    const uint8_t* pCurr = (const uint8_t*)env->GetDirectBufferAddress(currBuf);
+    uint8_t* pVec = (uint8_t*)env->GetDirectBufferAddress(vecOutBuf);
+    if (!pPrev || !pCurr || !pVec) return JNI_FALSE;
+
+    ensureBuffers(w, h);
+    extractLumaAndPyr(pCurr, g_yCurr, g_yHalfC, w, h);
+    extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
+
+    int gx = w / 8, gy = h / 8;
+    const int NUM_T = g_isTv ? 4 : 8;
+    pthread_t threads[8];
+    FlowJob fJobs[8];
+    int rpt = (gy + NUM_T - 1) / NUM_T, act = 0;
+    for (int t = 0; t < NUM_T; t++) {
+        int ys = t * rpt, ye = ys + rpt; if (ye > gy) ye = gy;
+        if (ys >= ye) break;
+        fJobs[t] = {w, h, gx, gy, ys, ye, g_isTv, 0};
+        pthread_create(&threads[t], nullptr, flowWorker, &fJobs[t]);
+        act++;
+    }
+    long tSad = 0;
+    for (int t = 0; t < act; t++) { pthread_join(threads[t], nullptr); tSad += fJobs[t].sadSum; }
+    bool sceneCut = (gx * gy > 0) && ((tSad / (gx * gy)) > (64 * 34));
+
+    int maxR = g_isTv ? 12 : 24;
+    for (int i = 0; i < gx * gy; i++) {
+        int o = i * 4;
+        if (sceneCut || g_conf[i] < 60) {
+            pVec[o] = 128; pVec[o + 1] = 128; pVec[o + 2] = 0; pVec[o + 3] = 255;
+        } else {
+            int vx = (int)roundf((g_mvX[i] / (float)maxR) * 127.0f) + 128;
+            int vy = (int)roundf((g_mvY[i] / (float)maxR) * 127.0f) + 128;
+            pVec[o] = (uint8_t)(vx < 0 ? 0 : (vx > 255 ? 255 : vx));
+            pVec[o + 1] = (uint8_t)(vy < 0 ? 0 : (vy > 255 ? 255 : vy));
+            pVec[o + 2] = g_conf[i];
+            pVec[o + 3] = 255;
+        }
+    }
+    return sceneCut ? JNI_FALSE : JNI_TRUE;
+}
