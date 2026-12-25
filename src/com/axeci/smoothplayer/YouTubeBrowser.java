@@ -315,7 +315,7 @@ public class YouTubeBrowser extends FrameLayout {
     private void loadSection(String p) { isPlayingTarget = false; isAppending = false; engineWeb.loadUrl(ytBase() + p);
         main.postDelayed(new Runnable() { public void run() { scrapeFeedJs(); } }, 1400); }
     private void searchYouTube(String q) {
-        try { isPlayingTarget = false; isAppending = false; engineWeb.loadUrl(ytBase() + "/results?search_query=" + URLEncoder.encode(q, "UTF-8")); main.postDelayed(new Runnable() { public void run() { scrapeFeedJs(); } }, 900); main.postDelayed(new Runnable() { public void run() { scrapeFeedJs(); } }, 1800); }
+        try { isPlayingTarget = false; isAppending = false; engineWeb.loadUrl(ytBase() + "/results?search_query=" + URLEncoder.encode(q, "UTF-8")); }
         catch (Throwable e) {}
     }
     private void playVideoById(String id, final String t) {
@@ -404,7 +404,7 @@ public class YouTubeBrowser extends FrameLayout {
         return super.dispatchKeyEvent(event);
     }
 
-    private Button btnAcc; private String loadedAvatarUrl = ""; private android.graphics.Bitmap avatarBmp = null; private void loadAvatarIcon(final String url) {
+    private Button btnAcc; private String loadedAvatarUrl = ""; private void loadAvatarIcon(final String url) {
         if (url == null || url.isEmpty() || url.equals(loadedAvatarUrl) || !url.startsWith("http")) return;
         loadedAvatarUrl = url;
         new Thread(new Runnable() {
@@ -427,8 +427,6 @@ public class YouTubeBrowser extends FrameLayout {
                                 if (btnAcc != null) {
                                     btnAcc.setText("");
                                     btnAcc.setPadding(0, 0, 0, 0);
-                                    avatarBmp = circ;
-                                    btnAcc.setOnFocusChangeListener(null);
                                     btnAcc.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), circ));
                                     android.view.ViewGroup.LayoutParams lp = btnAcc.getLayoutParams();
                                     if (lp != null) { lp.width = sz; lp.height = sz; btnAcc.setLayoutParams(lp); }
@@ -477,30 +475,15 @@ public class YouTubeBrowser extends FrameLayout {
         String js = "(function(){"
             + "try{var av=document.querySelector('img[src*=\"ggpht.com\"],img[src*=\"googleusercontent.com\"]');"
             + "if(av&&av.src&&window.AndroidBridge&&AndroidBridge.onAccountAvatar)AndroidBridge.onAccountAvatar(av.src);}catch(e){}"
-            + "var r=[],s={};"
-            + "function walk(o){if(!o||typeof o!=='object'||r.length>=40)return;"
-            + "if(o.videoId&&typeof o.videoId==='string'&&o.videoId.length===11&&!s[o.videoId]){"
-            + "var tt='';if(o.title){if(o.title.runs&&o.title.runs[0])tt=o.title.runs[0].text;else if(o.title.simpleText)tt=o.title.simpleText;else if(typeof o.title==='string')tt=o.title;}"
-            + "else if(o.headline){if(o.headline.runs&&o.headline.runs[0])tt=o.headline.runs[0].text;else if(o.headline.simpleText)tt=o.headline.simpleText;}"
-            + "var ch='YouTube';if(o.longBylineText&&o.longBylineText.runs&&o.longBylineText.runs[0])ch=o.longBylineText.runs[0].text;"
-            + "else if(o.shortBylineText&&o.shortBylineText.runs&&o.shortBylineText.runs[0])ch=o.shortBylineText.runs[0].text;"
-            + "else if(o.ownerText&&o.ownerText.runs&&o.ownerText.runs[0])ch=o.ownerText.runs[0].text;"
-            + "if(tt&&tt.length>1){s[o.videoId]=1;r.push({id:o.videoId,title:tt,channel:ch});}"
-            + "}"
-            + "if(Array.isArray(o)){for(var i=0;i<o.length;i++)walk(o[i]);}"
-            + "else{for(var k in o){if(o.hasOwnProperty(k))walk(o[k]);}}"
-            + "}"
-            + "try{if(window.ytInitialData)walk(window.ytInitialData);}catch(e){}"
-            + "if(r.length===0){"
-            + "var a=document.querySelectorAll('a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"]');"
+            + "var r=[],s={},a=document.querySelectorAll('a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"]');"
             + "for(var i=0;i<a.length;i++){"
-            + "var h=a[i].getAttribute('href')||'',idx=h.indexOf('v='),vid=idx!==-1?h.substr(idx+2,11):(h.indexOf('/shorts/')!==-1?h.substr(h.indexOf('/shorts/')+8,11):'');if(vid.length===11&&!s[vid]){var m=[0,vid];"
+            + "var h=a[i].getAttribute('href')||'',m=h.match(/(?:v=|\\/shorts\\/)([a-zA-Z0-9_-]{11})/);if(m&&!s[m[1]]){"
             + "var c=a[i].closest('ytm-media-item,ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-rich-item-renderer,ytm-playlist-video-renderer,yt-lockup-view-model')||a[i].parentElement;"
             + "var t=c?c.querySelector('h3,h4,.media-item-headline,.yt-core-attributed-string'):null;"
+            + "var ch=c?c.querySelector('.ytm-badge-and-byline-item-byline,.subhead'):null;"
             + "var tt=t?t.innerText.trim():(a[i].getAttribute('aria-label')||a[i].innerText||'').trim();"
-            + "if(tt&&tt.length>2){s[m[1]]=1;r.push({id:m[1],title:tt,channel:'YouTube'});}"
-            + "}}}"
-            + "if(r.length>0&&window.AndroidBridge)AndroidBridge.onParsedItems(JSON.stringify(r));"
+            + "if(tt&&tt.length>2){s[m[1]]=1;r.push({id:m[1],title:tt,channel:ch?ch.innerText.trim():'YouTube'});}"
+            + "}}if(r.length>0&&window.AndroidBridge)AndroidBridge.onParsedItems(JSON.stringify(r));"
             + "})();";
         engineWeb.evaluateJavascript(js, null);
     }
