@@ -404,7 +404,7 @@ public class YouTubeBrowser extends FrameLayout {
         return super.dispatchKeyEvent(event);
     }
 
-    private String loadedAvatarUrl = ""; private void loadAvatarIcon(final String url) {
+    private Button btnAcc; private String loadedAvatarUrl = ""; private void loadAvatarIcon(final String url) {
         if (url == null || url.isEmpty() || url.equals(loadedAvatarUrl) || !url.startsWith("http")) return;
         loadedAvatarUrl = url;
         new Thread(new Runnable() {
