@@ -191,6 +191,15 @@ public class HomeDashboard extends FrameLayout {
         LinearLayout.LayoutParams r2Lp = new LinearLayout.LayoutParams(-1, -2);
         r2Lp.setMargins(0, 0, 0, dp(ctx, 12));
         contentCol.addView(row2, r2Lp);
+        if (sp.getBoolean("dev_unlocked", false)) {
+            int devBg = light ? 0xCCFFFFFF : 0xCC241F24;
+            devCard = makeTile(ctx, "🛠️", "Dev", "Logs, perfiles y diagnósticos", devBg, txt, sub, false, new OnClickListener() {
+                public void onClick(View v) { showDevSettingsDialog(); }
+            });
+            LinearLayout.LayoutParams devLp = new LinearLayout.LayoutParams(-1, dp(ctx, 86));
+            devLp.setMargins(0, dp(ctx, 12), 0, 0);
+            contentCol.addView(devCard, devLp);
+        }
 
         // Fila 3: Reproductor + Ajustes
         LinearLayout row3 = new LinearLayout(ctx);

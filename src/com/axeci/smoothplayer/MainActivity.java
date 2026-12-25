@@ -740,12 +740,8 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         float src = renderer.getSourceFps(), out = renderer.getOutputFps();
         if (stFps) sb.append(Lang.t("st_src") + String.format(Locale.US, "%.1f FPS", src) + Lang.t("st_out") + String.format(Locale.US, "%.1f FPS", out));
-        if (stDrop) {
-            if (sb.length() > 0) sb.append("\n");
-            float refGoal = (curMode == 4) ? (float) renderer.getMemcTargetFps() : 60.0f;
-            int lost = Math.max(0, Math.round(refGoal - out));
-            sb.append(Lang.t("auto_9fb1aac5")).append(lost).append(Lang.t("auto_436d7bb4")).append(engine.getDroppedFrames());
-        }
+        if (stDrop) { if (sb.length() > 0) sb.append("
+"); sb.append("CPU: " + getCpuUsagePct() + "%  •  GPU: " + getGpuUsagePct() + "%"); }
         if (stRes) {
             if (sb.length() > 0) sb.append("\n");
             String q = (!qLabels.isEmpty() && curQuality < qLabels.size()) ? (" (" + shortQuality(qLabels.get(curQuality)) + ")") : "";
@@ -795,15 +791,14 @@ public class MainActivity extends Activity {
         TextView h = new TextView(this); h.setText(Lang.t("cfg_stats")); h.setTextColor(Color.WHITE);
         h.setTextSize(15f); h.setTypeface(Typeface.DEFAULT_BOLD); h.setPadding(0, 0, 0, dp(10));
         card.addView(h);
-        final String[] opts = {Lang.t("auto_1782db23"), Lang.t("auto_b1438720"), Lang.t("auto_7000f9e5"), Lang.t("auto_db05fe50"), Lang.t("auto_73db0c99"), Lang.t("auto_6f553ef8")};
-        final boolean[] vals = {stFps, stDrop, stRes, stCodec, stBitrate, stMode};
-        final String[] keys = {"st_fps", "st_drop", "st_res", "st_codec", "st_bitrate", "st_mode"};
+        final String[] opts = {Lang.t("auto_1782db23"), Lang.t("auto_7000f9e5"), Lang.t("auto_db05fe50"), "Uso de CPU y GPU"};
+        final boolean[] vals = {stFps, stRes, stCodec, stDrop};
+        final String[] keys = {"st_fps", "st_res", "st_codec", "st_drop"};
         for (int i = 0; i < opts.length; i++) {
             final int idx = i;
             card.addView(LiquidGlass.makeRow(this, vals[i] ? "✓" : "○", opts[i], vals[i] ? "ON" : "OFF", new View.OnClickListener(){public void onClick(View v){
                 boolean nv = !vals[idx];
-                if (idx == 0) stFps = nv; else if (idx == 1) stDrop = nv; else if (idx == 2) stRes = nv;
-                else if (idx == 3) stCodec = nv; else if (idx == 4) stBitrate = nv; else if (idx == 5) stMode = nv;
+                if (idx == 0) stFps = nv; else if (idx == 1) stRes = nv; else if (idx == 2) stCodec = nv; else if (idx == 3) stDrop = nv;
                 LiquidGlass.prefs(MainActivity.this).edit().putBoolean(keys[idx], nv).apply();
                 showStats = true; txtFps.setVisibility(View.VISIBLE); txtFps.setText(buildStatsOverlay());
                 d.dismiss(); showStatsConfigMenu();
