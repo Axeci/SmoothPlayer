@@ -459,6 +459,9 @@ public class YouTubeBrowser extends FrameLayout {
             java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
             c.setConnectTimeout(4000); c.setReadTimeout(4000);
             java.io.InputStream i = c.getInputStream();
+            android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(i);
+            i.close(); return b;
+        } catch (Throwable e) { return null; }
     }
     private void playVideoById(String id, final String t) {
         setVisibility(View.GONE);
