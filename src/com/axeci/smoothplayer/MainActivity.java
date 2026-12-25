@@ -740,8 +740,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         float src = renderer.getSourceFps(), out = renderer.getOutputFps();
         if (stFps) sb.append(Lang.t("st_src") + String.format(Locale.US, "%.1f FPS", src) + Lang.t("st_out") + String.format(Locale.US, "%.1f FPS", out));
-        if (stDrop) { if (sb.length() > 0) sb.append("
-"); sb.append("CPU: " + getCpuUsagePct() + "%  •  GPU: " + getGpuUsagePct() + "%"); }
+        if (stDrop) { if (sb.length() > 0) sb.append("\n"); sb.append("CPU: " + getCpuUsagePct() + "%  |  GPU: " + getGpuUsagePct() + "%"); }
         if (stRes) {
             if (sb.length() > 0) sb.append("\n");
             String q = (!qLabels.isEmpty() && curQuality < qLabels.size()) ? (" (" + shortQuality(qLabels.get(curQuality)) + ")") : "";
