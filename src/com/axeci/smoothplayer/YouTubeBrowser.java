@@ -307,158 +307,16 @@ public class YouTubeBrowser extends FrameLayout {
         }
     }
 
-
-    private void searchYoutube(String q) {
-        isPlayingTarget = false;
-        isAppending = false;
-        fetchBrowseDirect("", q);
-    }
-
-    private void fetchBrowseDirect(final String browseId, final String query) {
-        new Thread(new Runnable() {
-            public void run() {
-                try {
-                    String d = String.valueOf((char) 46);
-                    String ep = (query != null && !query.isEmpty()) ? "search" : "browse";
-                    java.net.URL url = new java.net.URL("https://www" + d + "youtube" + d + "com/youtubei/v1/" + ep + "?prettyPrint=false");
-                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("POST");
-                    conn.setConnectTimeout(6000);
-                    conn.setReadTimeout(7000);
-                    conn.setDoOutput(true);
-                    conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
-                    conn.setRequestProperty("X-YouTube-Client-Name", "2");
-                    conn.setRequestProperty("X-YouTube-Client-Version", "2.20240501.01.00");
-                    String ck = android.webkit.CookieManager.getInstance().getCookie("https://www" + d + "youtube" + d + "com");
-                    if (ck != null && !ck.isEmpty()) {
-                        conn.setRequestProperty("Cookie", ck);
-                        for (String part : ck.split(";")) {
-                            String pr = part.trim();
-                            if (pr.startsWith("SAPISID=") || pr.startsWith("__Secure-3PAPISID=")) {
-                                String sid = pr.substring(pr.indexOf('=') + 1);
-                                long ts = System.currentTimeMillis() / 1000L;
-                                String origin = "https://www" + d + "youtube" + d + "com";
-                                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
-                                byte[] dig = md.digest((ts + " " + sid + " " + origin).getBytes("UTF-8"));
-                                StringBuilder hex = new StringBuilder();
-                                for (byte b : dig) hex.append(String.format("%02x", b));
-                                conn.setRequestProperty("Authorization", "SAPISIDHASH " + ts + "_" + hex.toString());
-                                conn.setRequestProperty("Origin", origin);
-                                break;
-                            }
-                        }
-                    }
-                    org.json.JSONObject clObj = new org.json.JSONObject();
-                    clObj.put("clientName", "MWEB");
-                    clObj.put("clientVersion", "2.20240501.01.00");
-                    clObj.put("hl", "es");
-                    clObj.put("gl", "CO");
-                    org.json.JSONObject ctxObj = new org.json.JSONObject();
-                    ctxObj.put("client", clObj);
-                    org.json.JSONObject body = new org.json.JSONObject();
-                    body.put("context", ctxObj);
-                    if (query != null && !query.isEmpty()) body.put("query", query);
-                    else body.put("browseId", (browseId == null || browseId.isEmpty()) ? "FEwhat_to_watch" : browseId);
-                    java.io.OutputStream os = conn.getOutputStream();
-                    os.write(body.toString().getBytes("UTF-8"));
-                    os.close();
-                    java.io.InputStream is = (conn.getResponseCode() < 400) ? conn.getInputStream() : conn.getErrorStream();
-                    java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
-                    StringBuilder sb = new StringBuilder();
-                    String ln;
-                    while ((ln = br.readLine()) != null) sb.append(ln);
-                    br.close();
-                    conn.disconnect();
-                    String raw = sb.toString();
-                    java.util.regex.Matcher avM = java.util.regex.Pattern.compile("https://yt3\\.ggpht\\.com/[a-zA-Z0-9_\\-=/]+").matcher(raw);
-                    if (avM.find()) loadAvatarIcon(avM.group(0));
-                    org.json.JSONObject root = new org.json.JSONObject(raw);
-                    final org.json.JSONArray out = new org.json.JSONArray();
-                    extractVideosJson(root, out, new java.util.HashSet<String>());
-                    if (out.length() > 0) {
-                        main.post(new Runnable() {
-                            public void run() {
-                                try {
-                                    if (!isAppending) items.clear();
-                                    String dot = String.valueOf((char) 46);
-                                    for (int i = 0; i < out.length(); i++) {
-                                        org.json.JSONObject o = out.getJSONObject(i);
-                                        String vid = o.optString("id");
-                                        if (!vid.isEmpty()) items.add(new YtItem(vid, o.optString("title"), o.optString("channel", "YouTube"), "https://i" + dot + "ytimg" + dot + "com/vi/" + vid + "/hqdefault" + dot + "jpg"));
-                                    }
-                                    if (adapter != null) adapter.notifyDataSetChanged();
-                                } catch (Throwable ignored) {}
-                            }
-                        });
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }).start();
-    }
-
     public void openHome() {
         new Thread(new Runnable() { public void run() { try { RealYtExtractor.init(); } catch (Throwable e) {} } }).start();
         if (items.isEmpty()) loadSection("");
     }
     private String ytBase() { String d = String.valueOf((char)46); return "https://m" + d + "youtube" + d + "com"; }
-    private void loadSection(String p) {
-        isPlayingTarget = false;
-        isAppending = false;
-        if (p == null || p.isEmpty()) fetchBrowseDirect("FEwhat_to_watch", "");
-        else if (p.contains("history")) fetchBrowseDirect("FEhistory", "");
-        else if (p.contains("playlist")) fetchBrowseDirect("FEplaylist_aggregation", "");
-        else if (p.contains("search_query=")) fetchBrowseDirect("", p.substring(p.indexOf("search_query=") + 13).replace("+", " "));
-        else fetchBrowseDirect("FEwhat_to_watch", "");
-    }
-    private void searchYoutube(String q) { isPlayingTarget = false; isAppending = false; fetchBrowseDirect("", q); }
-    private void extractVideosJson(Object node, org.json.JSONArray out, java.util.HashSet<String> seen) {
-        if (node == null || out.length() >= 40) return;
-        if (node instanceof org.json.JSONObject) {
-            org.json.JSONObject obj = (org.json.JSONObject) node;
-            String vid = obj.optString("videoId", "");
-            if (vid.length() == 11 && !seen.contains(vid)) {
-                String title = "";
-                org.json.JSONObject tObj = obj.optJSONObject("title");
-                if (tObj == null) tObj = obj.optJSONObject("headline");
-                if (tObj != null) {
-                    title = tObj.optString("simpleText", "");
-                    if (title.isEmpty()) {
-                        org.json.JSONArray runs = tObj.optJSONArray("runs");
-                        if (runs != null && runs.length() > 0) title = runs.getJSONObject(0).optString("text", "");
-                    }
-                }
-                String ch = "YouTube";
-                org.json.JSONObject cObj = obj.optJSONObject("longBylineText");
-                if (cObj == null) cObj = obj.optJSONObject("shortBylineText");
-                if (cObj == null) cObj = obj.optJSONObject("ownerText");
-                if (cObj != null) {
-                    org.json.JSONArray runs = cObj.optJSONArray("runs");
-                    if (runs != null && runs.length() > 0) ch = runs.getJSONObject(0).optString("text", "YouTube");
-                }
-                if (!title.isEmpty()) {
-                    seen.add(vid);
-                    try {
-                        org.json.JSONObject item = new org.json.JSONObject();
-                        item.put("id", vid);
-                        item.put("title", title);
-                        item.put("channel", ch);
-                        out.put(item);
-                    } catch (Throwable ignored) {}
-                }
-            }
-            java.util.Iterator<String> keys = obj.keys();
-            while (keys.hasNext()) extractVideosJson(obj.opt(keys.next()), out, seen);
-        } else if (node instanceof org.json.JSONArray) {
-            org.json.JSONArray arr = (org.json.JSONArray) node;
-            for (int i = 0; i < arr.length(); i++) extractVideosJson(arr.opt(i), out, seen);
-        }
-    }
-    private android.graphics.Bitmap fetchBmp(String u) {
-        try {
-            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
-            c.setConnectTimeout(4000); c.setReadTimeout(4000);
-            java.io.InputStream i = c.getInputStream();
+    private void loadSection(String p) { isPlayingTarget = false; isAppending = false; engineWeb.loadUrl(ytBase() + p);
+        main.postDelayed(new Runnable() { public void run() { scrapeFeedJs(); } }, 1400); }
+    private void searchYouTube(String q) {
+        try { isPlayingTarget = false; isAppending = false; engineWeb.loadUrl(ytBase() + "/results?search_query=" + URLEncoder.encode(q, "UTF-8")); main.postDelayed(new Runnable() { public void run() { scrapeFeedJs(); } }, 900); main.postDelayed(new Runnable() { public void run() { scrapeFeedJs(); } }, 1800); }
+        catch (Throwable e) {}
     }
     private void playVideoById(String id, final String t) {
         setVisibility(View.GONE);
