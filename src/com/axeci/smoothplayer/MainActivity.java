@@ -166,8 +166,22 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == 901 && res == RESULT_OK && data != null && data.getData() != null) {
-            try { getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) {}
-            LiquidGlass.prefs(this).edit().putString("home_wallpaper", data.getData().toString()).apply();
+            android.net.Uri u = data.getData();
+            String mime = getContentResolver().getType(u);
+            boolean isVid = (mime != null && mime.startsWith("video/")) || u.toString().toLowerCase().matches(".*\\.(mp4|mkv|webm|mov|avi).*");
+            String finalPath = u.toString();
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(u);
+                if (in != null) {
+                    java.io.File dst = new java.io.File(getFilesDir(), isVid ? "home_wall.mp4" : "home_wall.jpg");
+                    java.io.FileOutputStream out = new java.io.FileOutputStream(dst);
+                    byte[] buf = new byte[16384]; int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.close(); in.close();
+                    finalPath = android.net.Uri.fromFile(dst).toString();
+                }
+            } catch (Throwable ignored) {}
+            LiquidGlass.prefs(this).edit().putString("home_wallpaper", finalPath).putBoolean("home_wall_is_video", isVid).apply();
             if (homeDashboard != null) { homeDashboard.refreshUI(); homeDashboard.showSettingsDialog(); }
         }
     }

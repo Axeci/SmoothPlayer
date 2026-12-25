@@ -133,9 +133,9 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             surfaceTexture.updateTexImage(); frameAvailable = false;
             if (lastFrameNs > 0) { long dt = now - lastFrameNs; if (dt > 4000000L && dt < 100000000L) { frameIntervalNs = (frameIntervalNs * 3 + dt) / 4; srcFps = 1000000000f / frameIntervalNs; } }
             lastFrameNs = now;
-            if (fgMode > 0) {
-                boolean runFlowNow = !NativeEngine.isTvProfile() || ((tvSkipCounter++ & 1) == 0);
-                if (hasPrev && runFlowNow) { prevSmall.position(0); currSmall.position(0); prevSmall.put(currSmall); }
+            boolean runFlowNow = !NativeEngine.isTvProfile() || ((tvSkipCounter++ % 3) == 0);
+            if (fgMode > 0 && runFlowNow) {
+                if (hasPrev) { prevSmall.position(0); currSmall.position(0); prevSmall.put(currSmall); }
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
                 GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, capTexId, 0);
                 GLES20.glViewport(0, 0, FLOW_W, FLOW_H); GLES20.glUseProgram(copyProg);

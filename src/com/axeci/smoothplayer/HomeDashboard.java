@@ -63,6 +63,52 @@ public class HomeDashboard extends FrameLayout {
         refreshUI();
     }
 
+    private void stopBgVideo() {
+        playingWallUri = "";
+        if (bgPlayer != null) {
+            try { bgPlayer.stop(); bgPlayer.release(); } catch (Throwable ignored) {}
+            bgPlayer = null;
+        }
+        if (bgVideo != null) bgVideo.setVisibility(GONE);
+    }
+
+    private void startBgVideo(final Context ctx, final String wallUri, float vis) {
+        if (bgVideo == null && bgImage != null && bgImage.getParent() instanceof FrameLayout) {
+            FrameLayout parent = (FrameLayout) bgImage.getParent();
+            bgVideo = new android.view.TextureView(ctx);
+            parent.addView(bgVideo, parent.indexOfChild(bgImage), new FrameLayout.LayoutParams(-1, -1));
+        }
+        if (bgVideo == null) return;
+        bgVideo.setVisibility(VISIBLE);
+        bgVideo.setAlpha(vis);
+        if (wallUri.equals(playingWallUri) && bgPlayer != null) return;
+        stopBgVideo();
+        bgVideo.setVisibility(VISIBLE);
+        bgVideo.setAlpha(vis);
+        playingWallUri = wallUri;
+        bgVideo.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
+            public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture st, int w, int h) {
+                try {
+                    bgPlayer = new android.media.MediaPlayer();
+                    bgPlayer.setSurface(new android.view.Surface(st));
+                    bgPlayer.setDataSource(ctx, Uri.parse(wallUri));
+                    bgPlayer.setLooping(true);
+                    bgPlayer.setVolume(0f, 0f);
+                    bgPlayer.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() {
+                        public void onPrepared(android.media.MediaPlayer mp) { mp.setVolume(0f, 0f); mp.start(); }
+                    });
+                    bgPlayer.prepareAsync();
+                } catch (Throwable ignored) {}
+            }
+            public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) {}
+            public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) { stopBgVideo(); return true; }
+            public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) {}
+        });
+        if (bgVideo.isAvailable() && bgVideo.getSurfaceTexture() != null) {
+            bgVideo.getSurfaceTextureListener().onSurfaceTextureAvailable(bgVideo.getSurfaceTexture(), bgVideo.getWidth(), bgVideo.getHeight());
+        }
+    }
+
     public void refreshUI() {
         Context ctx = getContext();
         SharedPreferences sp = LiquidGlass.prefs(ctx);
@@ -76,8 +122,13 @@ public class HomeDashboard extends FrameLayout {
         appSub.setTextColor(sub);
 
         String wallUri = sp.getString("home_wallpaper", "");
+        boolean isWallVid = sp.getBoolean("home_wall_is_video", false);
         float vis = sp.getInt("home_wall_alpha", 55) / 100f;
-        if (!wallUri.isEmpty()) {
+        if (!wallUri.isEmpty() && isWallVid) {
+            bgImage.setImageDrawable(null);
+            startBgVideo(ctx, wallUri, vis);
+        } else if (!wallUri.isEmpty()) {
+            stopBgVideo();
             if (!wallUri.equals(cachedWallUri) || cachedWallBmp == null) {
                 try {
                     BitmapFactory.Options opts = new BitmapFactory.Options();
@@ -99,7 +150,7 @@ public class HomeDashboard extends FrameLayout {
             if (cachedWallBmp != null) { bgImage.setImageBitmap(cachedWallBmp); bgImage.setAlpha(vis); }
             else { bgImage.setImageDrawable(null); }
         } else {
-            cachedWallUri = ""; cachedWallBmp = null;
+            stopBgVideo(); cachedWallUri = ""; cachedWallBmp = null;
             bgImage.setImageDrawable(null);
         }
         bgDimmer.setBackgroundColor(light ? Color.argb((int)((1f - vis) * 140), 245, 246, 250) : Color.argb((int)((1f - vis) * 180), 14, 14, 18));
