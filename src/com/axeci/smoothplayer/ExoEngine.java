@@ -72,7 +72,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(6));
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(40000, 90000, 2500, 4500)
+            .setBufferDurationsMs(45000, 90000, 450, 1200)
             .build();
 
         player = new ExoPlayer.Builder(appCtx)
@@ -118,7 +118,7 @@ public class ExoEngine {
                         player.play();
                     }
                 }
-            }, 3200);
+            }, 850);
         }
 
 
