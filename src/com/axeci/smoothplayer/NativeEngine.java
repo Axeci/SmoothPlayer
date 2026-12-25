@@ -77,9 +77,9 @@ public class NativeEngine {
         "                     (dHorz <= dVert) ? 0.5 * (cTC + cBC) : 0.5 * (cML + cMR);\n" +
         "        vec3 edgeDir = mix(col, along, 0.55);\n" +
         "        vec3 detail = edgeDir - cross;\n" +
-        "        float gain = (uNediMode == 2) ? 1.15 : 0.75;\n" +
-        "        vec3 mn = min(min(min(cTC, cBC), min(cML, cMR)), col) - vec3(0.04);\n" +
-        "        vec3 mx = max(max(max(cTC, cBC), max(cML, cMR)), col) + vec3(0.04);\n" +
+        "        float gain = (uNediMode == 2) ? 1.55 : 0.95;\n" +
+        "        vec3 mn = min(min(min(cTC, cBC), min(cML, cMR)), col) - vec3(0.07);\n" +
+        "        vec3 mx = max(max(max(cTC, cBC), max(cML, cMR)), col) + vec3(0.07);\n" +
         "        col = clamp(edgeDir + detail * gain, mn, mx);\n" +
         "    }\n" +
         "    gl_FragColor = vec4(col, 1.0);\n" +

@@ -112,23 +112,6 @@ public class ExoEngine {
             }
             @Override
             public void onPlaybackStateChanged(int state) {
-                if (state == Player.STATE_BUFFERING && !initialAutoUnstuckDone && !userPaused && player != null && player.getPlayWhenReady() && player.getCurrentPosition() < 6000) {
-                    final long stuckPos = player.getCurrentPosition();
-                    final long stuckBuf = player.getBufferedPosition();
-                    mainHandler.postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (!initialAutoUnstuckDone && !userPaused && player != null
-                                    && player.getPlaybackState() == Player.STATE_BUFFERING
-                                    && player.getPlayWhenReady()
-                                    && Math.abs(player.getBufferedPosition() - stuckBuf) < 200) {
-                                initialAutoUnstuckDone = true;
-                                player.seekTo(Math.max(0, stuckPos));
-                                player.play();
-                            }
-                        }
-                    }, 900);
-                }
                 if (state == Player.STATE_ENDED && listener != null) { listener.onVideoEnded(); }
                 if (state == Player.STATE_READY) {
                     if (pendingSeekMs > 0) {
