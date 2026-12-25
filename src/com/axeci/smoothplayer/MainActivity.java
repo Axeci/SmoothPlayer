@@ -1198,7 +1198,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) { if (ytFromPlayer) { ytFromPlayer = false; ytBrowser.setVisibility(View.GONE); return; }
+        if (ytBrowser != null && ytBrowser.getVisibility() == View.VISIBLE) { if (ytFromPlayer) { ytFromPlayer = false; ytBrowser.setVisibility(View.GONE); focusPlayerControls(); return; }
             ytBrowser.setVisibility(View.GONE);
             if (!isTv) 
             if (homeDashboard != null) { homeDashboard.refreshUI(); setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER); hud.setVisibility(View.GONE); focusHomeScreen(); homeDashboard.refreshUI(); }
