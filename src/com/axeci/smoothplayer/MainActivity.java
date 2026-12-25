@@ -1165,7 +1165,7 @@ public class MainActivity extends Activity {
 
     private void focusHomeScreen() {
         lockFocusGroup(ytBrowser, false);
-        lockFocusGroup(videoGallery, false);
+        
         lockFocusGroup(hud, false);
         if (glView != null) glView.setFocusable(false);
         if (homeDashboard != null) {
@@ -1179,10 +1179,10 @@ public class MainActivity extends Activity {
     private void focusPlayerControls() {
         lockFocusGroup(homeDashboard, false);
         lockFocusGroup(ytBrowser, false);
-        lockFocusGroup(videoGallery, false);
+        
         if (homeDashboard != null) homeDashboard.setVisibility(View.GONE);
         if (ytBrowser != null) ytBrowser.setVisibility(View.GONE);
-        if (videoGallery != null) videoGallery.setVisibility(View.GONE); focusPlayerControls(); focusPlayerControls();
+        focusPlayerControls();
         if (hud != null) {
             lockFocusGroup(hud, true);
             hud.setVisibility(View.VISIBLE);
