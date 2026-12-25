@@ -385,7 +385,7 @@ public class YouTubeBrowser extends FrameLayout {
                                     for (int i = 0; i < out.length(); i++) {
                                         org.json.JSONObject o = out.getJSONObject(i);
                                         String vid = o.optString("id");
-                                        if (!vid.isEmpty()) { YtItem it = new YtItem(); it.id = vid; it.title = o.optString("title"); it.channel = o.optString("channel", "YouTube"); it.thumb = "https://i" + dot + "ytimg" + dot + "com/vi/" + vid + "/hqdefault" + dot + "jpg"; items.add(it); }
+                                        if (!vid.isEmpty()) items.add(new YtItem(vid, o.optString("title"), o.optString("channel", "YouTube"), "https://i" + dot + "ytimg" + dot + "com/vi/" + vid + "/hqdefault" + dot + "jpg"));
                                     }
                                     if (adapter != null) adapter.notifyDataSetChanged();
                                 } catch (Throwable ignored) {}
@@ -411,6 +411,7 @@ public class YouTubeBrowser extends FrameLayout {
         else if (p.contains("search_query=")) fetchBrowseDirect("", p.substring(p.indexOf("search_query=") + 13).replace("+", " "));
         else fetchBrowseDirect("FEwhat_to_watch", "");
     }
+    private void searchYoutube(String q) { isPlayingTarget = false; isAppending = false; fetchBrowseDirect("", q); }
     private void extractVideosJson(Object node, org.json.JSONArray out, java.util.HashSet<String> seen) {
         if (node == null || out.length() >= 40) return;
         if (node instanceof org.json.JSONObject) {
@@ -458,9 +459,6 @@ public class YouTubeBrowser extends FrameLayout {
             java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
             c.setConnectTimeout(4000); c.setReadTimeout(4000);
             java.io.InputStream i = c.getInputStream();
-            android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(i);
-            i.close(); return b;
-        } catch (Throwable e) { return null; }
     }
     private void playVideoById(String id, final String t) {
         setVisibility(View.GONE);
