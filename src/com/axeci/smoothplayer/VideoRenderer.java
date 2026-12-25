@@ -24,14 +24,16 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private int fgMode = 0, nediMode = 0, procW = 512, procH = 288, viewW = 1920, viewH = 1080, vidW = 16, vidH = 9;
     private float srcFps = 30f, outFps = 60f;
     private ByteBuffer prevBuf, currBuf, outBuf;
-    private boolean hasPrev = false;
-    private static final float[] QUAD = { -1f, -1f, 0f, 1f,  1f, -1f, 1f, 1f,  -1f, 1f, 0f, 0f,  1f, 1f, 1f, 0f };
+    private boolean hasPrev = false, validPixels = false;
+    private final float[] stMat = new float[16];
+    private static final float[] QUAD = { -1f, -1f, 0f, 0f,  1f, -1f, 1f, 0f,  -1f, 1f, 0f, 1f,  1f, 1f, 1f, 1f };
     private final FloatBuffer quadBuf;
-    private static final String OES_VS = "attribute vec4 aPos; attribute vec2 aTex; varying vec2 vTex; void main(){ gl_Position=aPos; vTex=aTex; }";
+    private static final String OES_VS = "attribute vec4 aPos; attribute vec2 aTex; uniform mat4 uST; varying vec2 vTex; void main(){ gl_Position=aPos; vTex=(uST * vec4(aTex,0.0,1.0)).xy; }";
     private static final String OES_FS = "#extension GL_OES_EGL_image_external : require\nprecision mediump float; varying vec2 vTex; uniform samplerExternalOES uTex; void main(){ gl_FragColor = texture2D(uTex, vTex); }";
 
     public VideoRenderer(SurfaceReadyListener l) {
         this.listener = l;
+        android.opengl.Matrix.setIdentityM(stMat, 0);
         quadBuf = ByteBuffer.allocateDirect(QUAD.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         quadBuf.put(QUAD).position(0); allocBuffers(512, 288);
     }
@@ -46,7 +48,10 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private void allocBuffers(int nw, int nh) {
         if (nw == procW && prevBuf != null) return;
         procW = nw; procH = nh; int bytes = procW * procH * 4;
-        prevBuf = ByteBuffer.allocateDirect(bytes); currBuf = ByteBuffer.allocateDirect(bytes); outBuf = ByteBuffer.allocateDirect(bytes); hasPrev = false;
+        prevBuf = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
+        currBuf = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
+        outBuf = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
+        hasPrev = false; validPixels = false;
     }
     public void setVideoSize(int w, int h) { if (w > 0 && h > 0) { vidW = w; vidH = h; } }
     public float getAspectRatio() { return (vidH > 0) ? ((float) vidW / (float) vidH) : (16f / 9f); }
@@ -65,7 +70,6 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public float getContrast() { return 1f; }
     public float getSaturation() { return 1f; }
     public float getSharpness() { return 0f; }
-
     @Override public void onFrameAvailable(SurfaceTexture st) { frameAvailable = true; if (hostView != null) hostView.requestRender(); }
     @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
         int[] tex = new int[3]; GLES20.glGenTextures(3, tex, 0); oesTexId = tex[0]; capTexId = tex[1]; outTexId = tex[2];
@@ -95,23 +99,27 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     @Override public void onDrawFrame(GL10 gl) {
         long now = System.nanoTime();
         if (frameAvailable && surfaceTexture != null) {
-            surfaceTexture.updateTexImage(); frameAvailable = false;
+            surfaceTexture.updateTexImage(); surfaceTexture.getTransformMatrix(stMat); frameAvailable = false;
             if (lastFrameNs > 0) { long dt = now - lastFrameNs; if (dt > 4000000L && dt < 100000000L) { frameIntervalNs = (frameIntervalNs * 3 + dt) / 4; srcFps = 1000000000f / frameIntervalNs; } }
             lastFrameNs = now;
             if (fgMode > 0 || nediMode > 0) {
-                if (hasPrev) { prevBuf.position(0); currBuf.position(0); prevBuf.put(currBuf); }
+                if (hasPrev && validPixels) { prevBuf.position(0); currBuf.position(0); prevBuf.put(currBuf); }
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
                 GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, capTexId, 0);
                 GLES20.glViewport(0, 0, procW, procH); GLES20.glUseProgram(oesProg);
+                GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(oesProg, "uST"), 1, false, stMat, 0);
                 GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(oesProg, "uTex"), 0);
-                drawQuad(oesProg, "aPos", "aTex"); currBuf.position(0);
+                drawQuad(oesProg, "aPos", "aTex"); GLES20.glFinish(); currBuf.position(0);
                 GLES20.glReadPixels(0, 0, procW, procH, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, currBuf);
-                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0); hasPrev = true;
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+                int mid = (procW * procH / 2) * 4, q1 = (procW * procH / 4) * 4;
+                validPixels = ((currBuf.getInt(mid) & 0x00FFFFFF) != 0) || ((currBuf.getInt(q1) & 0x00FFFFFF) != 0);
+                if (validPixels) hasPrev = true;
             }
         }
         GLES20.glViewport(0, 0, viewW, viewH); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
-        boolean useNative = (fgMode > 0 || nediMode > 0) && hasPrev;
+        boolean useNative = (fgMode > 0 || nediMode > 0) && hasPrev && validPixels;
         if (useNative) {
             float raw = (fgMode > 0 && frameIntervalNs > 0) ? Math.min(1.0f, Math.max(0.0f, (float)(now - lastFrameNs) / (float)frameIntervalNs)) : 1.0f;
             float alpha = (fgMode == 1 || NativeEngine.isTvProfile()) ? (raw < 0.5f ? 0.5f : 1.0f) : raw;
@@ -123,7 +131,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             GLES20.glUniform1i(GLES20.glGetUniformLocation(tex2dProg, "uNativeTex"), 0); drawQuad(tex2dProg, "aPosition", "aTexCoord");
             outFps = (fgMode > 0) ? ((fgMode == 1 || NativeEngine.isTvProfile()) ? 60f : 120f) : srcFps;
         } else {
-            GLES20.glUseProgram(oesProg); GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
+            GLES20.glUseProgram(oesProg); GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(oesProg, "uST"), 1, false, stMat, 0);
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
             GLES20.glUniform1i(GLES20.glGetUniformLocation(oesProg, "uTex"), 0); drawQuad(oesProg, "aPos", "aTex"); outFps = srcFps;
         }
         if (fgMode > 0 && hostView != null) hostView.requestRender();
