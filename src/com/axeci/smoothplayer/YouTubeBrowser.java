@@ -67,9 +67,9 @@ public class YouTubeBrowser extends FrameLayout {
         btnAcc.setOnClickListener(new OnClickListener() { public void onClick(View v) { openAccountSheet(); } });
         topBar.addView(btnAcc, new LinearLayout.LayoutParams(-2, dp(ctx, 34)));
                 mainCol.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
-        tabHome.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); LiquidGlass.enableTvFocus(tabHome, ctx);
-        searchInput.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); LiquidGlass.enableTvFocus(searchInput, ctx);
-        btnAcc.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); LiquidGlass.enableTvFocus(btnAcc, ctx);
+        tabHome.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(tabHome, ctx);
+        searchInput.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(searchInput, ctx);
+        btnAcc.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnAcc, ctx);
         tabHome.setNextFocusRightId(searchInput.getId());
         searchInput.setNextFocusLeftId(tabHome.getId());
         searchInput.setNextFocusRightId(btnAcc.getId());
@@ -399,8 +399,8 @@ public class YouTubeBrowser extends FrameLayout {
         }
         accountSheet.setVisibility(0);
         if (listView != null) listView.setFocusable(false);
-        btnSheetPrimary.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); LiquidGlass.enableTvFocus(btnSheetPrimary, getContext());
-        btnSheetSecondary.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); LiquidGlass.enableTvFocus(btnSheetSecondary, getContext());
+        btnSheetPrimary.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetPrimary, getContext());
+        btnSheetSecondary.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetSecondary, getContext());
         if (btnSheetSecondary.getVisibility() == View.VISIBLE) {
             btnSheetPrimary.setNextFocusDownId(btnSheetSecondary.getId());
             btnSheetSecondary.setNextFocusUpId(btnSheetPrimary.getId());
