@@ -108,7 +108,7 @@ public class LiquidGlass {
         if (v == null) return;
         final Context c = v.getContext();
         final float d = c.getResources().getDisplayMetrics().density;
-        if (!isTv(v.getContext())) return; v.setFocusable(true);
+        if (!NativeEngine.isTvProfile()) return; v.setFocusable(true);
         v.setFocusableInTouchMode(false);
         v.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             public void onFocusChange(View view, boolean hasFocus) {
