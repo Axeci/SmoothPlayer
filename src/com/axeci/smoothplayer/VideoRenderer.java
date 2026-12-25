@@ -26,6 +26,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private float srcFps = 30f, outFps = 60f;
     private final ByteBuffer prevSmall, currSmall, vecBuf;
     private boolean hasPrev = false;
+    private int tvSkipCounter = 0;
     private static final float[] QUAD = { -1f, -1f, 0f, 1f,  1f, -1f, 1f, 1f,  -1f, 1f, 0f, 0f,  1f, 1f, 1f, 0f };
     private final FloatBuffer quadBuf;
     private static final String OES_VS = "attribute vec4 aPos; attribute vec2 aTex; varying vec2 vTex; void main(){ gl_Position=aPos; vTex=aTex; }";
@@ -133,7 +134,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             if (lastFrameNs > 0) { long dt = now - lastFrameNs; if (dt > 4000000L && dt < 100000000L) { frameIntervalNs = (frameIntervalNs * 3 + dt) / 4; srcFps = 1000000000f / frameIntervalNs; } }
             lastFrameNs = now;
             if (fgMode > 0) {
-                if (hasPrev) { prevSmall.position(0); currSmall.position(0); prevSmall.put(currSmall); }
+                boolean runFlowNow = !NativeEngine.isTvProfile() || ((tvSkipCounter++ & 1) == 0);
+                if (hasPrev && runFlowNow) { prevSmall.position(0); currSmall.position(0); prevSmall.put(currSmall); }
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
                 GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, capTexId, 0);
                 GLES20.glViewport(0, 0, FLOW_W, FLOW_H); GLES20.glUseProgram(copyProg);
@@ -147,7 +149,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
                     vecBuf.position(0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, vecTexId);
                     GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, VEC_W, VEC_H, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, vecBuf);
                 }
-                int targetW = Math.min(1920, Math.max(640, vidW)), targetH = Math.min(1080, Math.max(360, vidH));
+                int maxCapW = NativeEngine.isTvProfile() ? 960 : 1920, maxCapH = NativeEngine.isTvProfile() ? 540 : 1080;
+                int targetW = Math.min(maxCapW, Math.max(480, vidW)), targetH = Math.min(maxCapH, Math.max(270, vidH));
                 if (targetW != prevW || targetH != prevH) {
                     prevW = targetW; prevH = targetH;
                     GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, prevTexId);
