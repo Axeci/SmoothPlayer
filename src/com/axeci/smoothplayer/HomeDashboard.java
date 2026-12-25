@@ -108,7 +108,7 @@ public class HomeDashboard extends FrameLayout {
 
         // Tarjeta Principal Grande (Estilo Pixel Launcher) -> YouTube
         int heroColor = Color.argb(235, Color.red(acc), Color.green(acc), Color.blue(acc));
-        LinearLayout ytCard = makeTile(ctx, "▶", "YouTube", Lang.t("yt_desc"), heroColor, Color.WHITE, 0xEEFFFFFF, true, new OnClickListener() {
+        ytCard = makeTile(ctx, "▶", "YouTube", Lang.t("yt_desc"), heroColor, Color.WHITE, 0xEEFFFFFF, true, new OnClickListener() {
             public void onClick(View v) { if (actions != null) actions.onOpenYoutube(); }
         });
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, dp(ctx, 138));
