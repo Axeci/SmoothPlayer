@@ -260,7 +260,7 @@ public class YouTubeBrowser extends FrameLayout {
         accountSheet.addView(btnPlayL, plLp);
 
         Button btnMus = makeSheetBtn(ctx, "🎵  Música", Color.WHITE);
-        btnMus.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } doSearch("music"); } });
+        btnMus.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } loadSection("/results?search_query=music"); } });
         LinearLayout.LayoutParams musLp = new LinearLayout.LayoutParams(-1, dp(ctx, 44)); musLp.setMargins(0, dp(ctx, 8), 0, 0);
         accountSheet.addView(btnMus, musLp);
 
