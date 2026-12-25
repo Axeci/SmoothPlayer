@@ -201,6 +201,7 @@ public class YouTubeBrowser extends FrameLayout {
         ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
         engineWeb.addJavascriptInterface(new Object() {
             @JavascriptInterface
+            @android.webkit.JavascriptInterface public void onAccountAvatar(final String avUrl) { loadAvatarIcon(avUrl); }
             public void onParsedItems(final String jsonStr) {
                 main.post(new Runnable() {
                     public void run() {
@@ -242,18 +243,35 @@ public class YouTubeBrowser extends FrameLayout {
         addView(mainCol, new LayoutParams(-1, -1));
 
         accountSheet = new LinearLayout(ctx); accountSheet.setOrientation(LinearLayout.VERTICAL);
-        accountSheet.setBackground(ytBox(ctx, 20, 0x22FFFFFF, 0x33FFFFFF));
-        accountSheet.setPadding(dp(ctx, 20), dp(ctx, 22), dp(ctx, 20), dp(ctx, 26)); accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); }
+        accountSheet.setBackground(ytBox(ctx, 24, 0xF6131620, 0x33FFFFFF));
+        accountSheet.setElevation(28f);
+        accountSheet.setPadding(dp(ctx, 20), dp(ctx, 22), dp(ctx, 20), dp(ctx, 24));
         sheetTitle = new TextView(ctx); sheetTitle.setText(Lang.t("auto_374079ed")); sheetTitle.setTextColor(Color.WHITE);
-        sheetTitle.setTextSize(16f); sheetTitle.setTypeface(null, Typeface.BOLD); sheetTitle.setPadding(0, 0, 0, dp(ctx, 16));
+        sheetTitle.setTextSize(17f); sheetTitle.setTypeface(null, Typeface.BOLD); sheetTitle.setPadding(0, 0, 0, dp(ctx, 14));
         accountSheet.addView(sheetTitle);
-        btnSheetPrimary = makeSheetBtn(ctx, Lang.t("auto_12772fcc"), Color.WHITE);
-        accountSheet.addView(btnSheetPrimary, new LinearLayout.LayoutParams(-1, dp(ctx, 46)));
+
+        Button btnHist = makeSheetBtn(ctx, "📜  Historial", Color.WHITE);
+        btnHist.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } loadSection("/feed/history"); } });
+        accountSheet.addView(btnHist, new LinearLayout.LayoutParams(-1, dp(ctx, 44)));
+
+        Button btnPlayL = makeSheetBtn(ctx, "📁  Playlists", Color.WHITE);
+        btnPlayL.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } loadSection("/feed/playlists"); } });
+        LinearLayout.LayoutParams plLp = new LinearLayout.LayoutParams(-1, dp(ctx, 44)); plLp.setMargins(0, dp(ctx, 8), 0, 0);
+        accountSheet.addView(btnPlayL, plLp);
+
+        Button btnMus = makeSheetBtn(ctx, "🎵  Música", Color.WHITE);
+        btnMus.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } loadSection("/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"); } });
+        LinearLayout.LayoutParams musLp = new LinearLayout.LayoutParams(-1, dp(ctx, 44)); musLp.setMargins(0, dp(ctx, 8), 0, 0);
+        accountSheet.addView(btnMus, musLp);
+
+        btnSheetPrimary = makeSheetBtn(ctx, Lang.t("auto_12772fc"), Color.WHITE);
+        LinearLayout.LayoutParams priLp = new LinearLayout.LayoutParams(-1, dp(ctx, 44)); priLp.setMargins(0, dp(ctx, 8), 0, 0);
+        accountSheet.addView(btnSheetPrimary, priLp);
         btnSheetSecondary = makeSheetBtn(ctx, Lang.t("auto_0f395b82"), 0xFFFF5252);
-        LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(-1, dp(ctx, 46)); secLp.setMargins(0, dp(ctx, 10), 0, 0);
+        LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(-1, dp(ctx, 44)); secLp.setMargins(0, dp(ctx, 8), 0, 0);
         btnSheetSecondary.setVisibility(8); accountSheet.addView(btnSheetSecondary, secLp);
         Button btnCancel = makeSheetBtn(ctx, Lang.t("auto_92eb39a1"), 0xFFAAAAAA);
-        LinearLayout.LayoutParams canLp = new LinearLayout.LayoutParams(-1, dp(ctx, 42)); canLp.setMargins(0, dp(ctx, 10), 0, 0);
+        LinearLayout.LayoutParams canLp = new LinearLayout.LayoutParams(-1, dp(ctx, 40)); canLp.setMargins(0, dp(ctx, 8), 0, 0);
         btnCancel.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } } });
         accountSheet.addView(btnCancel, canLp);
         addView(accountSheet, new LayoutParams(-1, -2, Gravity.BOTTOM));
@@ -384,6 +402,41 @@ public class YouTubeBrowser extends FrameLayout {
         return super.dispatchKeyEvent(event);
     }
 
+    private void loadAvatarIcon(final String url) {
+        if (url == null || url.isEmpty() || url.equals(loadedAvatarUrl) || !url.startsWith("http")) return;
+        loadedAvatarUrl = url;
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setConnectTimeout(4000); c.setReadTimeout(4000);
+                    android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeStream(c.getInputStream());
+                    c.disconnect();
+                    if (raw != null) {
+                        int sz = dp(getContext(), 34);
+                        final android.graphics.Bitmap circ = android.graphics.Bitmap.createBitmap(sz, sz, android.graphics.Bitmap.Config.ARGB_8888);
+                        android.graphics.Canvas cv = new android.graphics.Canvas(circ);
+                        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                        cv.drawCircle(sz / 2f, sz / 2f, sz / 2f, p);
+                        p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+                        cv.drawBitmap(raw, null, new android.graphics.Rect(0, 0, sz, sz), p);
+                        main.post(new Runnable() {
+                            public void run() {
+                                if (btnAcc != null) {
+                                    btnAcc.setText("");
+                                    btnAcc.setPadding(0, 0, 0, 0);
+                                    btnAcc.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), circ));
+                                    android.view.ViewGroup.LayoutParams lp = btnAcc.getLayoutParams();
+                                    if (lp != null) { lp.width = sz; lp.height = sz; btnAcc.setLayoutParams(lp); }
+                                }
+                            }
+                        });
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }).start();
+    }
+
     private void openAccountSheet() {
         String ck = android.webkit.CookieManager.getInstance().getCookie(ytBase());
         boolean ok = ck != null && (ck.contains("SID=") || ck.contains("LOGIN_INFO="));
@@ -417,7 +470,7 @@ public class YouTubeBrowser extends FrameLayout {
         loginWeb.loadUrl("https://accounts" + d + "google" + d + "com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fm" + d + "youtube" + d + "com");
     }
     private void scrapeFeedJs() {
-        String js = "(function(){var r=new Array(),s={},a=document.querySelectorAll('a[href*=\"/watch?v=\"]');for(var i=0;i<a.length;i++){var h=a[i].getAttribute('href')||'',m=h.match(/v=([a-zA-Z0-9_-]{11})/);if(m&&!s[m.at(1)]){var c=a[i].closest('ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-rich-item-renderer')||a[i].parentElement;var t=c?c.querySelector('h3,h4,.media-item-headline'):null;var ch=c?c.querySelector('.ytm-badge-and-byline-item-byline,.subhead'):null;var tt=t?t.innerText.trim():(a[i].innerText||'').trim();if(tt&&tt.length>2){s[m.at(1)]=1;r.push({id:m.at(1),title:tt,channel:ch?ch.innerText.trim():'YouTube'});}}}if(r.length>0)AndroidBridge.onParsedItems(JSON.stringify(r));})();";
+        String js = "(function(){try{var av=document.querySelector('img[src*=\"https://ggpht.com\"],img[src*=\"googleusercontent.com\"]');if(av&&av.src&&window.AndroidBridge&&AndroidBridge.onAccountAvatar)AndroidBridge.onAccountAvatar(av.src);}catch(e){}var r=new Array(),s={},a=document.querySelectorAll('a[href*=\"/watch?v=\"]');for(var i=0;i<a.length;i++){var h=a[i].getAttribute('href')||'',m=h.match(/v=([a-zA-Z0-9_-]{11})/);if(m&&!s[m.at(1)]){var c=a[i].closest('ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-rich-item-renderer')||a[i].parentElement;var t=c?c.querySelector('h3,h4,.media-item-headline'):null;var ch=c?c.querySelector('.ytm-badge-and-byline-item-byline,.subhead'):null;var tt=t?t.innerText.trim():(a[i].innerText||'').trim();if(tt&&tt.length>2){s[m.at(1)]=1;r.push({id:m.at(1),title:tt,channel:ch?ch.innerText.trim():'YouTube'});}}}if(r.length>0)AndroidBridge.onParsedItems(JSON.stringify(r));})();";
         engineWeb.evaluateJavascript(js, null);
     }
     private Bitmap fetchThumb(String u) {
