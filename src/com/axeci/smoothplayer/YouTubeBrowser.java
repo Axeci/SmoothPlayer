@@ -65,7 +65,6 @@ public class YouTubeBrowser extends FrameLayout {
 
         btnAcc = makePill(ctx, Lang.t("auto_d1ef184f"), false, false);
         btnAcc.setOnClickListener(new OnClickListener() { public void onClick(View v) { openAccountSheet(); } });
-        btnAcc.setOnFocusChangeListener(new OnFocusChangeListener() { public void onFocusChange(View v, boolean hasFocus) { if (avatarBmp != null) { btnAcc.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), avatarBmp)); } } });
         topBar.addView(btnAcc, new LinearLayout.LayoutParams(-2, dp(ctx, 34)));
                 mainCol.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
         tabHome.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); LiquidGlass.enableTvFocus(tabHome, ctx);
@@ -305,49 +304,6 @@ public class YouTubeBrowser extends FrameLayout {
                     }
                 }
             });
-        }
-    }
-
-    private void extractVideosJson(Object node, org.json.JSONArray out, java.util.HashSet<String> seen) {
-        if (node == null || out.length() >= 40) return;
-        if (node instanceof org.json.JSONObject) {
-            org.json.JSONObject obj = (org.json.JSONObject) node;
-            String vid = obj.optString("videoId", "");
-            if (vid.length() == 11 && !seen.contains(vid)) {
-                String title = "";
-                org.json.JSONObject tObj = obj.optJSONObject("title");
-                if (tObj == null) tObj = obj.optJSONObject("headline");
-                if (tObj != null) {
-                    title = tObj.optString("simpleText", "");
-                    if (title.isEmpty()) {
-                        org.json.JSONArray runs = tObj.optJSONArray("runs");
-                        if (runs != null && runs.length() > 0) title = runs.getJSONObject(0).optString("text", "");
-                    }
-                }
-                String ch = "YouTube";
-                org.json.JSONObject cObj = obj.optJSONObject("longBylineText");
-                if (cObj == null) cObj = obj.optJSONObject("shortBylineText");
-                if (cObj == null) cObj = obj.optJSONObject("ownerText");
-                if (cObj != null) {
-                    org.json.JSONArray runs = cObj.optJSONArray("runs");
-                    if (runs != null && runs.length() > 0) ch = runs.getJSONObject(0).optString("text", "YouTube");
-                }
-                if (!title.isEmpty()) {
-                    seen.add(vid);
-                    try {
-                        org.json.JSONObject item = new org.json.JSONObject();
-                        item.put("id", vid);
-                        item.put("title", title);
-                        item.put("channel", ch);
-                        out.put(item);
-                    } catch (Throwable ignored) {}
-                }
-            }
-            java.util.Iterator<String> keys = obj.keys();
-            while (keys.hasNext()) extractVideosJson(obj.opt(keys.next()), out, seen);
-        } else if (node instanceof org.json.JSONArray) {
-            org.json.JSONArray arr = (org.json.JSONArray) node;
-            for (int i = 0; i < arr.length(); i++) extractVideosJson(arr.opt(i), out, seen);
         }
     }
 
