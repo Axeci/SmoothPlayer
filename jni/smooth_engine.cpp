@@ -171,11 +171,22 @@ static void* synthAndNediWorker(void* arg) {
                     else if (dHorz <= dVert) { oA = (y0 + x - 1) * 4; oB = (y0 + x + 1) * 4; }
                     else { oA = (ym + x) * 4; oB = (yp + x) * 4; }
                     const uint8_t* pA = j->curr + oA, *pB = j->curr + oB;
-                    int st = (j->nediMode == 2) ? 210 : 135, invS = 256 - st;
+                    // Puntos perpendiculares al borde para reconstruccion direccional real (sin halos)
+                    int oP1 = (y0 + x - 1) * 4, oP2 = (y0 + x + 1) * 4;
+                    if (oA == oP1) { oP1 = (ym + x) * 4; oP2 = (yp + x) * 4; }
+                    const uint8_t* q1 = j->curr + oP1, *q2 = j->curr + oP2;
+                    int gain = (j->nediMode == 2) ? 145 : 85;
                     for (int c = 0; c < 3; c++) {
-                        int val = (pix[c] * invS + (((int)pA[c] + (int)pB[c] + 1) >> 1) * st) >> 8;
+                        int along = ((int)pA[c] + (int)pB[c] + 1) >> 1;
+                        int cross = ((int)q1[c] + (int)q2[c] + 1) >> 1;
+                        int base = (pix[c] + along + 1) >> 1;
+                        int edgeDetail = base - cross;
+                        int val = base + ((edgeDetail * gain) >> 8);
                         int mn = pA[c] < pB[c] ? pA[c] : pB[c], mx = pA[c] > pB[c] ? pA[c] : pB[c];
                         if (pix[c] < mn) mn = pix[c]; if (pix[c] > mx) mx = pix[c];
+                        int pad = (j->nediMode == 2) ? 18 : 10;
+                        mn -= pad; mx += pad;
+                        if (mn < 0) mn = 0; if (mx > 255) mx = 255;
                         pix[c] = (uint8_t)(val < mn ? mn : (val > mx ? mx : val));
                     }
                 }

@@ -51,6 +51,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         outBuf = ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
         hasPrev = false; validPixels = false;
     }
+    public void resetVideo() { hasPrev = false; validPixels = false; lastFrameNs = 0; frameAvailable = true; if (hostView != null) hostView.requestRender(); }
     public void setVideoSize(int w, int h) { if (w > 0 && h > 0) { vidW = w; vidH = h; hasPrev = false; validPixels = false; lastFrameNs = 0; } }
     public float getAspectRatio() { return (vidH > 0) ? ((float) vidW / (float) vidH) : (16f / 9f); }
     public void setScaleMode(int m) {}

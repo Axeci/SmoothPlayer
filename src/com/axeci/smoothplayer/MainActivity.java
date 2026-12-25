@@ -156,7 +156,7 @@ public class MainActivity extends Activity {
         String ref = intent.getStringExtra("referer");
         if (ref == null) ref = intent.getStringExtra("Referer");
         autoResume = true;
-        engine.playUrlWithHeadersAndSubs(data, ref, extSubs);
+        if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeadersAndSubs(data, ref, extSubs);
         if (btnPlay != null) btnPlay.setText("❚❚");
     }
 
@@ -396,7 +396,7 @@ public class MainActivity extends Activity {
             public void onPick(String url, String referer) {
                 if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); webSniffer.setVisibility(View.GONE);
                 qLabels.clear(); btnQuality.setVisibility(View.GONE);
-                engine.playUrlWithHeaders(Uri.parse(url), referer);
+                if (renderer != null) renderer.resetVideo(); engine.playUrlWithHeaders(Uri.parse(url), referer);
             }
             public void onClose() { webSniffer.setVisibility(View.GONE); }
         });
@@ -907,7 +907,7 @@ public class MainActivity extends Activity {
                         String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
                         String aUrl = RealYtExtractor.lastAudioUrls.get(idx);
                         String sUrl = (selectedYtSubIdx >= 0 && selectedYtSubIdx < RealYtExtractor.lastSubUrls.size()) ? RealYtExtractor.lastSubUrls.get(selectedYtSubIdx) : null;
-                        engine.playMergedFull(vUrl, aUrl, sUrl, pos);
+                        if (renderer != null) renderer.resetVideo(); engine.playMergedFull(vUrl, aUrl, sUrl, pos);
                     }
                 }));
             }
