@@ -494,7 +494,7 @@ public class YouTubeBrowser extends FrameLayout {
             + "if(r.length===0){"
             + "var a=document.querySelectorAll('a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"]');"
             + "for(var i=0;i<a.length;i++){"
-            + "var h=a[i].getAttribute('href')||'',m=h.match(/(?:v=|\/shorts\/)([a-zA-Z0-9_-]{11})/);if(m&&!s[m[1]]){"
+            + "var h=a[i].getAttribute('href')||'',m=h.match(new RegExp("(?:v=|/shorts/)([a-zA-Z0-9_-]{11})"));if(m&&!s[m[1]]){"
             + "var c=a[i].closest('ytm-media-item,ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-rich-item-renderer,ytm-playlist-video-renderer,yt-lockup-view-model')||a[i].parentElement;"
             + "var t=c?c.querySelector('h3,h4,.media-item-headline,.yt-core-attributed-string'):null;"
             + "var tt=t?t.innerText.trim():(a[i].getAttribute('aria-label')||a[i].innerText||'').trim();"
