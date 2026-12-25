@@ -161,8 +161,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         }
         GLES20.glViewport(0, 0, viewW, viewH); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
         float alpha = (fgMode > 0 && hasPrev && frameIntervalNs > 0) ? Math.min(1.0f, Math.max(0.0f, (float)(now - lastFrameNs) / (float)frameIntervalNs)) : 1.0f;
-        float maxShiftX = (NativeEngine.isTvProfile() ? 12f : 24f) / (float)FLOW_W;
-        float maxShiftY = (NativeEngine.isTvProfile() ? 12f : 24f) / (float)FLOW_H;
+        float maxShiftX = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_W;
+        float maxShiftY = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_H;
         GLES20.glUseProgram(mainProg);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uCurrTex"), 0);

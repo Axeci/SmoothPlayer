@@ -45,10 +45,10 @@ public class NativeEngine {
         "        vec4 mvData = texture2D(uVecTex, vec2(uv.x, 1.0 - uv.y));\n" +
         "        vec2 mv = (mvData.xy - vec2(0.5)) * 2.0 * uMaxShift;\n" +
         "        float conf = mvData.z;\n" +
-        "        if (conf > 0.25) {\n" +
+        "        if (conf > 0.12) {\n" +
         "            vec3 pW = texture2D(uPrevTex, clamp(uv + mv * uAlpha, 0.001, 0.999)).rgb;\n" +
         "            vec3 cW = texture2D(uCurrTex, clamp(uv - mv * (1.0 - uAlpha), 0.001, 0.999)).rgb;\n" +
-        "            float occ = clamp(1.0 - length(pW - cW) * 2.4, 0.0, 1.0) * conf;\n" +
+        "            float occ = clamp(1.0 - length(pW - cW) * 1.15, 0.15, 1.0) * clamp(conf * 1.3, 0.0, 1.0);\n" +
         "            vec3 interp = mix(pW, cW, uAlpha);\n" +
         "            col = mix(col, interp, occ);\n" +
         "        }\n" +

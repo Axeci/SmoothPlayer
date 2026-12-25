@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <jni.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -76,7 +77,7 @@ struct FlowJob { int w, h, gx, gy, yStart, yEnd; bool tvProfile; long sadSum; };
 static void* flowWorker(void* arg) {
     FlowJob* job = (FlowJob*)arg;
     int w = job->w, h = job->h, gx = job->gx, hw = w / 2, hh = h / 2;
-    int maxR = job->tvProfile ? 12 : 24, step = job->tvProfile ? 2 : 1;
+    int maxR = job->tvProfile ? 16 : 32, step = job->tvProfile ? 2 : 1;
     long localSad = 0;
     for (int by = job->yStart; by < job->yEnd; by++) {
         for (int bx = 0; bx < gx; bx++) {
@@ -251,18 +252,30 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_axeci_smoothplayer_NativeEngine_n
     for (int t = 0; t < act; t++) { pthread_join(threads[t], nullptr); tSad += fJobs[t].sadSum; }
     bool sceneCut = (gx * gy > 0) && ((tSad / (gx * gy)) > (64 * 34));
 
-    int maxR = g_isTv ? 12 : 24;
-    for (int i = 0; i < gx * gy; i++) {
-        int o = i * 4;
-        if (sceneCut || g_conf[i] < 60) {
-            pVec[o] = 128; pVec[o + 1] = 128; pVec[o + 2] = 0; pVec[o + 3] = 255;
-        } else {
-            int vx = (int)roundf((g_mvX[i] / (float)maxR) * 127.0f) + 128;
-            int vy = (int)roundf((g_mvY[i] / (float)maxR) * 127.0f) + 128;
-            pVec[o] = (uint8_t)(vx < 0 ? 0 : (vx > 255 ? 255 : vx));
-            pVec[o + 1] = (uint8_t)(vy < 0 ? 0 : (vy > 255 ? 255 : vy));
-            pVec[o + 2] = g_conf[i];
-            pVec[o + 3] = 255;
+    int maxR = g_isTv ? 16 : 32;
+    for (int by = 0; by < gy; by++) {
+        for (int bx = 0; bx < gx; bx++) {
+            int i = by * gx + bx, o = i * 4;
+            if (sceneCut || g_conf[i] < 28) {
+                pVec[o] = 128; pVec[o + 1] = 128; pVec[o + 2] = 0; pVec[o + 3] = 255;
+            } else {
+                // Suavizado espacial 3x3 ponderado para movimiento sedoso continuo tipo SVP
+                float sx = g_mvX[i] * 4.0f, sy = g_mvY[i] * 4.0f, wSum = 4.0f;
+                for (int dy = -1; dy <= 1; dy++) {
+                    int ny = by + dy; if (ny < 0 || ny >= gy) continue;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = bx + dx; if (nx < 0 || nx >= gx || (dx == 0 && dy == 0)) continue;
+                        int ni = ny * gx + nx;
+                        if (g_conf[ni] >= 28) { sx += g_mvX[ni]; sy += g_mvY[ni]; wSum += 1.0f; }
+                    }
+                }
+                int vx = (int)roundf(((sx / wSum) / (float)maxR) * 127.0f) + 128;
+                int vy = (int)roundf(((sy / wSum) / (float)maxR) * 127.0f) + 128;
+                pVec[o] = (uint8_t)(vx < 0 ? 0 : (vx > 255 ? 255 : vx));
+                pVec[o + 1] = (uint8_t)(vy < 0 ? 0 : (vy > 255 ? 255 : vy));
+                pVec[o + 2] = (uint8_t)std::min(255, (int)g_conf[i] + 45);
+                pVec[o + 3] = 255;
+            }
         }
     }
     return sceneCut ? JNI_FALSE : JNI_TRUE;
