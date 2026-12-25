@@ -307,6 +307,8 @@ public class YouTubeBrowser extends FrameLayout {
         }
     }
 
+    private void searchYoutube(String q) { isPlayingTarget = false; isAppending = false; fetchBrowseDirect("", q); }
+
     public void openHome() {
         new Thread(new Runnable() { public void run() { try { RealYtExtractor.init(); } catch (Throwable e) {} } }).start();
         if (items.isEmpty()) loadSection("");
