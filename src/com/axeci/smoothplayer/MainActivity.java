@@ -635,11 +635,11 @@ public class MainActivity extends Activity {
         final String[] sNames = {Lang.t("fit_orig"), Lang.t("fit_zoom"), Lang.t("auto_9dfa2304")};
             final boolean isTvDev = NativeEngine.isTvProfile();
         final String profTag = isTvDev ? " (Perfil TV 60Hz)" : " (Perfil Móvil 120Hz)";
-        final String[] fgOpts = new String[]{"Off", "Auto" + profTag};
-        card.addView(LiquidGlass.makeRow(this, "⚡", "Frame Generation", fgOpts[Math.min(curMode, 1)] + " ›", new View.OnClickListener(){
+        final String[] fgOpts = new String[]{"Off", "2× (60 FPS)", "Auto" + profTag};
+        card.addView(LiquidGlass.makeRow(this, "⚡", "Frame Generation", fgOpts[Math.min(curMode, 2)] + " ›", new View.OnClickListener(){
             public void onClick(View v){
                 d.dismiss();
-                showGlassSelect("Frame Generation" + profTag, fgOpts, Math.min(curMode, 1), new java.util.function.IntConsumer(){
+                showGlassSelect("Frame Generation" + profTag, fgOpts, Math.min(curMode, 2), new java.util.function.IntConsumer(){
                     public void accept(int i){ curMode = i; renderer.setMode(i); }
                 });
             }
