@@ -319,6 +319,31 @@ public class HomeDashboard extends FrameLayout {
         sbLp.setMargins(dp(ctx, 12), 0, dp(ctx, 12), dp(ctx, 10));
         card.addView(sbVis, sbLp);
 
+
+        final String[] lCodes = {"auto", "es", "en", "zh", "pt"};
+        final String[] lNames = {"Auto", Lang.t("auto_de92bbe0"), "English", "中文", "Português"};
+        String curL = sp.getString("app_lang", "auto");
+        int lIdx = 0;
+        for (int i = 0; i < lCodes.length; i++) if (lCodes[i].equals(curL)) lIdx = i;
+        card.addView(LiquidGlass.makeRow(ctx, "🌐", Lang.t("lang_lbl"), lNames[lIdx] + " ›", new OnClickListener() {
+            public void onClick(View v) {
+                int nx = 0;
+                String c = sp.getString("app_lang", "auto");
+                for (int i = 0; i < lCodes.length; i++) if (lCodes[i].equals(c)) nx = (i + 1) % lCodes.length;
+                Lang.setCode(ctx, lCodes[nx]); if (ctx instanceof android.app.Activity) { ((android.app.Activity) ctx).recreate(); }
+                d.dismiss(); refreshUI(); showSettingsDialog();
+            }
+        }));
+        final String[] zooms = {Lang.t("auto_0f7b93eb"), Lang.t("fit_orig"), "Estirar", Lang.t("auto_9dfa2304")};
+        int defZoom = sp.getInt("def_zoom", 0);
+        card.addView(LiquidGlass.makeRow(ctx, "📐", Lang.t("def_zoom"), zooms[defZoom] + " ›", new OnClickListener() {
+            public void onClick(View v) {
+                int nxt = (sp.getInt("def_zoom", 0) + 1) % zooms.length;
+                sp.edit().putInt("def_zoom", nxt).apply();
+                d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+            }
+        }));
+
         final String[] fgDefs = {"Off", "2× (60 FPS)", "Auto (120Hz / 60Hz TV)"};
         final int cFg = Math.min(2, sp.getInt("def_fg", 0));
         card.addView(LiquidGlass.makeRow(ctx, "⚡", "Frame Generation por defecto", fgDefs[cFg] + " ›", new View.OnClickListener() {
@@ -329,3 +354,212 @@ public class HomeDashboard extends FrameLayout {
         card.addView(LiquidGlass.makeRow(ctx, "✨", "Mejorar Imagen por defecto", ndDefs[cNd] + " ›", new View.OnClickListener() {
             public void onClick(View v) { sp.edit().putInt("def_nedi", (cNd + 1) % 3).apply(); d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog(); }
         }));
+        boolean defFps = sp.getBoolean("def_fps", false);
+        card.addView(LiquidGlass.makeRow(ctx, "📊", Lang.t("def_fps"), defFps ? Lang.t("on") : Lang.t("off"), new OnClickListener() {
+            public void onClick(View v) {
+                sp.edit().putBoolean("def_fps", !sp.getBoolean("def_fps", false)).apply();
+                d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+            }
+        }));
+
+        sv.addView(card);
+        d.setContentView(sv, new ViewGroup.LayoutParams(dp(ctx, 350), -2));
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        d.show();
+    }
+
+    private int dp(Context c, int v) { return (int)(v * c.getResources().getDisplayMetrics().density); }
+
+    private void showLiquidGlassEditorDialog() {
+        final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
+        final android.app.Dialog ed = new android.app.Dialog(ctx); ed.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (ed.getWindow() != null) { ed.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); ed.getWindow().setDimAmount(0.10f); }
+        ScrollView sv = new ScrollView(ctx); final LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
+        TextView hdr = new TextView(ctx); hdr.setText("💧  " + Lang.t("lg_edit")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
+        final String[] labels = new String[]{ Lang.t("lg_refract"), Lang.t("lg_blur"), Lang.t("lg_spec"), Lang.t("lg_tint"), Lang.t("lg_radius") };
+        final String[] keys = new String[]{"lg_refract", "lg_blur", "lg_spec", "lg_tint", "lg_radius"};
+        final int[] defs = new int[]{55, 60, 65, 35, 24}, maxs = new int[]{100, 100, 100, 100, 38};
+        for (int i = 0; i < keys.length; i++) {
+            final int idx = i; int curVal = sp.getInt(keys[idx], defs[idx]);
+            final TextView lbl = new TextView(ctx); lbl.setText(labels[idx] + ": " + curVal + (idx == 4 ? " dp" : "%")); lbl.setTextSize(13f); LiquidGlass.styleGlassText(lbl, false); lbl.setPadding(0, dp(ctx, 6), 0, dp(ctx, 4)); card.addView(lbl);
+            SeekBar sb = new SeekBar(ctx); LiquidGlass.styleModernSlider(sb, ctx); sb.setMax(maxs[idx]); sb.setProgress(curVal);
+            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s, int p, boolean u) { int val = (idx == 4) ? Math.max(6, p) : p; lbl.setText(labels[idx] + ": " + val + (idx == 4 ? " dp" : "%")); sp.edit().putInt(keys[idx], val).apply(); card.setBackground(LiquidGlass.panelBg(24, ctx)); refreshUI(); }
+                public void onStartTrackingTouch(SeekBar s) {}
+                public void onStopTrackingTouch(SeekBar s) { if (actions != null) actions.onThemeOrDefaultsChanged(); }
+            });
+            card.addView(sb);
+        }
+        card.addView(LiquidGlass.makeRow(ctx, "↺", Lang.t("lg_reset"), "", new View.OnClickListener() {
+            public void onClick(View v) { SharedPreferences.Editor e = sp.edit(); for (int i = 0; i < keys.length; i++) e.putInt(keys[i], defs[i]); e.apply(); ed.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showLiquidGlassEditorDialog(); }
+        }));
+        sv.addView(card); ed.setContentView(sv); ed.show();
+    }
+
+
+    private void showOrientationDialog() {
+        final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
+        final android.app.Dialog od = new android.app.Dialog(ctx); od.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (od.getWindow() != null) { od.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); od.getWindow().setDimAmount(0.12f); }
+        final LinearLayout card = new LinearLayout(ctx); card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
+        TextView hdr = new TextView(ctx); hdr.setText("🔄  " + Lang.t("rot_menu")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
+        boolean autoRot = sp.getBoolean("player_auto_rot", false);
+        card.addView(LiquidGlass.makeRow(ctx, "🧭", Lang.t("rot_auto"), autoRot ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
+            public void onClick(View v) { sp.edit().putBoolean("player_auto_rot", !sp.getBoolean("player_auto_rot", false)).apply(); od.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showOrientationDialog(); }
+        }));
+        final String[] opts = new String[]{ Lang.t("rot_sys"), Lang.t("rot_land_l"), Lang.t("rot_land_r"), Lang.t("rot_port") };
+        int curDef = sp.getInt("player_def_rot", 0);
+        card.addView(LiquidGlass.makeRow(ctx, "📱", Lang.t("rot_def"), opts[curDef] + " >", new View.OnClickListener() {
+            public void onClick(View v) { int nxt = (sp.getInt("player_def_rot", 0) + 1) % 4; sp.edit().putInt("player_def_rot", nxt).apply(); od.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showOrientationDialog(); }
+        }));
+        od.setContentView(card); od.show();
+    }
+
+
+    private void showColorPickerDialog(final String prefKey, final int initialColor) {
+        final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
+        final android.app.Dialog cd = new android.app.Dialog(ctx); cd.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (cd.getWindow() != null) { cd.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); cd.getWindow().setDimAmount(0.12f); }
+        final LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); box.setBackground(LiquidGlass.panelBg(24, ctx));
+
+        final float[] hsv = new float[3]; Color.colorToHSV(initialColor, hsv);
+        final int[] picked = new int[]{ initialColor };
+        final EditText hexIn = new EditText(ctx); hexIn.setText(String.format("#%06X", (0xFFFFFF & picked[0]))); hexIn.setTextColor(Color.WHITE); hexIn.setTextSize(15f);
+
+        final View svPad = new View(ctx) {
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight(), r = dp(ctx, 16);
+                RectF rf = new RectF(0, 0, w, h); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                int hueCol = Color.HSVToColor(new float[]{hsv[0], 1f, 1f});
+                p.setShader(new ComposeShader(
+                    new LinearGradient(0, 0, 0, h, Color.WHITE, Color.BLACK, Shader.TileMode.CLAMP),
+                    new LinearGradient(0, 0, w, 0, Color.WHITE, hueCol, Shader.TileMode.CLAMP),
+                    PorterDuff.Mode.MULTIPLY));
+                c.drawRoundRect(rf, r, r, p);
+                p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(ctx, 3)); p.setColor(Color.WHITE);
+                c.drawCircle(hsv[1] * w, (1f - hsv[2]) * h, dp(ctx, 10), p);
+            }
+        };
+
+        final View hueBar = new View(ctx) {
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight(), r = h * 0.5f;
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                int[] cols = new int[]{0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000};
+                p.setShader(new LinearGradient(0, 0, w, 0, cols, null, Shader.TileMode.CLAMP));
+                c.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
+                p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(ctx, 3)); p.setColor(Color.WHITE);
+                c.drawCircle((hsv[0] / 360f) * w, h * 0.5f, h * 0.44f, p);
+            }
+        };
+
+        final Runnable applyLive = new Runnable() {
+            public void run() {
+                picked[0] = Color.HSVToColor(255, hsv);
+                hexIn.setText(String.format("#%06X", (0xFFFFFF & picked[0])));
+                sp.edit().putInt(prefKey, picked[0]).putBoolean("solid_mode_on", true).apply();
+                box.setBackground(LiquidGlass.panelBg(24, ctx));
+                refreshUI();
+            }
+        };
+
+        svPad.setOnTouchListener(new View.OnTouchListener() {
+            public boolean onTouch(View v, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE) {
+                    hsv[1] = Math.max(0f, Math.min(1f, e.getX() / Math.max(1f, v.getWidth())));
+                    hsv[2] = Math.max(0f, Math.min(1f, 1f - (e.getY() / Math.max(1f, v.getHeight()))));
+                    svPad.invalidate(); applyLive.run();
+                } else if (e.getAction() == MotionEvent.ACTION_UP && actions != null) actions.onThemeOrDefaultsChanged();
+                return true;
+            }
+        });
+
+        hueBar.setOnTouchListener(new View.OnTouchListener() {
+            public boolean onTouch(View v, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN || e.getAction() == MotionEvent.ACTION_MOVE) {
+                    hsv[0] = Math.max(0f, Math.min(360f, (e.getX() / Math.max(1f, v.getWidth())) * 360f));
+                    hueBar.invalidate(); svPad.invalidate(); applyLive.run();
+                } else if (e.getAction() == MotionEvent.ACTION_UP && actions != null) actions.onThemeOrDefaultsChanged();
+                return true;
+            }
+        });
+
+        box.addView(svPad, new LinearLayout.LayoutParams(-1, dp(ctx, 185)));
+        LinearLayout.LayoutParams hbLp = new LinearLayout.LayoutParams(-1, dp(ctx, 26)); hbLp.setMargins(0, dp(ctx, 14), 0, dp(ctx, 10));
+        box.addView(hueBar, hbLp);
+        box.addView(hexIn);
+
+        LinearLayout presets = new LinearLayout(ctx); presets.setOrientation(LinearLayout.HORIZONTAL); presets.setPadding(0, dp(ctx, 8), 0, dp(ctx, 10));
+        for (final int pc : new int[]{0xFFD9534F, 0xFFC519E3, 0xFF3B111C, 0xFFF2ECEC, 0xFF141821, 0xFF2563EB, 0xFFF59E0B}) {
+            View dot = new View(ctx); GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(pc); dot.setBackground(dg);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(ctx, 28), dp(ctx, 28)); dlp.setMargins(0, 0, dp(ctx, 8), 0);
+            dot.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Color.colorToHSV(pc, hsv); svPad.invalidate(); hueBar.invalidate(); applyLive.run(); if (actions != null) actions.onThemeOrDefaultsChanged(); } });
+            presets.addView(dot, dlp);
+        }
+        box.addView(presets);
+
+        box.addView(LiquidGlass.makeRow(ctx, "✓", "Seleccionar", "", new View.OnClickListener() {
+            public void onClick(View v) {
+                try { String tx = hexIn.getText().toString().trim(); if (!tx.startsWith("#")) tx = "#" + tx; picked[0] = Color.parseColor(tx); sp.edit().putInt(prefKey, picked[0]).putBoolean("solid_mode_on", true).apply(); } catch (Throwable ignored) {}
+                cd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog();
+            }
+        }));
+        cd.setContentView(box); cd.show();
+    }
+
+    private void showSolidGradientDialog() {
+        final Context ctx = getContext(); final SharedPreferences sp = LiquidGlass.prefs(ctx);
+        final android.app.Dialog sd = new android.app.Dialog(ctx); sd.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (sd.getWindow() != null) { sd.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); sd.getWindow().setDimAmount(0.15f); }
+        ScrollView sv = new ScrollView(ctx); final LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
+        TextView hdr = new TextView(ctx); hdr.setText("🎨  " + Lang.t("solid_mode")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
+        card.addView(LiquidGlass.makeRow(ctx, "🧱", Lang.t("solid_mode"), LiquidGlass.isSolidMode(ctx) ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
+            public void onClick(View v) { sp.edit().putBoolean("solid_mode_on", !LiquidGlass.isSolidMode(ctx)).apply(); sd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog(); }
+        }));
+        card.addView(LiquidGlass.makeRow(ctx, "🌈", Lang.t("grad_enable"), LiquidGlass.isGradientOn(ctx) ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
+            public void onClick(View v) { sp.edit().putBoolean("solid_grad_on", !LiquidGlass.isGradientOn(ctx)).apply(); sd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog(); }
+        }));
+        card.addView(LiquidGlass.makeRow(ctx, "⚪", Lang.t("grad_start"), String.format("#%06X", 0xFFFFFF & LiquidGlass.getGradStart(ctx)) + " >", new View.OnClickListener() {
+            public void onClick(View v) { sd.dismiss(); showColorPickerDialog("solid_c1", LiquidGlass.getGradStart(ctx)); }
+        }));
+        card.addView(LiquidGlass.makeRow(ctx, "🟣", Lang.t("grad_end"), String.format("#%06X", 0xFFFFFF & LiquidGlass.getGradEnd(ctx)) + " >", new View.OnClickListener() {
+            public void onClick(View v) { sd.dismiss(); showColorPickerDialog("solid_c2", LiquidGlass.getGradEnd(ctx)); }
+        }));
+        int curAng = LiquidGlass.getGradAngle(ctx);
+        final TextView angLbl = new TextView(ctx); angLbl.setText(Lang.t("grad_angle") + ": " + curAng + "°"); angLbl.setTextSize(13f); LiquidGlass.styleGlassText(angLbl, false); card.addView(angLbl);
+        SeekBar sbAng = new SeekBar(ctx); LiquidGlass.styleModernSlider(sbAng, ctx); sbAng.setMax(360); sbAng.setProgress(curAng);
+        sbAng.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean u) { angLbl.setText(Lang.t("grad_angle") + ": " + p + "°"); sp.edit().putInt("solid_angle", p).apply(); card.setBackground(LiquidGlass.panelBg(24, ctx)); refreshUI(); }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) { if (actions != null) actions.onThemeOrDefaultsChanged(); }
+        });
+        card.addView(sbAng);
+        int curAl = LiquidGlass.getSolidAlpha(ctx);
+        final TextView alLbl = new TextView(ctx); alLbl.setText(Lang.t("solid_alpha") + ": " + curAl + "%"); alLbl.setTextSize(13f); LiquidGlass.styleGlassText(alLbl, false); alLbl.setPadding(0, dp(ctx, 8), 0, dp(ctx, 4)); card.addView(alLbl);
+        SeekBar sbAl = new SeekBar(ctx); LiquidGlass.styleModernSlider(sbAl, ctx); sbAl.setMax(100); sbAl.setProgress(curAl);
+        sbAl.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean u) { alLbl.setText(Lang.t("solid_alpha") + ": " + p + "%"); sp.edit().putInt("solid_alpha", p).apply(); card.setBackground(LiquidGlass.panelBg(24, ctx)); refreshUI(); }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) { if (actions != null) actions.onThemeOrDefaultsChanged(); }
+        });
+        card.addView(sbAl); sv.addView(card); sd.setContentView(sv); sd.show();
+    }
+
+
+    private LinearLayout ytCard; public void focusDefaultTile() {
+        setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
+        postDelayed(new Runnable(){
+            public void run(){
+                if (getVisibility()==VISIBLE && ytCard!=null){
+                    ytCard.setFocusable(true);
+                    ytCard.setFocusableInTouchMode(true);
+                    ytCard.requestFocus();
+                }
+            }
+        }, 120);
+    }
+}
