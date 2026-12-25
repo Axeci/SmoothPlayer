@@ -403,12 +403,62 @@ public class YouTubeBrowser extends FrameLayout {
     }
     private String ytBase() { String d = String.valueOf((char)46); return "https://m" + d + "youtube" + d + "com"; }
     private void loadSection(String p) {
-        isPlayingTarget = false; isAppending = false;
+        isPlayingTarget = false;
+        isAppending = false;
         if (p == null || p.isEmpty()) fetchBrowseDirect("FEwhat_to_watch", "");
         else if (p.contains("history")) fetchBrowseDirect("FEhistory", "");
         else if (p.contains("playlist")) fetchBrowseDirect("FEplaylist_aggregation", "");
         else if (p.contains("search_query=")) fetchBrowseDirect("", p.substring(p.indexOf("search_query=") + 13).replace("+", " "));
         else fetchBrowseDirect("FEwhat_to_watch", "");
+    }
+    private void searchYoutube(String q) { isPlayingTarget = false; isAppending = false; fetchBrowseDirect("", q); }
+    private void extractVideosJson(Object node, org.json.JSONArray out, java.util.HashSet<String> seen) {
+        if (node == null || out.length() >= 40) return;
+        if (node instanceof org.json.JSONObject) {
+            org.json.JSONObject obj = (org.json.JSONObject) node;
+            String vid = obj.optString("videoId", "");
+            if (vid.length() == 11 && !seen.contains(vid)) {
+                String title = "";
+                org.json.JSONObject tObj = obj.optJSONObject("title");
+                if (tObj == null) tObj = obj.optJSONObject("headline");
+                if (tObj != null) {
+                    title = tObj.optString("simpleText", "");
+                    if (title.isEmpty()) {
+                        org.json.JSONArray runs = tObj.optJSONArray("runs");
+                        if (runs != null && runs.length() > 0) title = runs.getJSONObject(0).optString("text", "");
+                    }
+                }
+                String ch = "YouTube";
+                org.json.JSONObject cObj = obj.optJSONObject("longBylineText");
+                if (cObj == null) cObj = obj.optJSONObject("shortBylineText");
+                if (cObj == null) cObj = obj.optJSONObject("ownerText");
+                if (cObj != null) {
+                    org.json.JSONArray runs = cObj.optJSONArray("runs");
+                    if (runs != null && runs.length() > 0) ch = runs.getJSONObject(0).optString("text", "YouTube");
+                }
+                if (!title.isEmpty()) {
+                    seen.add(vid);
+                    try {
+                        org.json.JSONObject item = new org.json.JSONObject();
+                        item.put("id", vid);
+                        item.put("title", title);
+                        item.put("channel", ch);
+                        out.put(item);
+                    } catch (Throwable ignored) {}
+                }
+            }
+            java.util.Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) extractVideosJson(obj.opt(keys.next()), out, seen);
+        } else if (node instanceof org.json.JSONArray) {
+            org.json.JSONArray arr = (org.json.JSONArray) node;
+            for (int i = 0; i < arr.length(); i++) extractVideosJson(arr.opt(i), out, seen);
+        }
+    }
+    private android.graphics.Bitmap fetchBmp(String u) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+            c.setConnectTimeout(4000); c.setReadTimeout(4000);
+            java.io.InputStream i = c.getInputStream();
     }
     private void playVideoById(String id, final String t) {
         setVisibility(View.GONE);
