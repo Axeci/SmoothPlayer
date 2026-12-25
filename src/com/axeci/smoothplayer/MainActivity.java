@@ -421,7 +421,7 @@ public class MainActivity extends Activity {
 
                 homeDashboard = new HomeDashboard(this, new HomeDashboard.HomeActions() {
             public void onOpenPlayer() {
-                applyOrientationPrefs();
+                applyOrientationPrefs(); if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); if (glView != null) { glView.setVisibility(View.VISIBLE); glView.setFocusable(true); glView.requestRender(); } if (hud != null) hud.setVisibility(View.VISIBLE);
                 for (TextView pb : new TextView[]{btnYt, btnMode, btnTracks, btnQuality, btnRotate}) {
             if (pb != null) {
                 android.graphics.drawable.Drawable nb = LiquidGlass.panelBg(22, MainActivity.this);
