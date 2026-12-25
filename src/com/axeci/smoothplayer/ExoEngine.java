@@ -112,6 +112,7 @@ public class ExoEngine {
             }
             @Override
             public void onPlaybackStateChanged(int state) {
+        LogHelper.log(appCtx, "Exo state=" + state + " pos=" + (player != null ? player.getCurrentPosition() : -1));
                 if (state == Player.STATE_ENDED && listener != null) { listener.onVideoEnded(); }
                 if (state == Player.STATE_READY) {
                     if (pendingSeekMs > 0) {
@@ -148,6 +149,7 @@ public class ExoEngine {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+        LogHelper.log(appCtx, "Exo ERROR: " + error.getMessage());
                 if (hadExtSubs && lastUri != null) {
                     hadExtSubs = false;
                     long pos = getCurrentPosition();
