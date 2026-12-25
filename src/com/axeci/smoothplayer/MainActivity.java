@@ -204,6 +204,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (android.os.Build.VERSION.SDK_INT >= 23 && getWindow() != null) {
+            try {
+                android.view.Display d = getWindowManager().getDefaultDisplay();
+                android.view.Display.Mode[] modes = d.getSupportedModes();
+                android.view.Display.Mode best = d.getMode();
+                for (android.view.Display.Mode m : modes) {
+                    if (m.getPhysicalWidth() == best.getPhysicalWidth() && m.getPhysicalHeight() == best.getPhysicalHeight() && m.getRefreshRate() > best.getRefreshRate()) best = m;
+                }
+                android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.preferredDisplayModeId = best.getModeId();
+                getWindow().setAttributes(lp);
+            } catch (Throwable ignored) {}
+        }
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler(){ public void uncaughtException(Thread t, Throwable e){ try { java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter("/sdcard/Download/SmoothPlayer_log.txt", true)); pw.println(new java.util.Date() + ": " + android.util.Log.getStackTraceString(e)); pw.close(); } catch (Throwable ignored) {} } });
         Lang.init(this);
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");

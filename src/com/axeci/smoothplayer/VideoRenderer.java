@@ -20,7 +20,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private int oesTexId, capTexId, outTexId, fboId, tex2dProg, oesProg;
     private SurfaceTexture surfaceTexture;
     private volatile boolean frameAvailable = false;
-    private long lastFrameNs = 0, frameIntervalNs = 33333333L;
+    private long lastFrameNs = 0, frameIntervalNs = 33333333L, lastDrawNs = 0;
     private int fgMode = 0, nediMode = 0, procW = 512, procH = 288, viewW = 1920, viewH = 1080, vidW = 16, vidH = 9;
     private float srcFps = 30f, outFps = 60f;
     private ByteBuffer prevBuf, currBuf, outBuf;
@@ -103,6 +103,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     }
     @Override public void onDrawFrame(GL10 gl) {
         long now = System.nanoTime();
+        if (lastDrawNs > 0) { long dDraw = now - lastDrawNs; if (dDraw > 2000000L && dDraw < 100000000L) outFps = (outFps * 7f + (1000000000f / dDraw)) / 8f; }
+        lastDrawNs = now;
         if (frameAvailable && surfaceTexture != null) {
             surfaceTexture.updateTexImage(); frameAvailable = false;
             if (lastFrameNs > 0) { long dt = now - lastFrameNs; if (dt > 4000000L && dt < 100000000L) { frameIntervalNs = (frameIntervalNs * 3 + dt) / 4; srcFps = 1000000000f / frameIntervalNs; } }
@@ -141,7 +143,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, procW, procH, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, outBuf);
             GLES20.glUseProgram(tex2dProg); GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, outTexId);
             GLES20.glUniform1i(GLES20.glGetUniformLocation(tex2dProg, "uNativeTex"), 0); drawQuad(tex2dProg, "aPosition", "aTexCoord");
-            outFps = (fgMode > 0) ? ((fgMode == 1 || NativeEngine.isTvProfile()) ? 60f : 120f) : srcFps;
-        } else { outFps = srcFps; }
+            if (fgMode == 0) outFps = srcFps;
+        } else if (fgMode == 0) { outFps = srcFps; }
     }
 }
