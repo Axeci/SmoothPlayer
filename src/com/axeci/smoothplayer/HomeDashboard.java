@@ -516,5 +516,5 @@ public class HomeDashboard extends FrameLayout {
     }
 
 
-    public void focusDefaultTile() { postDelayed(new Runnable(){ public void run(){ if (getVisibility()==VISIBLE && ytCard!=null){ ytCard.setFocusable(true); ytCard.requestFocus(); } } }, 80); }
+    private LinearLayout ytCard; public void focusDefaultTile() { postDelayed(new Runnable(){ public void run(){ if (getVisibility()==VISIBLE && ytCard!=null){ ytCard.setFocusable(true); ytCard.requestFocus(); } } }, 80); }
 }
