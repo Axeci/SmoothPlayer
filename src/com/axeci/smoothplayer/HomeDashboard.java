@@ -577,7 +577,7 @@ public class HomeDashboard extends FrameLayout {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 20));
-        card.setBackground(LiquidGlass.glassCard(ctx, 22));
+        card.setBackground(LiquidGlass.pill(0xEE181B24, 0x33FFFFFF, dp(ctx, 22)));
         android.widget.TextView t = new android.widget.TextView(ctx);
         t.setText("Acceso Desarrollador"); t.setTextColor(0xFFFFFFFF); t.setTextSize(17); t.setTypeface(null, android.graphics.Typeface.BOLD);
         card.addView(t);
@@ -613,7 +613,7 @@ public class HomeDashboard extends FrameLayout {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(ctx, 18), dp(ctx, 18), dp(ctx, 18), dp(ctx, 18));
-        card.setBackground(LiquidGlass.glassCard(ctx, 22));
+        card.setBackground(LiquidGlass.pill(0xEE181B24, 0x33FFFFFF, dp(ctx, 22)));
         boolean logOn = sp.getBoolean("dev_log_enabled", false);
         card.addView(LiquidGlass.makeRow(ctx, "📝", "Guardar Log de diagnóstico", (logOn ? "Activado" : "Desactivado") + " ›", new View.OnClickListener() {
             public void onClick(View v) {
