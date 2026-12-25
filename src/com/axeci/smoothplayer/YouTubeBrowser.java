@@ -63,7 +63,7 @@ public class YouTubeBrowser extends FrameLayout {
         srLp.setMargins(dp(ctx, 8), 0, dp(ctx, 8), 0);
         topBar.addView(searchInput, srLp);
 
-        Button btnAcc = makePill(ctx, Lang.t("auto_d1ef184f"), false, false);
+        btnAcc = makePill(ctx, Lang.t("auto_d1ef184f"), false, false);
         btnAcc.setOnClickListener(new OnClickListener() { public void onClick(View v) { openAccountSheet(); } });
         topBar.addView(btnAcc, new LinearLayout.LayoutParams(-2, dp(ctx, 34)));
                 mainCol.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
@@ -402,7 +402,7 @@ public class YouTubeBrowser extends FrameLayout {
         return super.dispatchKeyEvent(event);
     }
 
-    private String loadedAvatarUrl = ""; private void loadAvatarIcon(final String url) {
+    private Button btnAcc; private String loadedAvatarUrl = ""; private void loadAvatarIcon(final String url) {
         if (url == null || url.isEmpty() || url.equals(loadedAvatarUrl) || !url.startsWith("http")) return;
         loadedAvatarUrl = url;
         new Thread(new Runnable() {
