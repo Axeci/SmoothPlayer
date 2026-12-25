@@ -385,7 +385,7 @@ public class YouTubeBrowser extends FrameLayout {
                                     for (int i = 0; i < out.length(); i++) {
                                         org.json.JSONObject o = out.getJSONObject(i);
                                         String vid = o.optString("id");
-                                        if (!vid.isEmpty()) items.add(new YtItem(vid, o.optString("title"), o.optString("channel", "YouTube"), "https://i" + dot + "ytimg" + dot + "com/vi/" + vid + "/hqdefault" + dot + "jpg"));
+                                        if (!vid.isEmpty()) { YtItem it = new YtItem(); it.id = vid; it.title = o.optString("title"); it.channel = o.optString("channel", "YouTube"); it.thumb = "https://i" + dot + "ytimg" + dot + "com/vi/" + vid + "/hqdefault" + dot + "jpg"; items.add(it); }
                                     }
                                     if (adapter != null) adapter.notifyDataSetChanged();
                                 } catch (Throwable ignored) {}
