@@ -515,4 +515,6 @@ public class HomeDashboard extends FrameLayout {
         card.addView(sbAl); sv.addView(card); sd.setContentView(sv); sd.show();
     }
 
+
+    public void focusDefaultTile() { postDelayed(new Runnable(){ public void run(){ if (getVisibility()==VISIBLE && ytCard!=null){ ytCard.setFocusable(true); ytCard.requestFocus(); } } }, 80); }
 }
