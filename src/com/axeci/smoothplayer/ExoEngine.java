@@ -63,8 +63,8 @@ public class ExoEngine {
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(12000)
-            .setReadTimeoutMs(15000)
+            .setConnectTimeoutMs(5000)
+            .setReadTimeoutMs(7000)
             .setDefaultRequestProperties(headers);
 
         // Soporta tanto archivos locales (content://, file://) como streams HTTP/HTTPS de YouTube
@@ -114,7 +114,7 @@ public class ExoEngine {
                 public void run() {
                     if (player != null && !userPaused && player.getPlaybackState() == Player.STATE_BUFFERING && Math.abs(player.getCurrentPosition() - stuckPos) < 50) {
                         LogHelper.log(appCtx, "Auto-reenganche buffering en pos=" + stuckPos);
-                        player.seekTo(Math.max(0, stuckPos - 150));
+                        player.seekTo(stuckPos < 400 ? 450 : Math.max(0, stuckPos - 100));
                         player.play();
                     }
                 }
@@ -224,8 +224,8 @@ public class ExoEngine {
             }
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(12000)
-                .setReadTimeoutMs(15000)
+                .setConnectTimeoutMs(5000)
+                .setReadTimeoutMs(7000)
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf));
@@ -272,8 +272,8 @@ public class ExoEngine {
             h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(12000)
-                .setReadTimeoutMs(15000)
+                .setConnectTimeoutMs(5000)
+                .setReadTimeoutMs(7000)
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
@@ -293,7 +293,7 @@ public class ExoEngine {
             MediaSource finalSrc;
             if (audioUrl != null && !audioUrl.isEmpty()) {
                 MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
-                finalSrc = new MergingMediaSource(true, vSrc, aSrc);
+                finalSrc = new MergingMediaSource(false, vSrc, aSrc);
             } else {
                 finalSrc = vSrc;
             }
