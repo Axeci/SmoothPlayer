@@ -550,7 +550,7 @@ public class HomeDashboard extends FrameLayout {
     }
 
 
-    private LinearLayout ytCard; public void focusDefaultTile() {
+    private LinearLayout ytCard; public void focusDefaultTile() { if (!LiquidGlass.isTv(getContext())) return;
         setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
         postDelayed(new Runnable(){
             public void run(){
