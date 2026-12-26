@@ -68,7 +68,7 @@ public class SmartTubeExtractor {
         return "";
     }
 
-    public static void init() { getVisitorData(); }
+    public static void init() { getVisitorData(""); }
 
     public static void reportProgress(final long posMs, final long durMs) {
         if (lastWatchtimeUrl.isEmpty() || lastCpn.isEmpty()) return;
@@ -127,21 +127,22 @@ public class SmartTubeExtractor {
         } catch (Throwable ignored) {}
     }
 
-    private static String getVisitorData() {
+    private static String getVisitorData(String vid) {
         if (!cachedVisitorData.isEmpty()) return cachedVisitorData;
         try {
-            JSONObject cl = new JSONObject();
-            cl.put("clientName", "ANDROID_VR"); cl.put("clientVersion", "1.60.19");
-            JSONObject ctx = new JSONObject(); ctx.put("client", cl);
-            JSONObject pay = new JSONObject(); pay.put("context", ctx);
-            Request req = new Request.Builder().url(ytOrigin() + "/youtubei/v1/visitor_id?prettyPrint=false")
-                .header("User-Agent", activeUserAgent).header("X-YouTube-Client-Name", "28")
-                .header("X-YouTube-Client-Version", "1.60.19").header("Content-Type", "application/json")
-                .post(RequestBody.create(pay.toString().getBytes("UTF-8"))).build();
+            String target = (vid != null && !vid.isEmpty()) ? (ytOrigin() + "/embed/" + vid) : (ytOrigin() + "/");
+            Request req = new Request.Builder().url(target)
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+                .header("Accept-Language", "es-ES,es;q=0.9").build();
             Response resp = client.newCall(req).execute();
             if (resp.isSuccessful() && resp.body() != null) {
-                JSONObject rc = new JSONObject(resp.body().string()).optJSONObject("responseContext");
-                if (rc != null) cachedVisitorData = rc.optString("visitorData", "");
+                String html = resp.body().string();
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"VISITOR_DATA\"\\s*:\\s*\"([^\"]+)\"").matcher(html);
+                if (m.find()) cachedVisitorData = m.group(1);
+                if (cachedVisitorData.isEmpty()) {
+                    java.util.regex.Matcher m2 = java.util.regex.Pattern.compile("\"visitorData\"\\s*:\\s*\"([^\"]+)\"").matcher(html);
+                    if (m2.find()) cachedVisitorData = m2.group(1);
+                }
             }
         } catch (Throwable ignored) {}
         return cachedVisitorData;
@@ -152,12 +153,12 @@ public class SmartTubeExtractor {
         new Thread(new Runnable() {
             public void run() {
                 String origin = ytOrigin();
-                String vd = getVisitorData();
+                String vd = getVisitorData(vid);
                 String ck = CookieManager.getInstance().getCookie(origin);
                 String[][] clients = {
                     {"ANDROID_VR", "1.60.19", "28", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip", "0"},
                     {"IOS", "20.10.4", "5", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_1 like Mac OS X;)", "0"},
-                    {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 Chrome/85.0.4183.93 TV Safari/537.36", "1"},
+                    {"TVHTML5", "7.20250101.00.00", "7", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 Chrome/85.0.4183.93 TV Safari/537.36", "0"},
                     {"WEB_EMBEDDED_PLAYER", "1.20241201.00.00", "56", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "1"},
                     {"ANDROID", "20.10.38", "3", "com.google.android.youtube/20.10.38 (Linux; U; Android 14; en_US) gzip", "0"}
                 };
