@@ -36,7 +36,7 @@ public class SmartTubeExtractor {
     private static String lastCpn = "";
     private static long lastPingSec = -999L;
 
-    private static final String TV_CID = "861556708454-d6dlm3lh05idd8npek18k6be8b3n686j.apps." + "googleusercontent.com";
+    private static final String TV_CID = "861556708454-d6dlm3lh05idd8npek18k6be8ba3oc68" + ".apps." + "googleusercontent.com";
     private static final String TV_CSEC = "SboVngp9SGRvCV3Sq2LdRMxq";
     private static android.content.Context appCtx;
     private static volatile String accessToken = "";
@@ -73,7 +73,7 @@ public class SmartTubeExtractor {
         if (refreshToken.isEmpty()) return "";
         try {
             String body = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&refresh_token=" + java.net.URLEncoder.encode(refreshToken, "UTF-8") + "&grant_type=refresh_token";
-            Request req = new Request.Builder().url("https://oauth2." + "googleapis.com")
+            Request req = new Request.Builder().url("https://oauth2." + "googleapis.com" + "/token")
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .post(RequestBody.create(body.getBytes("UTF-8"))).build();
             Response resp = client.newCall(req).execute();
@@ -97,8 +97,8 @@ public class SmartTubeExtractor {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    String body = "client_id=" + TV_CID + "&scope=" + java.net.URLEncoder.encode("http://gdata." + "youtube.com https://www." + "googleapis.com", "UTF-8");
-                    Request req = new Request.Builder().url("https://accounts." + "google.com")
+                    String body = "client_id=" + TV_CID + "&scope=" + java.net.URLEncoder.encode("http://gdata." + "youtube.com https://www." + "googleapis.com" + "/auth/youtube", "UTF-8");
+                    Request req = new Request.Builder().url("https://accounts." + "google.com" + "/o/oauth2/device/code")
                         .header("Content-Type", "application/x-www-form-urlencoded")
                         .post(RequestBody.create(body.getBytes("UTF-8"))).build();
                     Response resp = client.newCall(req).execute();
@@ -109,7 +109,7 @@ public class SmartTubeExtractor {
                     JSONObject j = new JSONObject(resp.body().string());
                     final String devCode = j.optString("device_code", "");
                     final String userCode = j.optString("user_code", "");
-                    final String vUrl = j.optString("verification_url", "https://www." + "youtube.com");
+                    final String vUrl = j.optString("verification_url", "https://www." + "youtube.com" + "/activate");
                     final int interval = Math.max(5, j.optInt("interval", 5));
                     if (devCode.isEmpty() || userCode.isEmpty()) {
                         main.post(new Runnable() { public void run() { cb.onError("Código inválido"); } });
@@ -121,7 +121,7 @@ public class SmartTubeExtractor {
                     while (System.currentTimeMillis() < deadline) {
                         Thread.sleep(interval * 1000L);
                         String pBody = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&code=" + java.net.URLEncoder.encode(devCode, "UTF-8") + "&grant_type=http://oauth.net";
-                        Request pReq = new Request.Builder().url("https://oauth2." + "googleapis.com")
+                        Request pReq = new Request.Builder().url("https://oauth2." + "googleapis.com" + "/token")
                             .header("Content-Type", "application/x-www-form-urlencoded")
                             .post(RequestBody.create(pBody.getBytes("UTF-8"))).build();
                         Response pResp = client.newCall(pReq).execute();
