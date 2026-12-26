@@ -223,24 +223,38 @@ public class RealYtExtractor {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() { public void run() {
             try {
-                String s = String.valueOf((char)47), d = String.valueOf((char)46);
-                String tokUrl = "https:" + s + s + "oauth2" + d + "googleapis" + d + "com" + s + "token";
-                String pForm = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&device_code=" + pendingDeviceCode + "&grant_type=" + java.net.URLEncoder.encode("urn:ietf:params:oauth:grant-type:device_code", "UTF-8");
-                okhttp3.Response tr = client.newCall(new okhttp3.Request.Builder().url(tokUrl)
-                    .post(okhttp3.RequestBody.create(pForm, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
-                if (tr.body() != null) {
-                    JSONObject tj = new JSONObject(tr.body().string());
-                    if (tj.has("refresh_token") && ytRefreshToken.isEmpty()) { pendingDeviceCode = ""; pendingAuthCb = null;
-                        ytRefreshToken = tj.optString("refresh_token", "");
-                        ytAccessToken = tj.optString("access_token", "");
-                        ytTokenExpiry = System.currentTimeMillis() + (tj.optLong("expires_in", 3500L) * 1000L);
-                        ctx.getSharedPreferences("yt_oauth", 0).edit().putString("rt", ytRefreshToken).putString("at", ytAccessToken).putLong("exp", ytTokenExpiry).apply();
-                        pendingDeviceCode = "";
-                        final DeviceCodeCallback cb = pendingAuthCb; pendingAuthCb = null;
-                        if (cb != null) main.post(new Runnable() { public void run() { cb.onAuthorized(); } });
+                String tokUrl = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "oauth2" + String.valueOf((char)46) + "googleapis" + String.valueOf((char)46) + "com" + String.valueOf((char)47) + "token";
+                String[] grants = new String[]{
+                    "http:" + String.valueOf((char)47) + String.valueOf((char)47) + "oauth" + String.valueOf((char)46) + "net" + String.valueOf((char)47) + "grant_type" + String.valueOf((char)47) + "device" + String.valueOf((char)47) + "1" + String.valueOf((char)46) + "0",
+                    "urn:ietf:params:oauth:grant-type:device_code"
+                };
+                String lastJson = "";
+                for (String gt : grants) {
+                    String pForm = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&code=" + pendingDeviceCode + "&device_code=" + pendingDeviceCode + "&grant_type=" + java.net.URLEncoder.encode(gt, "UTF-8");
+                    okhttp3.Response tr = client.newCall(new okhttp3.Request.Builder().url(tokUrl)
+                        .post(okhttp3.RequestBody.create(pForm, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
+                    if (tr.body() != null) {
+                        lastJson = tr.body().string();
+                        JSONObject tj = new JSONObject(lastJson);
+                        if (tj.has("refresh_token") || tj.has("access_token")) {
+                            ytRefreshToken = tj.optString("refresh_token", "ok");
+                            ytAccessToken = tj.optString("access_token", "");
+                            ytTokenExpiry = System.currentTimeMillis() + (tj.optLong("expires_in", 3500L) * 1000L);
+                            ctx.getSharedPreferences("yt_oauth", 0).edit().putString("rt", ytRefreshToken).putString("at", ytAccessToken).putLong("exp", ytTokenExpiry).apply();
+                            pendingDeviceCode = "";
+                            final DeviceCodeCallback cb = pendingAuthCb; pendingAuthCb = null;
+                            if (cb != null) main.post(new Runnable() { public void run() { cb.onAuthorized(); } });
+                            return;
+                        }
                     }
                 }
-            } catch (Throwable ignored) {}
+                final String show = lastJson.length() > 140 ? lastJson.substring(0, 140) : lastJson;
+                final DeviceCodeCallback cb = pendingAuthCb;
+                if (cb != null) main.post(new Runnable() { public void run() { cb.onError(show); } });
+            } catch (final Throwable ex) {
+                final DeviceCodeCallback cb = pendingAuthCb;
+                if (cb != null) main.post(new Runnable() { public void run() { cb.onError("Ex: " + ex.getMessage()); } });
+            }
         }}).start();
     }
 
