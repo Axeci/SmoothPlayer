@@ -215,6 +215,35 @@ public class RealYtExtractor {
         return ytAccessToken;
     }
 
+    private static String pendingDeviceCode = "";
+    private static DeviceCodeCallback pendingAuthCb = null;
+
+    public static void checkPendingAuthNow(final android.content.Context ctx) {
+        if (pendingDeviceCode.isEmpty() || pendingAuthCb == null || !ytRefreshToken.isEmpty()) return;
+        final Handler main = new Handler(Looper.getMainLooper());
+        new Thread(new Runnable() { public void run() {
+            try {
+                String s = String.valueOf((char)47), d = String.valueOf((char)46);
+                String tokUrl = "https:" + s + s + "oauth2" + d + "googleapis" + d + "com" + s + "token";
+                String pForm = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&device_code=" + pendingDeviceCode + "&grant_type=" + java.net.URLEncoder.encode("urn:ietf:params:oauth:grant-type:device_code", "UTF-8");
+                okhttp3.Response tr = client.newCall(new okhttp3.Request.Builder().url(tokUrl)
+                    .post(okhttp3.RequestBody.create(pForm, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
+                if (tr.body() != null) {
+                    JSONObject tj = new JSONObject(tr.body().string());
+                    if (tj.has("refresh_token") && ytRefreshToken.isEmpty()) { pendingDeviceCode = ""; pendingAuthCb = null;
+                        ytRefreshToken = tj.optString("refresh_token", "");
+                        ytAccessToken = tj.optString("access_token", "");
+                        ytTokenExpiry = System.currentTimeMillis() + (tj.optLong("expires_in", 3500L) * 1000L);
+                        ctx.getSharedPreferences("yt_oauth", 0).edit().putString("rt", ytRefreshToken).putString("at", ytAccessToken).putLong("exp", ytTokenExpiry).apply();
+                        pendingDeviceCode = "";
+                        final DeviceCodeCallback cb = pendingAuthCb; pendingAuthCb = null;
+                        if (cb != null) main.post(new Runnable() { public void run() { cb.onAuthorized(); } });
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }}).start();
+    }
+
     public static void startDeviceAuth(final android.content.Context ctx, final DeviceCodeCallback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() { public void run() {
@@ -229,7 +258,7 @@ public class RealYtExtractor {
                 if (!r.isSuccessful() || r.body() == null) throw new IOException("HTTP " + r.code());
                 JSONObject j = new JSONObject(r.body().string());
                 final String userCode = j.optString("user_code", "");
-                final String devCode = j.optString("device_code", "");
+                final String devCode = j.optString("device_code", ""); pendingDeviceCode = devCode; pendingAuthCb = cb;
                 final String vUrl = j.optString("verification_url", "youtube" + d + "com" + s + "activate");
                 final int iv = Math.max(5, j.optInt("interval", 5));
                 main.post(new Runnable() { public void run() { cb.onCode(userCode, vUrl, devCode, iv); } });
@@ -242,7 +271,7 @@ public class RealYtExtractor {
                         .post(okhttp3.RequestBody.create(pForm, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
                     if (tr.body() != null) {
                         JSONObject tj = new JSONObject(tr.body().string());
-                        if (tj.has("refresh_token")) {
+                        if (tj.has("refresh_token") && ytRefreshToken.isEmpty()) { pendingDeviceCode = ""; pendingAuthCb = null;
                             ytRefreshToken = tj.optString("refresh_token", "");
                             ytAccessToken = tj.optString("access_token", "");
                             ytTokenExpiry = System.currentTimeMillis() + (tj.optLong("expires_in", 3500L) * 1000L);
