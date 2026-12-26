@@ -267,8 +267,8 @@ public class ExoEngine {
         this.initialAutoUnstuckDone = false;
         try {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
-            h.put("Referer", "https://youtube.com");
+            h.put("User-Agent", SmartTubeExtractor.activeUserAgent);
+            // Referer omitido para YouTube nativo
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(5000)
