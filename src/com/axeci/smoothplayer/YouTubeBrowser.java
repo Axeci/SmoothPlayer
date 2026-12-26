@@ -25,7 +25,10 @@ public class YouTubeBrowser extends FrameLayout {
 
     private final List<YtItem> items = new ArrayList<>();
     private final BaseAdapter adapter;
-    private final Button tabHome;
+    private final Button tabHome, btnAcc;
+    private final LinearLayout accountSheet;
+    private final TextView sheetTitle, sheetCode;
+    private final Button btnSheetPrimary, btnSheetCancel;
     private final EditText searchInput;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final OnStreamCaptured callback;
@@ -55,17 +58,25 @@ public class YouTubeBrowser extends FrameLayout {
         searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         searchInput.setPadding(dp(ctx, 14), 0, dp(ctx, 14), 0);
         LinearLayout.LayoutParams srLp = new LinearLayout.LayoutParams(0, dp(ctx, 36), 1f);
-        srLp.setMargins(dp(ctx, 8), 0, 0, 0);
+        srLp.setMargins(dp(ctx, 8), 0, dp(ctx, 8), 0);
         topBar.addView(searchInput, srLp);
+
+        btnAcc = makePill(ctx, "Cuenta", false, false);
+        btnAcc.setOnClickListener(new OnClickListener() { public void onClick(View v) { openAccountSheet(); } });
+        topBar.addView(btnAcc, new LinearLayout.LayoutParams(-2, dp(ctx, 34)));
         mainCol.addView(topBar, new LinearLayout.LayoutParams(-1, -2));
 
         tabHome.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322));
         if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(tabHome, ctx);
         searchInput.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322));
         if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(searchInput, ctx);
+        btnAcc.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322));
+        if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnAcc, ctx);
 
         tabHome.setNextFocusRightId(searchInput.getId());
         searchInput.setNextFocusLeftId(tabHome.getId());
+        searchInput.setNextFocusRightId(btnAcc.getId());
+        btnAcc.setNextFocusLeftId(searchInput.getId());
 
         searchInput.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
@@ -94,7 +105,7 @@ public class YouTubeBrowser extends FrameLayout {
         listView.setFocusable(true); listView.setItemsCanFocus(false);
         if (listView.getId() == View.NO_ID) listView.setId(View.generateViewId());
         listView.setNextFocusUpId(searchInput.getId());
-        tabHome.setNextFocusDownId(listView.getId()); searchInput.setNextFocusDownId(listView.getId());
+        tabHome.setNextFocusDownId(listView.getId()); searchInput.setNextFocusDownId(listView.getId()); btnAcc.setNextFocusDownId(listView.getId());
 
         adapter = new BaseAdapter() {
             public int getCount() { return items.size(); }
@@ -139,6 +150,29 @@ public class YouTubeBrowser extends FrameLayout {
         });
         mainCol.addView(listView, new LinearLayout.LayoutParams(-1, -1));
         addView(mainCol, new LinearLayout.LayoutParams(-1, -1));
+
+        accountSheet = new LinearLayout(ctx); accountSheet.setOrientation(LinearLayout.VERTICAL);
+        accountSheet.setBackground(LiquidGlass.panelBgTinted(22, ctx, 0xCC101828));
+        accountSheet.setPadding(dp(ctx, 22), dp(ctx, 22), dp(ctx, 22), dp(ctx, 24));
+        accountSheet.setVisibility(View.GONE);
+        sheetTitle = new TextView(ctx); sheetTitle.setTextColor(Color.WHITE);
+        sheetTitle.setTextSize(15f); sheetTitle.setTypeface(null, Typeface.BOLD);
+        accountSheet.addView(sheetTitle);
+        sheetCode = new TextView(ctx); sheetCode.setTextColor(0xFF60A5FA);
+        sheetCode.setTextSize(28f); sheetCode.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        sheetCode.setGravity(Gravity.CENTER); sheetCode.setPadding(0, dp(ctx, 14), 0, dp(ctx, 14));
+        accountSheet.addView(sheetCode);
+        btnSheetPrimary = makePill(ctx, "Vincular", false, false);
+        btnSheetPrimary.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
+        if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetPrimary, ctx);
+        accountSheet.addView(btnSheetPrimary, new LinearLayout.LayoutParams(-1, dp(ctx, 44)));
+        btnSheetCancel = makePill(ctx, "Cerrar", false, false);
+        btnSheetCancel.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
+        if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetCancel, ctx);
+        btnSheetCancel.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(View.GONE); } });
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(-1, dp(ctx, 42)); cLp.setMargins(0, dp(ctx, 10), 0, 0);
+        accountSheet.addView(btnSheetCancel, cLp);
+        addView(accountSheet, new LinearLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
     }
 
     @Override
@@ -154,8 +188,42 @@ public class YouTubeBrowser extends FrameLayout {
     }
 
     public void openHome() {
-        new Thread(new Runnable() { public void run() { try { RealYtExtractor.init(); } catch (Throwable e) {} } }).start();
+        RealYtExtractor.loadSavedAuth(getContext());
+        new Thread(new Runnable() { public void run() { try { RealYtExtractor.getValidBearer(getContext()); } catch (Throwable e) {} } }).start();
         if (items.isEmpty()) loadSection("");
+    }
+
+    private void openAccountSheet() {
+        accountSheet.setVisibility(View.VISIBLE);
+        if (RealYtExtractor.isSignedIn(getContext())) {
+            sheetTitle.setText("Cuenta vinculada correctamente");
+            sheetCode.setVisibility(View.GONE);
+            btnSheetPrimary.setText("Cerrar sesión");
+            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) {
+                RealYtExtractor.signOut(getContext());
+                accountSheet.setVisibility(View.GONE);
+                loadSection("");
+            }});
+        } else {
+            sheetTitle.setText("Generando código de vinculación...");
+            sheetCode.setVisibility(View.VISIBLE);
+            sheetCode.setText("...");
+            btnSheetPrimary.setText("Nuevo código");
+            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { openAccountSheet(); } });
+            RealYtExtractor.startDeviceAuth(getContext(), new RealYtExtractor.DeviceCodeCallback() {
+                public void onCode(String userCode, String verifyUrl, String deviceCode, int intervalSec) {
+                    sheetTitle.setText("Entra a " + verifyUrl + " e ingresa este código:");
+                    sheetCode.setText(userCode);
+                }
+                public void onAuthorized() {
+                    accountSheet.setVisibility(View.GONE);
+                    Toast.makeText(getContext(), "Sesión iniciada", Toast.LENGTH_SHORT).show();
+                    loadSection("");
+                }
+                public void onError(String err) { sheetCode.setText("Error: " + err); }
+            });
+        }
+        if (NativeEngine.isTvProfile()) btnSheetCancel.requestFocus();
     }
     private void loadSection(String p) { currentQuery = ""; nextContinuation = ""; fetchInnerTubePage("", "", false); }
     private void searchYouTube(String q) { currentQuery = q; nextContinuation = ""; fetchInnerTubePage(q, "", false); }
