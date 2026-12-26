@@ -269,14 +269,7 @@ public class SmartTubeExtractor {
                         }
                     } catch (Throwable ignored) {}
                 }
-                RealYtExtractor.extract(vid, new RealYtExtractor.Callback() {
-                    public void onExtracted(String t, List<String> l, List<String> v, String a) {
-                        if (audioLabels.isEmpty()) { audioLabels.addAll(RealYtExtractor.lastAudioLabels); audioUrls.addAll(RealYtExtractor.lastAudioUrls); }
-                        if (subLabels.isEmpty()) { subLabels.addAll(RealYtExtractor.lastSubLabels); subUrls.addAll(RealYtExtractor.lastSubUrls); }
-                        cb.onExtracted(t, l, v, a);
-                    }
-                    public void onError(String err) { cb.onError(err); }
-                });
+                main.post(new Runnable() { public void run() { cb.onError("No stream"); } });
             }
         }).start();
     }
