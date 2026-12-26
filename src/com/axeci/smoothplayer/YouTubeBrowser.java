@@ -332,6 +332,7 @@ public class YouTubeBrowser extends FrameLayout {
                 else if (idx1080_60 != -1) defIdx = idx1080_60;
                 else if (idxMaxBelow != -1) defIdx = idxMaxBelow;
                 if (callback != null) callback.onStream(combinedUrls.get(defIdx), title, labels, combinedUrls);
+            }
             public void onError(final String err) {
                 engineWeb.loadUrl("about:blank");
                 setVisibility(View.VISIBLE);
