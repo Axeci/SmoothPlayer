@@ -363,6 +363,60 @@ public class RealYtExtractor {
         return sb.toString().trim();
     }
 
+    private static boolean tryPipedFallback(String vid, Handler main, Callback cb) {
+        String s = String.valueOf((char)47), d = String.valueOf((char)46);
+        String[] hosts = new String[]{
+            "pipedapi" + d + "kavin" + d + "rocks",
+            "pipedapi" + d + "adminforge" + d + "de",
+            "api" + d + "piped" + d + "private" + d + "coffee",
+            "pipedapi" + d + "lunar" + d + "icu"
+        };
+        for (String h : hosts) {
+            try {
+                String u = "https:" + s + s + h + s + "streams" + s + vid;
+                okhttp3.Response r = client.newCall(new okhttp3.Request.Builder().url(u).header("User-Agent", "Mozilla/5.0").build()).execute();
+                if (!r.isSuccessful() || r.body() == null) continue;
+                JSONObject j = new JSONObject(r.body().string());
+                final String title = j.optString("title", "YouTube");
+                JSONArray vs = j.optJSONArray("videoStreams");
+                JSONArray as = j.optJSONArray("audioStreams");
+                if (vs == null || vs.length() == 0) continue;
+                String bestAudio = ""; int bestBr = -1;
+                lastAudioLabels.clear(); lastAudioUrls.clear();
+                if (as != null) {
+                    for (int i = 0; i < as.length(); i++) {
+                        JSONObject a = as.optJSONObject(i);
+                        if (a == null) continue;
+                        String au = a.optString("url", "");
+                        int br = a.optInt("bitrate", 0);
+                        if (!au.isEmpty()) {
+                            lastAudioLabels.add("Audio " + (br / 1000) + "kbps");
+                            lastAudioUrls.add(au);
+                            if (br > bestBr) { bestBr = br; bestAudio = au; }
+                        }
+                    }
+                }
+                final List<String> labels = new ArrayList<>(), urls = new ArrayList<>();
+                for (int i = 0; i < vs.length(); i++) {
+                    JSONObject v = vs.optJSONObject(i);
+                    if (v == null) continue;
+                    String vu = v.optString("url", "");
+                    String q = v.optString("quality", "");
+                    boolean vo = v.optBoolean("videoOnly", true);
+                    if (vu.isEmpty() || q.isEmpty()) continue;
+                    String lbl = vo ? (q + " (HQ)") : q;
+                    if (!labels.contains(lbl)) { labels.add(lbl); urls.add(vu); }
+                }
+                if (!urls.isEmpty()) {
+                    final String fa = bestAudio;
+                    main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, urls, fa); } });
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
     public static void extract(final String videoIdOrUrl, final Callback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() { public void run() {
@@ -424,6 +478,8 @@ public class RealYtExtractor {
                 final String fAudio = bestAudio;
                 main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, videoUrls, fAudio); } });
             } catch (final Throwable e) {
+                String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
+                if (tryPipedFallback(vid, main, cb)) return;
                 final String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                 main.post(new Runnable() { public void run() { cb.onError("Error: " + msg); } });
             }
