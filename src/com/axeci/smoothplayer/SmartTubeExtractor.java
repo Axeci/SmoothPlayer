@@ -68,6 +68,8 @@ public class SmartTubeExtractor {
         return "";
     }
 
+    public static void init() { getVisitorData(); }
+
     public static void reportProgress(final long posMs, final long durMs) {
         if (lastWatchtimeUrl.isEmpty() || lastCpn.isEmpty()) return;
         final long sec = Math.max(0L, posMs / 1000L);
