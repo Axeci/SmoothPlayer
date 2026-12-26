@@ -49,9 +49,15 @@ public class RealYtExtractor {
                 okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(request.url());
                 rb.addHeader("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
                 try {
-                    String d = String.valueOf((char)46);
-                    String ck = CookieManager.getInstance().getCookie("https://www" + d + "youtube" + d + "com");
-                    if (ck != null && !ck.isEmpty()) rb.addHeader("Cookie", ck);
+                    String u = request.url();
+                    if (!u.contains("youtubei/v1/player")) {
+                        String ck = getYtCookies();
+                        if (!ck.isEmpty()) {
+                            rb.addHeader("Cookie", ck);
+                            String auth = buildSapisidAuth();
+                            if (!auth.isEmpty()) rb.addHeader("Authorization", auth);
+                        }
+                    }
                 } catch (Throwable e) { lastErr = e.getClass().getSimpleName() + ": " + e.getMessage(); }
                 for (Map.Entry<String, List<String>> e : request.headers().entrySet()) {
                     for (String val : e.getValue()) rb.addHeader(e.getKey(), val);
