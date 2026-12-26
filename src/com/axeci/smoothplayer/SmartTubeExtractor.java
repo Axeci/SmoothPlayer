@@ -80,6 +80,7 @@ public class SmartTubeExtractor {
                 try {
                     String origin = ytOrigin();
                     String ck = CookieManager.getInstance().getCookie(origin);
+                String lastFail = "No stream";
                     if (ck == null || ck.isEmpty()) return;
                     String auth = buildSapisidAuth(ck, origin);
                     float len = durMs > 0 ? (durMs / 1000f) : (sec + 60f);
@@ -158,7 +159,7 @@ public class SmartTubeExtractor {
                 String[][] clients = {
                     {"ANDROID_VR", "1.60.19", "28", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip", "0"},
                     {"IOS", "20.10.4", "5", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_1 like Mac OS X;)", "0"},
-                    {"TVHTML5", "7.20250101.00.00", "7", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 Chrome/85.0.4183.93 TV Safari/537.36", "0"},
+                    {"TVHTML5", "7.20250101.00.00", "7", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 Chrome/85.0.4183.93 TV Safari/537.36", "1"},
                     {"WEB_EMBEDDED_PLAYER", "1.20241201.00.00", "56", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "1"},
                     {"ANDROID", "20.10.38", "3", "com.google.android.youtube/20.10.38 (Linux; U; Android 14; en_US) gzip", "0"}
                 };
@@ -191,7 +192,7 @@ public class SmartTubeExtractor {
                         if (!resp.isSuccessful() || resp.body() == null) continue;
                         JSONObject root = new JSONObject(resp.body().string());
                         JSONObject ps = root.optJSONObject("playabilityStatus");
-                        if (ps == null || !"OK".equals(ps.optString("status"))) continue;
+                        if (ps == null || !"OK".equals(ps.optString("status"))) { if (ps != null) lastFail = c[0] + ": " + ps.optString("status") + " " + ps.optString("reason"); continue; }
                         JSONObject sd = root.optJSONObject("streamingData");
                         if (sd == null) continue;
                         final List<String> labels = new ArrayList<>();
@@ -270,7 +271,8 @@ public class SmartTubeExtractor {
                         }
                     } catch (Throwable ignored) {}
                 }
-                main.post(new Runnable() { public void run() { cb.onError("No stream"); } });
+                final String errMsg = lastFail;
+                main.post(new Runnable() { public void run() { cb.onError(errMsg); } });
             }
         }).start();
     }
