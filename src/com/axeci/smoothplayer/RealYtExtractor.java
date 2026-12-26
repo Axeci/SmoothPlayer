@@ -208,7 +208,7 @@ public class RealYtExtractor {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    String url = "https://youtube.com" + ep + "?prettyPrint=false";
+                    String s = String.valueOf((char)47), d = String.valueOf((char)46); String url = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "youtubei" + s + "v1" + s + ep + "?prettyPrint=false";
                     JSONObject cl = new JSONObject();
                     cl.put("clientName", "WEB");
                     cl.put("clientVersion", "2.20250101.00.00");
@@ -257,7 +257,7 @@ public class RealYtExtractor {
                         it.channel = readRuns(vr.optJSONObject("ownerText"));
                         if (it.channel.isEmpty()) it.channel = readRuns(vr.optJSONObject("longBylineText"));
                         if (it.channel.isEmpty()) it.channel = "YouTube";
-                        it.thumb = "https://ytimg.com" + vid + "/hqdefault.jpg";
+                        String s2 = String.valueOf((char)47), d2 = String.valueOf((char)46); it.thumb = "https:" + s2 + s2 + "i" + d2 + "ytimg" + d2 + "com" + s2 + "vi" + s2 + vid + s2 + "hqdefault" + d2 + "jpg";
                         if (!it.title.isEmpty()) out.add(it);
                     }
                 }
