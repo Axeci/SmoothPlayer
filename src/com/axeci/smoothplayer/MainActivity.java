@@ -906,14 +906,14 @@ public class MainActivity extends Activity {
 
     private void showTrackSelectorDialog(final int trackType, String title) {
         final boolean ytIsSub = (trackType == androidx.media3.common.C.TRACK_TYPE_TEXT);
-        if (!ytIsSub && !SmartTubeExtractor.audioLabels.isEmpty() && !qVideo.isEmpty()) {
+        if (!ytIsSub && !RealYtExtractor.lastAudioLabels.isEmpty() && !qVideo.isEmpty()) {
             final android.app.Dialog d = new android.app.Dialog(this);
             d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
             LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
             card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
-            for (int i = 0; i < SmartTubeExtractor.audioLabels.size(); i++) {
+            for (int i = 0; i < RealYtExtractor.lastAudioLabels.size(); i++) {
                 final int idx = i;
-                String rawLbl = SmartTubeExtractor.audioLabels.get(i);
+                String rawLbl = RealYtExtractor.lastAudioLabels.get(i);
                 String lbl = (idx == selectedYtAudioIdx ? "✓ " : "    ") + rawLbl;
                 card.addView(LiquidGlass.makeRow(this, idx == selectedYtAudioIdx ? "🔊" : "🔈", lbl, "", new View.OnClickListener() {
                     public void onClick(View v) {
@@ -921,13 +921,12 @@ public class MainActivity extends Activity {
                         selectedYtAudioIdx = idx;
                         long pos = engine.getCurrentPosition();
                         String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
-                        String aUrl = SmartTubeExtractor.audioUrls.get(idx);
-                        String sUrl = (selectedYtSubIdx >= 0 && selectedYtSubIdx < SmartTubeExtractor.subUrls.size()) ? SmartTubeExtractor.subUrls.get(selectedYtSubIdx) : null;
+                        String aUrl = RealYtExtractor.lastAudioUrls.get(idx);
+                        String sUrl = (selectedYtSubIdx >= 0 && selectedYtSubIdx < RealYtExtractor.lastSubUrls.size()) ? RealYtExtractor.lastSubUrls.get(selectedYtSubIdx) : null;
                         applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playMergedFull"); if (glView != null) { glView.setVisibility(View.VISIBLE); glView.setFocusable(true); } if (renderer != null) renderer.resetVideo();         hud.postDelayed(new Runnable() {
             public void run() {
                 if (engine != null && renderer != null && engine.isPlaying() && engine.getCurrentPosition() > 600 && renderer.decodedFramesCount <= 2) {
                     long cur = engine.getCurrentPosition();
-                if (!qVideo.isEmpty() && engine.isPlaying()) SmartTubeExtractor.reportProgress(cur, engine.getDuration());
                     LogHelper.log(MainActivity.this, "Auto-desbloqueo primer frame congelado en pos=" + cur);
                     renderer.resetVideo();
                     engine.seekTo(Math.max(0, cur - 300));
@@ -943,7 +942,7 @@ public class MainActivity extends Activity {
             d.show();
             return;
         }
-        if (ytIsSub && !SmartTubeExtractor.subLabels.isEmpty() && !qVideo.isEmpty()) {
+        if (ytIsSub && !RealYtExtractor.lastSubLabels.isEmpty() && !qVideo.isEmpty()) {
             final android.app.Dialog d = new android.app.Dialog(this);
             d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
             LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
@@ -959,15 +958,15 @@ public class MainActivity extends Activity {
                     if (txtSubs != null) txtSubs.setVisibility(View.GONE);
                 }
             }));
-            for (int i = 0; i < SmartTubeExtractor.subLabels.size(); i++) {
+            for (int i = 0; i < RealYtExtractor.lastSubLabels.size(); i++) {
                 final int idx = i;
-                String rawLbl = SmartTubeExtractor.subLabels.get(i);
+                String rawLbl = RealYtExtractor.lastSubLabels.get(i);
                 String lbl = (idx == selectedYtSubIdx ? "✓ " : "    ") + rawLbl;
                 card.addView(LiquidGlass.makeRow(this, "💬", lbl, "", new View.OnClickListener() {
                     public void onClick(View v) {
                         d.dismiss();
                         selectedYtSubIdx = idx;
-                        loadYtVttAsync(SmartTubeExtractor.subUrls.get(idx));
+                        loadYtVttAsync(RealYtExtractor.lastSubUrls.get(idx));
                     }
                 }));
             }

@@ -41,8 +41,7 @@ public class YouTubeBrowser extends FrameLayout {
     private String pendingTitle = "YouTube", capturedVideoUrl = "";
 
     public YouTubeBrowser(final Context ctx, final OnStreamCaptured cb) {
-        super(ctx);
-        SmartTubeExtractor.bindContext(ctx); this.callback = cb; LiquidGlass.applyBackdrop(this);
+        super(ctx); this.callback = cb; LiquidGlass.applyBackdrop(this);
         LinearLayout mainCol = new LinearLayout(ctx); mainCol.setOrientation(LinearLayout.VERTICAL);
         LiquidGlass.applyBackdrop(mainCol);
 
@@ -290,7 +289,7 @@ public class YouTubeBrowser extends FrameLayout {
     }
 
     public void openHome() {
-        new Thread(new Runnable() { public void run() { try { SmartTubeExtractor.init(); } catch (Throwable e) {} } }).start();
+        new Thread(new Runnable() { public void run() { try { RealYtExtractor.init(); } catch (Throwable e) {} } }).start();
         if (items.isEmpty()) loadSection("");
     }
     private String ytBase() { String d = String.valueOf((char)46); return "https://m" + d + "youtube" + d + "com"; }
@@ -302,7 +301,7 @@ public class YouTubeBrowser extends FrameLayout {
     private void playVideoById(String id, final String t) {
         setVisibility(View.GONE);
         if (callback != null) callback.onStream("LOADING", t, Arrays.asList("720p"), Arrays.asList(""));
-        SmartTubeExtractor.extract(id, new SmartTubeExtractor.Callback() {
+        RealYtExtractor.extract(id, new RealYtExtractor.Callback() {
             public void onExtracted(String title, List<String> labels, List<String> videoUrls, String audioUrl) {
                 List<String> combinedUrls = new ArrayList<>();
                 for (int i = 0; i < videoUrls.size(); i++) {
@@ -335,12 +334,38 @@ public class YouTubeBrowser extends FrameLayout {
                 if (callback != null) callback.onStream(combinedUrls.get(defIdx), title, labels, combinedUrls);
             }
             public void onError(final String err) {
-                engineWeb.loadUrl("about:blank");
-                setVisibility(View.VISIBLE);
-                Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : Lang.t("auto_4538a9cb"), Toast.LENGTH_SHORT).show();
-            }
-        });
+                        engineWeb.loadUrl(ytBase() + "/embed/" + id + "?autoplay=1&playsinline=1");
+                        main.postDelayed(new Runnable() {
+                            public void run() {
+                                engineWeb.evaluateJavascript("(function(){var b=document.querySelector('.ytp-large-play-button');if(b)b.click();var v=document.querySelector('video');if(v){v.muted=true;v.pause();}if(v){v.muted=true;v.play().catch(function(){});return v.currentSrc||v.src||'';}return '';})();", new android.webkit.ValueCallback<String>() {
+                                    public void onReceiveValue(String val) {
+                                        String u = val == null ? "" : val.replace("\"", "").trim();
+                                        if (u.startsWith("http") && callback != null) {
+                                            callback.onStream(u, t, Arrays.asList("Auto (TV)"), Arrays.asList(u));
+                                        } else {
+                                            main.postDelayed(new Runnable() {
+                                                public void run() {
+                                                    engineWeb.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){v.muted=true;v.pause();}return v?(v.currentSrc||v.src):'';})();", new android.webkit.ValueCallback<String>() {
+                                                        public void onReceiveValue(String v2) {
+                                                            String u2 = v2 == null ? "" : v2.replace("\"", "").trim();
+                                                            if (u2.startsWith("http") && callback != null) {
+                                                                callback.onStream(u2, t, Arrays.asList("Auto (TV)"), Arrays.asList(u2));
+                                                            } else {
+                                                                setVisibility(View.VISIBLE);
+                                                                Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : Lang.t("auto_4538a9cb"), Toast.LENGTH_SHORT).show();
+                                                            }
                                                         }
+                                                    });
+                                                }
+                                            }, 4200);
+                                        }
+                                    }
+                                });
+                            }
+                        }, 4200);
+                    }
+                });
+            }
 
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent event) {
@@ -360,129 +385,36 @@ public class YouTubeBrowser extends FrameLayout {
     }
 
     private void openAccountSheet() {
-        SmartTubeExtractor.bindContext(getContext());
-        boolean ok = SmartTubeExtractor.isSignedIn();
+        String ck = android.webkit.CookieManager.getInstance().getCookie(ytBase());
+        boolean ok = ck != null && (ck.contains("SID=") || ck.contains("LOGIN_INFO="));
         if (ok) {
-            sheetTitle.setText("Cuenta YouTube conectada");
-            btnSheetPrimary.setText("Historial de reproducción");
-            btnSheetPrimary.setOnClickListener(new OnClickListener() {
-                public void onClick(View v) {
-                    accountSheet.setVisibility(8);
-                    if (listView != null) { listView.setFocusable(true); listView.requestFocus(); }
-                    loadBrowseSection("FEhistory");
-                }
-            });
+            sheetTitle.setText(Lang.t("auto_5de04fbe")); btnSheetPrimary.setText("Actualizar recomendaciones");
+            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } loadSection(""); } });
             btnSheetSecondary.setVisibility(0);
-            btnSheetSecondary.setText("Playlists / Cerrar sesión");
-            btnSheetSecondary.setOnClickListener(new OnClickListener() {
-                public void onClick(View v) {
-                    accountSheet.setVisibility(8);
-                    if (listView != null) { listView.setFocusable(true); listView.requestFocus(); }
-                    android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(getContext());
-                    b.setTitle("Cuenta YouTube").setItems(new String[]{"Ver Playlists", "Actualizar inicio", "Cerrar sesión"}, new android.content.DialogInterface.OnClickListener() {
-                        public void onClick(android.content.DialogInterface d, int w) {
-                            if (w == 0) loadBrowseSection("FEplaylist_aggregation");
-                            else if (w == 1) loadBrowseSection("FEwhat_to_watch");
-                            else { SmartTubeExtractor.signOut(); Toast.makeText(getContext(), "Sesión cerrada", Toast.LENGTH_SHORT).show(); }
-                        }
-                    }).show();
-                }
-            });
+            btnSheetSecondary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } android.webkit.CookieManager.getInstance().removeAllCookies(null); openLogin(); } });
         } else {
-            sheetTitle.setText("Conectar cuenta YouTube");
-            btnSheetPrimary.setText("Iniciar sesión");
-            btnSheetPrimary.setOnClickListener(new OnClickListener() {
-                public void onClick(View v) {
-                    accountSheet.setVisibility(8);
-                    if (listView != null) { listView.setFocusable(true); listView.requestFocus(); }
-                    openLogin();
-                }
-            });
+            sheetTitle.setText(Lang.t("auto_b4e4adaf")); btnSheetPrimary.setText(Lang.t("auto_12772fcc"));
+            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { accountSheet.setVisibility(8); if (listView != null) { listView.setFocusable(true); listView.requestFocus(); } openLogin(); } });
             btnSheetSecondary.setVisibility(8);
         }
         accountSheet.setVisibility(0);
         if (listView != null) listView.setFocusable(false);
-        btnSheetPrimary.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322));
-        if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetPrimary, getContext());
-        btnSheetSecondary.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322));
-        if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetSecondary, getContext());
+        btnSheetPrimary.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetPrimary, getContext());
+        btnSheetSecondary.setBackground(LiquidGlass.panelBgTinted(22, getContext(), 0x4D1322)); if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetSecondary, getContext());
         if (btnSheetSecondary.getVisibility() == View.VISIBLE) {
             btnSheetPrimary.setNextFocusDownId(btnSheetSecondary.getId());
             btnSheetSecondary.setNextFocusUpId(btnSheetPrimary.getId());
         }
-        btnSheetPrimary.post(new Runnable() { public void run() { btnSheetPrimary.requestFocus(); } });
-    }
-
-    private void loadBrowseSection(final String browseId) {
-        Toast.makeText(getContext(), "Cargando...", Toast.LENGTH_SHORT).show();
-        new Thread(new Runnable() {
+        btnSheetPrimary.post(new Runnable() {
+            @Override
             public void run() {
-                final String json = SmartTubeExtractor.fetchBrowseJson(browseId);
-                post(new Runnable() {
-                    public void run() {
-                        if (json != null && json.length() > 4) { try { org.json.JSONArray arr = new org.json.JSONArray(json); items.clear(); for (int i = 0; i < arr.length(); i++) { org.json.JSONObject o = arr.getJSONObject(i); YtItem it = new YtItem(); it.id = o.optString("id"); it.title = o.optString("title"); it.channel = o.optString("channel"); it.thumb = "https://i." + "https://ytimg.com" + it.id + "/hqdefault.jpg"; items.add(it); } adapter.notifyDataSetChanged(); } catch (Throwable ignored) {} }
-                        else Toast.makeText(getContext(), "Sin elementos", Toast.LENGTH_SHORT).show();
-                    }
-                });
-            }
-        }).start();
-    }
-
-    private void openLogin() {
-        SmartTubeExtractor.bindContext(getContext());
-        Toast.makeText(getContext(), "Generando código...", Toast.LENGTH_SHORT).show();
-        final android.app.AlertDialog[] dlgRef = new android.app.AlertDialog[1];
-        SmartTubeExtractor.startDeviceLogin(new SmartTubeExtractor.DeviceCodeCallback() {
-            public void onCode(final String userCode, final String verifyUrl, String devCode, int intervalSec) {
-                try {
-                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("YouTube Code", userCode));
-                } catch (Throwable ignored) {}
-                final String fullUrl = verifyUrl + (verifyUrl.contains("?") ? "&" : "?") + "user_code=" + userCode;
-                if (!NativeEngine.isTvProfile()) {
-                    Toast.makeText(getContext(), "Código copiado: " + userCode, Toast.LENGTH_LONG).show();
-                    try {
-                        android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(fullUrl));
-                        it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                        getContext().startActivity(it);
-                    } catch (Throwable ignored) {}
-                } else {
-                    android.widget.LinearLayout box = new android.widget.LinearLayout(getContext());
-                    box.setOrientation(android.widget.LinearLayout.VERTICAL);
-                    box.setGravity(android.view.Gravity.CENTER);
-                    int pad = dp(getContext(), 20);
-                    box.setPadding(pad, pad, pad, pad);
-                    android.widget.TextView tv = new android.widget.TextView(getContext());
-                    tv.setText("Escanea el QR o entra a yt.be/activate\nCódigo: " + userCode);
-                    tv.setTextColor(0xFFFFFFFF);
-                    tv.setTextSize(18f);
-                    tv.setGravity(android.view.Gravity.CENTER);
-                    box.addView(tv);
-                    final android.widget.ImageView qrImg = new android.widget.ImageView(getContext());
-                    int sz = dp(getContext(), 210);
-                    box.addView(qrImg, new android.widget.LinearLayout.LayoutParams(sz, sz));
-                    new Thread(new Runnable() {
-                        public void run() {
-                            try {
-                                String qrApi = "https://api." + "qrserver.com" + java.net.URLEncoder.encode(fullUrl, "UTF-8");
-                                final Bitmap bmp = fetchThumb(qrApi);
-                                if (bmp != null) post(new Runnable() { public void run() { qrImg.setImageBitmap(bmp); } });
-                            } catch (Throwable ignored) {}
-                        }
-                    }).start();
-                    dlgRef[0] = new android.app.AlertDialog.Builder(getContext()).setTitle("Iniciar sesión en TV").setView(box).setNegativeButton("Cancelar", null).show();
-                }
-            }
-            public void onAuthorized() {
-                if (dlgRef[0] != null && dlgRef[0].isShowing()) dlgRef[0].dismiss();
-                Toast.makeText(getContext(), "Sesión iniciada correctamente", Toast.LENGTH_LONG).show();
-                loadBrowseSection("FEwhat_to_watch");
-            }
-            public void onError(String err) {
-                if (dlgRef[0] != null && dlgRef[0].isShowing()) dlgRef[0].dismiss();
-                Toast.makeText(getContext(), err, Toast.LENGTH_SHORT).show();
+                btnSheetPrimary.requestFocus();
             }
         });
+    }
+    private void openLogin() {
+        loginContainer.setVisibility(0); String d = String.valueOf((char)46);
+        loginWeb.loadUrl("https://accounts" + d + "google" + d + "com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fm" + d + "youtube" + d + "com");
     }
     private void scrapeFeedJs() {
         String js = "(function(){var r=new Array(),s={},a=document.querySelectorAll('a[href*=\"/watch?v=\"]');for(var i=0;i<a.length;i++){var h=a[i].getAttribute('href')||'',m=h.match(/v=([a-zA-Z0-9_-]{11})/);if(m&&!s[m.at(1)]){var c=a[i].closest('ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-rich-item-renderer')||a[i].parentElement;var t=c?c.querySelector('h3,h4,.media-item-headline'):null;var ch=c?c.querySelector('.ytm-badge-and-byline-item-byline,.subhead'):null;var tt=t?t.innerText.trim():(a[i].innerText||'').trim();if(tt&&tt.length>2){s[m.at(1)]=1;r.push({id:m.at(1),title:tt,channel:ch?ch.innerText.trim():'YouTube'});}}}if(r.length>0)AndroidBridge.onParsedItems(JSON.stringify(r));})();";

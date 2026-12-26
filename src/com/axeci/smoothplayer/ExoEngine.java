@@ -58,7 +58,8 @@ public class ExoEngine {
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
         Map<String, String> headers = new HashMap<>();
-        headers.put("User-Agent", SmartTubeExtractor.activeUserAgent);
+        headers.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+        headers.put("Referer", "https://m." + "youtube" + ".com/");
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
@@ -267,8 +268,8 @@ public class ExoEngine {
         this.initialAutoUnstuckDone = false;
         try {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", SmartTubeExtractor.activeUserAgent);
-            // Referer omitido para YouTube nativo
+            h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
+            h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(5000)
