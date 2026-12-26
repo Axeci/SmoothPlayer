@@ -28,7 +28,8 @@ public class YouTubeBrowser extends FrameLayout {
     private final Button tabHome, btnAcc;
     private final LinearLayout accountSheet;
     private final TextView sheetTitle, sheetCode;
-    private final ImageView sheetQr;
+    private final android.webkit.WebView loginWeb;
+    private final LinearLayout loginContainer;
     private final Button btnSheetPrimary, btnSheetCancel;
     private final EditText searchInput;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -159,13 +160,7 @@ public class YouTubeBrowser extends FrameLayout {
         sheetTitle = new TextView(ctx); sheetTitle.setTextColor(Color.WHITE);
         sheetTitle.setTextSize(15f); sheetTitle.setTypeface(null, Typeface.BOLD);
         accountSheet.addView(sheetTitle);
-        sheetQr = new ImageView(ctx);
-        sheetQr.setBackgroundColor(Color.WHITE);
-        sheetQr.setPadding(dp(ctx, 8), dp(ctx, 8), dp(ctx, 8), dp(ctx, 8));
-        LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(dp(ctx, 168), dp(ctx, 168));
-        qrLp.gravity = Gravity.CENTER_HORIZONTAL;
-        qrLp.setMargins(0, dp(ctx, 12), 0, dp(ctx, 4));
-        accountSheet.addView(sheetQr, qrLp);
+
 
         sheetCode = new TextView(ctx); sheetCode.setTextColor(0xFF60A5FA);
         sheetCode.setTextSize(26f); sheetCode.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -175,15 +170,7 @@ public class YouTubeBrowser extends FrameLayout {
         btnSheetPrimary.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
         if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetPrimary, ctx);
         accountSheet.addView(btnSheetPrimary, new LinearLayout.LayoutParams(-1, dp(ctx, 44)));
-        Button btnConfirm = makePill(ctx, "Ya acepté en el navegador", false, false);
-        btnConfirm.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
-        if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnConfirm, ctx);
-        btnConfirm.setOnClickListener(new OnClickListener() { public void onClick(View v) {
-            sheetCode.setText("Verificando...");
-            RealYtExtractor.checkPendingAuthNow(getContext());
-        }});
-        LinearLayout.LayoutParams cfLp = new LinearLayout.LayoutParams(-1, dp(ctx, 42)); cfLp.setMargins(0, dp(ctx, 10), 0, 0);
-        accountSheet.addView(btnConfirm, cfLp);
+
         btnSheetCancel = makePill(ctx, "Cerrar", false, false);
         btnSheetCancel.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
         if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetCancel, ctx);
@@ -191,12 +178,34 @@ public class YouTubeBrowser extends FrameLayout {
         LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(-1, dp(ctx, 42)); cLp.setMargins(0, dp(ctx, 10), 0, 0);
         accountSheet.addView(btnSheetCancel, cLp);
         addView(accountSheet, new LinearLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-    }
 
-    @Override
-    public void onWindowFocusChanged(boolean hasWindowFocus) {
-        super.onWindowFocusChanged(hasWindowFocus);
-        if (hasWindowFocus) RealYtExtractor.checkPendingAuthNow(getContext());
+        loginContainer = new LinearLayout(ctx); loginContainer.setOrientation(LinearLayout.VERTICAL);
+        LiquidGlass.applyBackdrop(loginContainer); loginContainer.setVisibility(View.GONE);
+        Button btnDone = makePill(ctx, "Cerrar inicio de sesión", true, false);
+        btnDone.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
+        btnDone.setOnClickListener(new OnClickListener() { public void onClick(View v) {
+            loginContainer.setVisibility(View.GONE);
+            if (RealYtExtractor.isSignedIn(getContext())) loadSection("");
+        }});
+        LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(-1, dp(ctx, 38)); dlLp.setMargins(dp(ctx, 12), dp(ctx, 10), dp(ctx, 12), dp(ctx, 8));
+        loginContainer.addView(btnDone, dlLp);
+        loginWeb = new android.webkit.WebView(ctx);
+        loginWeb.getSettings().setJavaScriptEnabled(true);
+        loginWeb.getSettings().setDomStorageEnabled(true);
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true);
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(loginWeb, true);
+        loginWeb.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public void onPageFinished(android.webkit.WebView view, String url) {
+                android.webkit.CookieManager.getInstance().flush();
+                if (RealYtExtractor.isSignedIn(getContext()) && loginContainer.getVisibility() == View.VISIBLE) {
+                    loginContainer.setVisibility(View.GONE);
+                    Toast.makeText(getContext(), "Sesión iniciada correctamente", Toast.LENGTH_SHORT).show();
+                    loadSection("");
+                }
+            }
+        });
+        loginContainer.addView(loginWeb, new LinearLayout.LayoutParams(-1, -1));
+        addView(loginContainer, new LinearLayout.LayoutParams(-1, -1));
     }
 
     @Override
@@ -212,92 +221,33 @@ public class YouTubeBrowser extends FrameLayout {
     }
 
     public void openHome() {
-        RealYtExtractor.loadSavedAuth(getContext());
-        new Thread(new Runnable() { public void run() { try { RealYtExtractor.getValidBearer(getContext()); } catch (Throwable e) {} } }).start();
         if (items.isEmpty()) loadSection("");
     }
 
     private void openAccountSheet() {
         accountSheet.setVisibility(View.VISIBLE);
+        sheetCode.setVisibility(View.GONE);
         if (RealYtExtractor.isSignedIn(getContext())) {
-            sheetTitle.setText("Cuenta vinculada correctamente");
-            sheetQr.setVisibility(View.GONE);
-            sheetCode.setVisibility(View.GONE);
+            sheetTitle.setText("Cuenta de Google conectada");
             btnSheetPrimary.setText("Cerrar sesión");
             btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) {
                 RealYtExtractor.signOut(getContext());
                 accountSheet.setVisibility(View.GONE);
+                Toast.makeText(getContext(), "Sesión cerrada", Toast.LENGTH_SHORT).show();
                 loadSection("");
             }});
         } else {
-            sheetTitle.setText("Generando código QR...");
-            sheetQr.setVisibility(View.VISIBLE);
-            sheetQr.setImageBitmap(null);
-            sheetCode.setVisibility(View.VISIBLE);
-            sheetCode.setText("...");
-            btnSheetPrimary.setText("Abrir en navegador");
-            RealYtExtractor.startDeviceAuth(getContext(), new RealYtExtractor.DeviceCodeCallback() {
-                public void onCode(final String userCode, final String verifyUrl, String deviceCode, int intervalSec) {
-                    final String fullUrl = verifyUrl + (verifyUrl.contains("?") ? "&" : "?") + "user_code=" + userCode;
-                    sheetTitle.setText("Escanea el QR o abre el navegador:");
-                    sheetCode.setText(userCode);
-                    btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) {
-                        try {
-                            android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("code", userCode));
-                            android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(fullUrl));
-                            it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                            getContext().startActivity(it);
-                        } catch (Throwable e) { Toast.makeText(getContext(), "Copiado: " + userCode, Toast.LENGTH_SHORT).show(); }
-                    }});
-                    imgPool.execute(new Runnable() { public void run() {
-                        try {
-                            String s = String.valueOf((char)47), d = String.valueOf((char)46);
-                            String qrApi = "https:" + s + s + "api" + d + "qrserver" + d + "com" + s + "v1" + s + "create-qr-code" + s + "?size=320x320&data=" + java.net.URLEncoder.encode(fullUrl, "UTF-8");
-                            final Bitmap b = fetchThumb(qrApi);
-                            if (b != null) main.post(new Runnable() { public void run() { sheetQr.setImageBitmap(b); } });
-                        } catch (Throwable ignored) {}
-                    }});
-                }
-                public void onAuthorized() {
-                    accountSheet.setVisibility(View.GONE);
-                    Toast.makeText(getContext(), "Sesión iniciada", Toast.LENGTH_SHORT).show();
-                    loadSection("");
-                }
-                public void onError(String err) { sheetCode.setText("Error: " + err); }
-            });
+            sheetTitle.setText("Inicia sesión para cargar tus suscripciones e inicio");
+            btnSheetPrimary.setText("Iniciar sesión con Google");
+            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) {
+                accountSheet.setVisibility(View.GONE);
+                loginContainer.setVisibility(View.VISIBLE);
+                String s = String.valueOf((char)47), d = String.valueOf((char)46);
+                String loginUrl = "https:" + s + s + "accounts" + d + "google" + d + "com" + s + "ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww" + d + "youtube" + d + "com";
+                loginWeb.loadUrl(loginUrl);
+            }});
         }
-        if (NativeEngine.isTvProfile()) btnSheetCancel.requestFocus();
-    }
-    private void loadSection(String p) { currentQuery = ""; nextContinuation = ""; fetchInnerTubePage("", "", false); }
-    private void searchYouTube(String q) { currentQuery = q; nextContinuation = ""; fetchInnerTubePage(q, "", false); }
-
-    private void fetchInnerTubePage(final String query, final String cont, final boolean append) {
-        if (isLoadingMore) return;
-        isLoadingMore = true;
-        RealYtExtractor.FeedCallback cb = new RealYtExtractor.FeedCallback() {
-            public void onFeed(List<RealYtExtractor.FeedItem> list, String next) {
-                isLoadingMore = false;
-                if (!append) items.clear();
-                Set<String> existing = new HashSet<>();
-                for (YtItem ex : items) existing.add(ex.id);
-                for (RealYtExtractor.FeedItem fi : list) {
-                    if (!existing.contains(fi.id)) {
-                        YtItem y = new YtItem(); y.id = fi.id; y.title = fi.title; y.channel = fi.channel; y.thumb = fi.thumb;
-                        items.add(y); existing.add(fi.id);
-                    }
-                }
-                nextContinuation = next != null ? next : "";
-                adapter.notifyDataSetChanged();
-                if (NativeEngine.isTvProfile() && !append && listView != null && !items.isEmpty() && !searchInput.hasFocus()) listView.requestFocus();
-            }
-            public void onError(String err) {
-                isLoadingMore = false;
-                if (!append) Toast.makeText(getContext(), "Error: " + err, Toast.LENGTH_SHORT).show();
-            }
-        };
-        if (query == null || query.isEmpty()) RealYtExtractor.loadFeed(cont, cb);
-        else RealYtExtractor.searchFeed(query, cont, cb);
+        if (NativeEngine.isTvProfile()) btnSheetPrimary.requestFocus();
     }
 
     private void playVideoById(String id, final String t) {

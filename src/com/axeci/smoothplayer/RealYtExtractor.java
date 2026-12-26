@@ -190,113 +190,45 @@ public class RealYtExtractor {
         return false;
     }
 
-        private static String ytAccessToken = "", ytRefreshToken = "";
-    private static long ytTokenExpiry = 0L;
-    private static final String TV_CID = "861556708454-d6dlm3lh05idd8npek18k6be8ba3oc68" + String.valueOf((char)46) + "apps" + String.valueOf((char)46) + "googleusercontent" + String.valueOf((char)46) + "com";
-    private static final String TV_CSEC = "SboVhoG9s0rNafixDdGGtahp";
-    public interface DeviceCodeCallback { void onCode(String u, String v, String d, int i); void onAuthorized(); void onError(String e); }
-    public static void loadSavedAuth(android.content.Context c) { android.content.SharedPreferences sp = c.getSharedPreferences("yt_oauth", 0); ytRefreshToken = sp.getString("rt", ""); ytAccessToken = sp.getString("at", ""); ytTokenExpiry = sp.getLong("exp", 0L); }
-    public static boolean isSignedIn(android.content.Context c) { if (ytRefreshToken.isEmpty()) loadSavedAuth(c); return !ytRefreshToken.isEmpty(); }
-    public static void signOut(android.content.Context c) { ytRefreshToken = ""; ytAccessToken = ""; ytTokenExpiry = 0L; c.getSharedPreferences("yt_oauth", 0).edit().clear().apply(); }
-    public static String getValidBearer(android.content.Context c) {
-        if (c != null && ytRefreshToken.isEmpty()) loadSavedAuth(c);
-        if (ytRefreshToken.isEmpty()) return "";
-        if (!ytAccessToken.isEmpty() && System.currentTimeMillis() < ytTokenExpiry - 60000L) return ytAccessToken;
+        public static String getYtCookies() {
         try {
-            String u = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "oauth2" + String.valueOf((char)46) + "googleapis" + String.valueOf((char)46) + "com" + String.valueOf((char)47) + "token";
-            String f = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&refresh_token=" + java.net.URLEncoder.encode(ytRefreshToken, "UTF-8") + "&grant_type=refresh_token";
-            okhttp3.Response r = client.newCall(new okhttp3.Request.Builder().url(u).post(okhttp3.RequestBody.create(f, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
-            if (r.isSuccessful() && r.body() != null) {
-                JSONObject j = new JSONObject(r.body().string());
-                ytAccessToken = j.optString("access_token", ""); ytTokenExpiry = System.currentTimeMillis() + (j.optLong("expires_in", 3500L) * 1000L);
-                if (c != null) c.getSharedPreferences("yt_oauth", 0).edit().putString("at", ytAccessToken).putLong("exp", ytTokenExpiry).apply();
-            }
+            String yt = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "www" + String.valueOf((char)46) + "youtube" + String.valueOf((char)46) + "com";
+            String c = CookieManager.getInstance().getCookie(yt);
+            return c != null ? c : "";
+        } catch (Throwable e) { return ""; }
+    }
+
+    public static boolean isSignedIn(android.content.Context ctx) {
+        String c = getYtCookies();
+        return c.contains("SAPISID=") || c.contains("__Secure-3PAPISID=");
+    }
+
+    public static void signOut(android.content.Context ctx) {
+        try {
+            CookieManager.getInstance().removeAllCookies(null);
+            CookieManager.getInstance().flush();
         } catch (Throwable ignored) {}
-        return ytAccessToken;
     }
 
-    private static String pendingDeviceCode = "";
-    private static DeviceCodeCallback pendingAuthCb = null;
-
-    public static void checkPendingAuthNow(final android.content.Context ctx) {
-        if (pendingDeviceCode.isEmpty() || pendingAuthCb == null || !ytRefreshToken.isEmpty()) return;
-        final Handler main = new Handler(Looper.getMainLooper());
-        new Thread(new Runnable() { public void run() {
-            try {
-                String tokUrl = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "oauth2" + String.valueOf((char)46) + "googleapis" + String.valueOf((char)46) + "com" + String.valueOf((char)47) + "token";
-                String pForm = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&device_code=" + pendingDeviceCode + "&grant_type=" + java.net.URLEncoder.encode("urn:ietf:params:oauth:grant-type:device_code", "UTF-8");
-                okhttp3.Response tr = client.newCall(new okhttp3.Request.Builder().url(tokUrl)
-                    .post(okhttp3.RequestBody.create(pForm, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
-                if (tr.body() != null) {
-                    String raw = tr.body().string();
-                    JSONObject tj = new JSONObject(raw);
-                    if (tj.has("refresh_token") || tj.has("access_token")) {
-                        ytRefreshToken = tj.optString("refresh_token", "ok");
-                        ytAccessToken = tj.optString("access_token", "");
-                        ytTokenExpiry = System.currentTimeMillis() + (tj.optLong("expires_in", 3500L) * 1000L);
-                        ctx.getSharedPreferences("yt_oauth", 0).edit().putString("rt", ytRefreshToken).putString("at", ytAccessToken).putLong("exp", ytTokenExpiry).apply();
-                        pendingDeviceCode = "";
-                        final DeviceCodeCallback cb = pendingAuthCb; pendingAuthCb = null;
-                        if (cb != null) main.post(new Runnable() { public void run() { cb.onAuthorized(); } });
-                        return;
-                    }
-                    final String err = tj.optString("error", "");
-                    if (!"authorization_pending".equals(err) && !"slow_down".equals(err)) {
-                        final String show = raw.length() > 140 ? raw.substring(0, 140) : raw;
-                        final DeviceCodeCallback cb = pendingAuthCb;
-                        if (cb != null) main.post(new Runnable() { public void run() { cb.onError(show); } });
-                    }
-                }
-            } catch (final Throwable ex) {
-                final DeviceCodeCallback cb = pendingAuthCb;
-                if (cb != null) main.post(new Runnable() { public void run() { cb.onError("Ex: " + ex.getMessage()); } });
+    public static String buildSapisidAuth() {
+        try {
+            String ck = getYtCookies();
+            String sapi = "";
+            for (String part : ck.split(";")) {
+                String t = part.trim();
+                if (t.startsWith("__Secure-3PAPISID=")) sapi = t.substring(18);
+                else if (sapi.isEmpty() && t.startsWith("SAPISID=")) sapi = t.substring(8);
             }
-        }}).start();
-    }
-
-    public static void startDeviceAuth(final android.content.Context ctx, final DeviceCodeCallback cb) {
-        final Handler main = new Handler(Looper.getMainLooper());
-        new Thread(new Runnable() { public void run() {
-            try {
-                String s = String.valueOf((char)47), d = String.valueOf((char)46);
-                String u = "https:" + s + s + "oauth2" + d + "googleapis" + d + "com" + s + "device" + s + "code";
-                String scope = java.net.URLEncoder.encode("https:" + s + s + "www" + d + "googleapis" + d + "com" + s + "auth" + s + "youtube", "UTF-8");
-                String form = "client_id=" + TV_CID + "&scope=" + scope;
-                okhttp3.Request req = new okhttp3.Request.Builder().url(u)
-                    .post(okhttp3.RequestBody.create(form, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build();
-                okhttp3.Response r = client.newCall(req).execute();
-                if (!r.isSuccessful() || r.body() == null) throw new IOException("HTTP " + r.code());
-                JSONObject j = new JSONObject(r.body().string());
-                final String userCode = j.optString("user_code", "");
-                final String devCode = j.optString("device_code", ""); pendingDeviceCode = devCode; pendingAuthCb = cb;
-                final String vUrl = j.optString("verification_url", "youtube" + d + "com" + s + "activate");
-                final int iv = Math.max(5, j.optInt("interval", 5));
-                main.post(new Runnable() { public void run() { cb.onCode(userCode, vUrl, devCode, iv); } });
-
-                String tokUrl = "https:" + s + s + "oauth2" + d + "googleapis" + d + "com" + s + "token";
-                for (int k = 0; k < 60; k++) {
-                    Thread.sleep(iv * 1000L);
-                    String pForm = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&device_code=" + devCode + "&grant_type=" + java.net.URLEncoder.encode("urn:ietf:params:oauth:grant-type:device_code", "UTF-8");
-                    okhttp3.Response tr = client.newCall(new okhttp3.Request.Builder().url(tokUrl)
-                        .post(okhttp3.RequestBody.create(pForm, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
-                    if (tr.body() != null) {
-                        JSONObject tj = new JSONObject(tr.body().string());
-                        if (tj.has("refresh_token") && ytRefreshToken.isEmpty()) { pendingDeviceCode = ""; pendingAuthCb = null;
-                            ytRefreshToken = tj.optString("refresh_token", "");
-                            ytAccessToken = tj.optString("access_token", "");
-                            ytTokenExpiry = System.currentTimeMillis() + (tj.optLong("expires_in", 3500L) * 1000L);
-                            ctx.getSharedPreferences("yt_oauth", 0).edit().putString("rt", ytRefreshToken).putString("at", ytAccessToken).putLong("exp", ytTokenExpiry).apply();
-                            main.post(new Runnable() { public void run() { cb.onAuthorized(); } });
-                            return;
-                        }
-                        String err = tj.optString("error", "");
-                        if (!err.isEmpty() && !"authorization_pending".equals(err) && !"slow_down".equals(err)) break;
-                    }
-                }
-            } catch (final Throwable e) {
-                main.post(new Runnable() { public void run() { cb.onError(e.getMessage() != null ? e.getMessage() : "Error OAuth"); } });
-            }
-        }}).start();
+            if (sapi.isEmpty()) return "";
+            long ts = System.currentTimeMillis() / 1000L;
+            String origin = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "www" + String.valueOf((char)46) + "youtube" + String.valueOf((char)46) + "com";
+            String raw = ts + " " + sapi + " " + origin;
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+            byte[] dig = md.digest(raw.getBytes("UTF-8"));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : dig) hex.append(String.format("%02x", b));
+            return "SAPISIDHASH " + ts + "_" + hex.toString();
+        } catch (Throwable e) { return ""; }
     }
 
     public static class FeedItem {
@@ -329,11 +261,12 @@ public class RealYtExtractor {
                     JSONObject body = new JSONObject();
                     body.put("context", ctx);
                     if (cont != null && !cont.isEmpty()) body.put("continuation", cont);
-                    else if (browseId != null) body.put("browseId", ytRefreshToken.isEmpty() ? "FEtrending" : "FEwhat_to_watch");
+                    else if (browseId != null) body.put("browseId", isSignedIn(null) ? "FEwhat_to_watch" : "FEtrending");
                     else if (query != null) body.put("query", query);
-                    String tok = getValidBearer(null);
-                    okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url);
-                    if (!tok.isEmpty()) rb.header("Authorization", "Bearer " + tok)
+                    String auth = buildSapisidAuth();
+                    String origin = "https:" + s + s + "www" + d + "youtube" + d + "com";
+                    okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url).header("Origin", origin).header("X-Origin", origin);
+                    if (!auth.isEmpty()) rb.header("Authorization", auth)
                         .header("User-Agent", "com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip").header("X-YouTube-Client-Name", "3").header("X-YouTube-Client-Version", "19.09.37")
                         .header("Content-Type", "application/json")
                         .post(RequestBody.create(body.toString(), MediaType.parse("application/json; charset=utf-8")));
