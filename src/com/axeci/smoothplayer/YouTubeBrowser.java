@@ -250,6 +250,37 @@ public class YouTubeBrowser extends FrameLayout {
         if (NativeEngine.isTvProfile()) btnSheetPrimary.requestFocus();
     }
 
+    private void loadSection(String p) { currentQuery = ""; nextContinuation = ""; fetchInnerTubePage("", "", false); }
+    private void searchYouTube(String q) { currentQuery = q; nextContinuation = ""; fetchInnerTubePage(q, "", false); }
+
+    private void fetchInnerTubePage(final String query, final String cont, final boolean append) {
+        if (isLoadingMore) return;
+        isLoadingMore = true;
+        RealYtExtractor.FeedCallback cb = new RealYtExtractor.FeedCallback() {
+            public void onFeed(List<RealYtExtractor.FeedItem> list, String next) {
+                isLoadingMore = false;
+                if (!append) items.clear();
+                Set<String> existing = new HashSet<>();
+                for (YtItem ex : items) existing.add(ex.id);
+                for (RealYtExtractor.FeedItem fi : list) {
+                    if (!existing.contains(fi.id)) {
+                        YtItem y = new YtItem(); y.id = fi.id; y.title = fi.title; y.channel = fi.channel; y.thumb = fi.thumb;
+                        items.add(y); existing.add(fi.id);
+                    }
+                }
+                nextContinuation = next != null ? next : "";
+                adapter.notifyDataSetChanged();
+                if (NativeEngine.isTvProfile() && !append && listView != null && !items.isEmpty() && !searchInput.hasFocus()) listView.requestFocus();
+            }
+            public void onError(String err) {
+                isLoadingMore = false;
+                if (!append) Toast.makeText(getContext(), "Error: " + err, Toast.LENGTH_SHORT).show();
+            }
+        };
+        if (query == null || query.isEmpty()) RealYtExtractor.loadFeed(cont, cb);
+        else RealYtExtractor.searchFeed(query, cont, cb);
+    }
+
     private void playVideoById(String id, final String t) {
         setVisibility(View.GONE);
         if (callback != null) callback.onStream("LOADING", t, Arrays.asList("720p"), Arrays.asList(""));
