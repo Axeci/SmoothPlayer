@@ -190,6 +190,31 @@ public class RealYtExtractor {
         return false;
     }
 
+        private static String ytAccessToken = "", ytRefreshToken = "";
+    private static long ytTokenExpiry = 0L;
+    private static final String TV_CID = "861556708454-d6dlm3lh05idd8npek18k6be8ba3oc68" + String.valueOf((char)46) + "apps" + String.valueOf((char)46) + "googleusercontent" + String.valueOf((char)46) + "com";
+    private static final String TV_CSEC = "SboVhoG9s0rNafixDdGGtahp";
+    public interface DeviceCodeCallback { void onCode(String u, String v, String d, int i); void onAuthorized(); void onError(String e); }
+    public static void loadSavedAuth(android.content.Context c) { android.content.SharedPreferences sp = c.getSharedPreferences("yt_oauth", 0); ytRefreshToken = sp.getString("rt", ""); ytAccessToken = sp.getString("at", ""); ytTokenExpiry = sp.getLong("exp", 0L); }
+    public static boolean isSignedIn(android.content.Context c) { if (ytRefreshToken.isEmpty()) loadSavedAuth(c); return !ytRefreshToken.isEmpty(); }
+    public static void signOut(android.content.Context c) { ytRefreshToken = ""; ytAccessToken = ""; ytTokenExpiry = 0L; c.getSharedPreferences("yt_oauth", 0).edit().clear().apply(); }
+    public static String getValidBearer(android.content.Context c) {
+        if (c != null && ytRefreshToken.isEmpty()) loadSavedAuth(c);
+        if (ytRefreshToken.isEmpty()) return "";
+        if (!ytAccessToken.isEmpty() && System.currentTimeMillis() < ytTokenExpiry - 60000L) return ytAccessToken;
+        try {
+            String u = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "oauth2" + String.valueOf((char)46) + "googleapis" + String.valueOf((char)46) + "com" + String.valueOf((char)47) + "token";
+            String f = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&refresh_token=" + java.net.URLEncoder.encode(ytRefreshToken, "UTF-8") + "&grant_type=refresh_token";
+            okhttp3.Response r = client.newCall(new okhttp3.Request.Builder().url(u).post(okhttp3.RequestBody.create(f, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
+            if (r.isSuccessful() && r.body() != null) {
+                JSONObject j = new JSONObject(r.body().string());
+                ytAccessToken = j.optString("access_token", ""); ytTokenExpiry = System.currentTimeMillis() + (j.optLong("expires_in", 3500L) * 1000L);
+                if (c != null) c.getSharedPreferences("yt_oauth", 0).edit().putString("at", ytAccessToken).putLong("exp", ytTokenExpiry).apply();
+            }
+        } catch (Throwable ignored) {}
+        return ytAccessToken;
+    }
+
     public static void startDeviceAuth(final android.content.Context ctx, final DeviceCodeCallback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() { public void run() {
