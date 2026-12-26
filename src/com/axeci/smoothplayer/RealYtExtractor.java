@@ -15,6 +15,7 @@ public class RealYtExtractor {
     public static final List<String> lastAudioUrls = new ArrayList<>();
     public static final List<String> lastSubLabels = new ArrayList<>();
     public static final List<String> lastSubUrls = new ArrayList<>();
+    public static String lastUserAgent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip";
 
     public interface Callback {
         void onExtracted(String title, List<String> labels, List<String> videoUrls, String audioUrl);
@@ -363,124 +364,84 @@ public class RealYtExtractor {
         return sb.toString().trim();
     }
 
-    private static boolean tryWebRemixAuth(String vid, Handler main, Callback cb) {
-        try {
-            String ck = getYtCookies(), auth = buildSapisidAuth();
-            if (ck.isEmpty() || auth.isEmpty()) return false;
-            String origin = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "music" + String.valueOf((char)46) + "youtube" + String.valueOf((char)46) + "com";
-            String api = origin + String.valueOf((char)47) + "youtubei" + String.valueOf((char)47) + "v1" + String.valueOf((char)47) + "player?prettyPrint=false";
-            JSONObject cl = new JSONObject();
-            cl.put("clientName", "WEB_REMIX"); cl.put("clientVersion", "1.20260101.01.00");
-            cl.put("hl", "es"); cl.put("gl", "CO");
-            JSONObject ctx = new JSONObject(); ctx.put("client", cl);
-            JSONObject pay = new JSONObject(); pay.put("videoId", vid); pay.put("context", ctx);
-            okhttp3.Request req = new okhttp3.Request.Builder().url(api)
-                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-                .header("X-YouTube-Client-Name", "67").header("X-YouTube-Client-Version", "1.20260101.01.00")
-                .header("Origin", origin).header("Referer", origin + String.valueOf((char)47))
-                .header("Cookie", ck).header("Authorization", auth)
-                .post(okhttp3.RequestBody.create(pay.toString(), okhttp3.MediaType.parse("application/json"))).build();
-            okhttp3.Response r = client.newCall(req).execute();
-            if (!r.isSuccessful() || r.body() == null) return false;
-            JSONObject root = new JSONObject(r.body().string());
-            JSONObject sd = root.optJSONObject("streamingData");
-            if (sd == null) return false;
-            JSONObject vd = root.optJSONObject("videoDetails");
-            final String title = vd != null ? vd.optString("title", "YouTube") : "YouTube";
-            JSONArray af = sd.optJSONArray("adaptiveFormats");
-            if (af == null) return false;
-            String bestAudio = ""; int bestBr = -1;
-            lastAudioLabels.clear(); lastAudioUrls.clear();
-            final List<String> labels = new ArrayList<>(), urls = new ArrayList<>();
-            for (int i = 0; i < af.length(); i++) {
-                JSONObject f = af.optJSONObject(i);
-                if (f == null) continue;
-                String u = f.optString("url", ""), mime = f.optString("mimeType", "");
-                if (u.isEmpty()) continue;
-                int br = f.optInt("bitrate", 0);
-                if (mime.startsWith("audio/")) {
-                    lastAudioLabels.add("Audio " + (br / 1000) + "kbps"); lastAudioUrls.add(u);
-                    if (br > bestBr) { bestBr = br; bestAudio = u; }
-                } else if (mime.startsWith("video/")) {
-                    String q = f.optString("qualityLabel", f.optInt("height", 720) + "p") + " (HQ)";
-                    if (!labels.contains(q)) { labels.add(q); urls.add(u); }
-                }
-            }
-            if (!urls.isEmpty() && !bestAudio.isEmpty()) {
-                final String fa = bestAudio;
-                main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, urls, fa); } });
-                return true;
-            }
-        } catch (Throwable ignored) {}
-        return false;
-    }
-
     public static void extract(final String videoIdOrUrl, final Callback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() { public void run() {
-            try {
-                if (!initialized) init();
-                String s = String.valueOf((char)47), d = String.valueOf((char)46);
-                String url = videoIdOrUrl.startsWith("http") ? videoIdOrUrl : ("https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + videoIdOrUrl);
-                StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, url);
-                final String title = info.getName() != null ? info.getName() : "YouTube";
-
-                lastAudioLabels.clear(); lastAudioUrls.clear();
-                String bestAudio = "";
-                int bestBitrate = -1;
-                List<AudioStream> audios = info.getAudioStreams();
-                if (audios != null) {
-                    for (AudioStream a : audios) {
-                        String u = a.getContent();
-                        if (u == null || u.isEmpty()) continue;
-                        int br = a.getAverageBitrate();
-                        String lbl = (a.getFormat() != null ? a.getFormat().getName() : "Audio") + (br > 0 ? (" " + (br / 1000) + "kbps") : "");
-                        lastAudioLabels.add(lbl); lastAudioUrls.add(u);
-                        if (br > bestBitrate) { bestBitrate = br; bestAudio = u; }
-                    }
-                }
-
-                lastSubLabels.clear(); lastSubUrls.clear();
+            String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
+            String api = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "www" + String.valueOf((char)46) + "youtube" + String.valueOf((char)46) + "com" + String.valueOf((char)47) + "youtubei" + String.valueOf((char)47) + "v1" + String.valueOf((char)47) + "player?prettyPrint=false";
+            String[][] cls = new String[][]{
+                {"ANDROID_VR", "1.60.19", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip", "28"},
+                {"IOS", "20.03.02", "com.google.ios.youtube/20.03.02 (iPhone16,2; U; CPU iOS 18_2 like Mac OS X)", "5"}
+            };
+            String lastReason = "";
+            for (String[] c : cls) {
                 try {
-                    List<SubtitlesStream> subs = info.getSubtitles();
-                    if (subs != null) {
-                        for (SubtitlesStream sub : subs) {
-                            String su = sub.getContent();
-                            if (su == null || su.isEmpty()) continue;
-                            String sl = sub.getDisplayLanguageName() != null ? sub.getDisplayLanguageName() : sub.getLanguageTag();
-                            if (!lastSubLabels.contains(sl)) { lastSubLabels.add(sl); lastSubUrls.add(su); }
+                    JSONObject cl = new JSONObject();
+                    cl.put("clientName", c[0]); cl.put("clientVersion", c[1]);
+                    cl.put("hl", "es"); cl.put("gl", "CO");
+                    if ("ANDROID_VR".equals(c[0])) {
+                        cl.put("deviceMake", "Oculus"); cl.put("deviceModel", "Quest 3");
+                        cl.put("osName", "Android"); cl.put("osVersion", "12L"); cl.put("androidSdkVersion", 32);
+                    } else {
+                        cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2");
+                        cl.put("osName", "iOS"); cl.put("osVersion", "18.2.1.22C161");
+                    }
+                    JSONObject ctx = new JSONObject(); ctx.put("client", cl);
+                    JSONObject pay = new JSONObject(); pay.put("videoId", vid); pay.put("context", ctx);
+                    pay.put("contentCheckOk", true); pay.put("racyCheckOk", true);
+                    okhttp3.Request req = new okhttp3.Request.Builder().url(api)
+                        .header("User-Agent", c[2]).header("X-YouTube-Client-Name", c[3]).header("X-YouTube-Client-Version", c[1])
+                        .post(okhttp3.RequestBody.create(pay.toString(), okhttp3.MediaType.parse("application/json"))).build();
+                    okhttp3.Response r = client.newCall(req).execute();
+                    if (!r.isSuccessful() || r.body() == null) { lastReason = c[0] + " HTTP " + r.code(); continue; }
+                    JSONObject root = new JSONObject(r.body().string());
+                    JSONObject ps = root.optJSONObject("playabilityStatus");
+                    if (ps != null && !"OK".equals(ps.optString("status"))) { lastReason = c[0] + ": " + ps.optString("reason", ps.optString("status")); continue; }
+                    JSONObject sd = root.optJSONObject("streamingData");
+                    if (sd == null) continue;
+                    JSONObject vd = root.optJSONObject("videoDetails");
+                    final String title = vd != null ? vd.optString("title", "YouTube") : "YouTube";
+                    String bestAudio = ""; int bestBr = -1;
+                    lastAudioLabels.clear(); lastAudioUrls.clear();
+                    final List<String> labels = new ArrayList<>(), urls = new ArrayList<>();
+                    JSONArray fmts = sd.optJSONArray("formats");
+                    if (fmts != null) {
+                        for (int i = 0; i < fmts.length(); i++) {
+                            JSONObject f = fmts.optJSONObject(i);
+                            String u = f != null ? f.optString("url", "") : "";
+                            if (!u.isEmpty()) {
+                                String q = f.optString("qualityLabel", "360p");
+                                if (!labels.contains(q)) { labels.add(q); urls.add(u); }
+                            }
                         }
                     }
-                } catch (Throwable ignored) {}
-
-                final List<String> labels = new ArrayList<>(), videoUrls = new ArrayList<>();
-                List<VideoStream> muxed = info.getVideoStreams();
-                if (muxed != null) {
-                    for (VideoStream v : muxed) {
-                        String u = v.getContent();
-                        if (u == null || u.isEmpty()) continue;
-                        String res = v.getResolution() != null ? v.getResolution() : "720p";
-                        if (!labels.contains(res)) { labels.add(res); videoUrls.add(u); }
+                    JSONArray af = sd.optJSONArray("adaptiveFormats");
+                    if (af != null) {
+                        for (int i = 0; i < af.length(); i++) {
+                            JSONObject f = af.optJSONObject(i);
+                            if (f == null) continue;
+                            String u = f.optString("url", ""), mime = f.optString("mimeType", "");
+                            if (u.isEmpty()) continue;
+                            int br = f.optInt("bitrate", 0);
+                            if (mime.startsWith("audio/")) {
+                                lastAudioLabels.add("Audio " + (br / 1000) + "kbps"); lastAudioUrls.add(u);
+                                if (br > bestBr) { bestBr = br; bestAudio = u; }
+                            } else if (mime.startsWith("video/")) {
+                                String q = f.optString("qualityLabel", f.optInt("height", 720) + "p") + " (HQ)";
+                                if (!labels.contains(q)) { labels.add(q); urls.add(u); }
+                            }
+                        }
                     }
-                }
-                List<VideoStream> videoOnly = info.getVideoOnlyStreams();
-                if (videoOnly != null) {
-                    for (VideoStream v : videoOnly) {
-                        String u = v.getContent();
-                        if (u == null || u.isEmpty()) continue;
-                        String res = (v.getResolution() != null ? v.getResolution() : "1080p") + " (HQ)";
-                        if (!labels.contains(res)) { labels.add(res); videoUrls.add(u); }
+                    if (!urls.isEmpty()) {
+                        lastUserAgent = c[2];
+                        final String fa = bestAudio;
+                        main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, urls, fa); } });
+                        return;
                     }
-                }
-                if (videoUrls.isEmpty()) throw new IOException("Sin streams disponibles");
-                final String fAudio = bestAudio;
-                main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, videoUrls, fAudio); } });
-            } catch (final Throwable e) {
-                String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
-                if (tryWebRemixAuth(vid, main, cb)) return;
-                final String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                main.post(new Runnable() { public void run() { cb.onError("Error: " + msg); } });
+                } catch (Throwable ex) { lastReason = c[0] + " " + ex.getMessage(); }
             }
+            final String errOut = lastReason;
+            main.post(new Runnable() { public void run() { cb.onError("Error: " + errOut); } });
         }}).start();
     }
 }
