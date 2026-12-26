@@ -190,6 +190,51 @@ public class RealYtExtractor {
         return false;
     }
 
+    public static void startDeviceAuth(final android.content.Context ctx, final DeviceCodeCallback cb) {
+        final Handler main = new Handler(Looper.getMainLooper());
+        new Thread(new Runnable() { public void run() {
+            try {
+                String s = String.valueOf((char)47), d = String.valueOf((char)46);
+                String u = "https:" + s + s + "oauth2" + d + "googleapis" + d + "com" + s + "device" + s + "code";
+                String scope = java.net.URLEncoder.encode("https:" + s + s + "www" + d + "googleapis" + d + "com" + s + "auth" + s + "youtube", "UTF-8");
+                String form = "client_id=" + TV_CID + "&scope=" + scope;
+                okhttp3.Request req = new okhttp3.Request.Builder().url(u)
+                    .post(okhttp3.RequestBody.create(form, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build();
+                okhttp3.Response r = client.newCall(req).execute();
+                if (!r.isSuccessful() || r.body() == null) throw new IOException("HTTP " + r.code());
+                JSONObject j = new JSONObject(r.body().string());
+                final String userCode = j.optString("user_code", "");
+                final String devCode = j.optString("device_code", "");
+                final String vUrl = j.optString("verification_url", "youtube" + d + "com" + s + "activate");
+                final int iv = Math.max(5, j.optInt("interval", 5));
+                main.post(new Runnable() { public void run() { cb.onCode(userCode, vUrl, devCode, iv); } });
+
+                String tokUrl = "https:" + s + s + "oauth2" + d + "googleapis" + d + "com" + s + "token";
+                for (int k = 0; k < 60; k++) {
+                    Thread.sleep(iv * 1000L);
+                    String pForm = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&device_code=" + devCode + "&grant_type=" + java.net.URLEncoder.encode("urn:ietf:params:oauth:grant-type:device_code", "UTF-8");
+                    okhttp3.Response tr = client.newCall(new okhttp3.Request.Builder().url(tokUrl)
+                        .post(okhttp3.RequestBody.create(pForm, okhttp3.MediaType.parse("application/x-www-form-urlencoded"))).build()).execute();
+                    if (tr.body() != null) {
+                        JSONObject tj = new JSONObject(tr.body().string());
+                        if (tj.has("refresh_token")) {
+                            ytRefreshToken = tj.optString("refresh_token", "");
+                            ytAccessToken = tj.optString("access_token", "");
+                            ytTokenExpiry = System.currentTimeMillis() + (tj.optLong("expires_in", 3500L) * 1000L);
+                            ctx.getSharedPreferences("yt_oauth", 0).edit().putString("rt", ytRefreshToken).putString("at", ytAccessToken).putLong("exp", ytTokenExpiry).apply();
+                            main.post(new Runnable() { public void run() { cb.onAuthorized(); } });
+                            return;
+                        }
+                        String err = tj.optString("error", "");
+                        if (!err.isEmpty() && !"authorization_pending".equals(err) && !"slow_down".equals(err)) break;
+                    }
+                }
+            } catch (final Throwable e) {
+                main.post(new Runnable() { public void run() { cb.onError(e.getMessage() != null ? e.getMessage() : "Error OAuth"); } });
+            }
+        }}).start();
+    }
+
     public static class FeedItem {
         public String id, title, channel, thumb;
     }
@@ -221,7 +266,9 @@ public class RealYtExtractor {
                     if (cont != null && !cont.isEmpty()) body.put("continuation", cont);
                     else if (browseId != null) body.put("browseId", browseId);
                     else if (query != null) body.put("query", query);
-                    okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url)
+                    String tok = getValidBearer(null);
+                    okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url);
+                    if (!tok.isEmpty()) rb.header("Authorization", "Bearer " + tok)
                         .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
                         .header("Content-Type", "application/json")
                         .post(RequestBody.create(body.toString(), MediaType.parse("application/json; charset=utf-8")));
