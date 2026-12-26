@@ -384,7 +384,7 @@ public class RealYtExtractor {
 
                 lastSubLabels.clear(); lastSubUrls.clear();
                 try {
-                    List<SubtitlesStream> subs = info.getSubtitlesDefault();
+                    List<SubtitlesStream> subs = info.getSubtitles();
                     if (subs != null) {
                         for (SubtitlesStream sub : subs) {
                             String su = sub.getContent();
