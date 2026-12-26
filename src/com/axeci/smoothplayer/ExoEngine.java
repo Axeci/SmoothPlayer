@@ -269,7 +269,7 @@ public class ExoEngine {
         try {
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", RealYtExtractor.lastUserAgent);
-            h.put("Referer", "https://youtube.com");
+            if (!videoUrl.contains("googlevideo")) h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(5000)
@@ -277,7 +277,7 @@ public class ExoEngine {
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
-                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(2));
 
             MediaItem.Builder vBuilder = new MediaItem.Builder().setUri(Uri.parse(videoUrl));
             if (subUrl != null && !subUrl.isEmpty()) {
