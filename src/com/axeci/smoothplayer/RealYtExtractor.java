@@ -363,57 +363,55 @@ public class RealYtExtractor {
         return sb.toString().trim();
     }
 
-    private static boolean tryPipedFallback(String vid, Handler main, Callback cb) {
-        String s = String.valueOf((char)47), d = String.valueOf((char)46);
-        String[] hosts = new String[]{
-            "pipedapi" + d + "kavin" + d + "rocks",
-            "pipedapi" + d + "adminforge" + d + "de",
-            "api" + d + "piped" + d + "private" + d + "coffee",
-            "pipedapi" + d + "lunar" + d + "icu"
-        };
-        for (String h : hosts) {
-            try {
-                String u = "https:" + s + s + h + s + "streams" + s + vid;
-                okhttp3.Response r = client.newCall(new okhttp3.Request.Builder().url(u).header("User-Agent", "Mozilla/5.0").build()).execute();
-                if (!r.isSuccessful() || r.body() == null) continue;
-                JSONObject j = new JSONObject(r.body().string());
-                final String title = j.optString("title", "YouTube");
-                JSONArray vs = j.optJSONArray("videoStreams");
-                JSONArray as = j.optJSONArray("audioStreams");
-                if (vs == null || vs.length() == 0) continue;
-                String bestAudio = ""; int bestBr = -1;
-                lastAudioLabels.clear(); lastAudioUrls.clear();
-                if (as != null) {
-                    for (int i = 0; i < as.length(); i++) {
-                        JSONObject a = as.optJSONObject(i);
-                        if (a == null) continue;
-                        String au = a.optString("url", "");
-                        int br = a.optInt("bitrate", 0);
-                        if (!au.isEmpty()) {
-                            lastAudioLabels.add("Audio " + (br / 1000) + "kbps");
-                            lastAudioUrls.add(au);
-                            if (br > bestBr) { bestBr = br; bestAudio = au; }
-                        }
-                    }
+    private static boolean tryWebRemixAuth(String vid, Handler main, Callback cb) {
+        try {
+            String ck = getYtCookies(), auth = buildSapisidAuth();
+            if (ck.isEmpty() || auth.isEmpty()) return false;
+            String origin = "https:" + String.valueOf((char)47) + String.valueOf((char)47) + "music" + String.valueOf((char)46) + "youtube" + String.valueOf((char)46) + "com";
+            String api = origin + String.valueOf((char)47) + "youtubei" + String.valueOf((char)47) + "v1" + String.valueOf((char)47) + "player?prettyPrint=false";
+            JSONObject cl = new JSONObject();
+            cl.put("clientName", "WEB_REMIX"); cl.put("clientVersion", "1.20260101.01.00");
+            cl.put("hl", "es"); cl.put("gl", "CO");
+            JSONObject ctx = new JSONObject(); ctx.put("client", cl);
+            JSONObject pay = new JSONObject(); pay.put("videoId", vid); pay.put("context", ctx);
+            okhttp3.Request req = new okhttp3.Request.Builder().url(api)
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                .header("X-YouTube-Client-Name", "67").header("X-YouTube-Client-Version", "1.20260101.01.00")
+                .header("Origin", origin).header("Referer", origin + String.valueOf((char)47))
+                .header("Cookie", ck).header("Authorization", auth)
+                .post(okhttp3.RequestBody.create(pay.toString(), okhttp3.MediaType.parse("application/json"))).build();
+            okhttp3.Response r = client.newCall(req).execute();
+            if (!r.isSuccessful() || r.body() == null) return false;
+            JSONObject root = new JSONObject(r.body().string());
+            JSONObject sd = root.optJSONObject("streamingData");
+            if (sd == null) return false;
+            JSONObject vd = root.optJSONObject("videoDetails");
+            final String title = vd != null ? vd.optString("title", "YouTube") : "YouTube";
+            JSONArray af = sd.optJSONArray("adaptiveFormats");
+            if (af == null) return false;
+            String bestAudio = ""; int bestBr = -1;
+            lastAudioLabels.clear(); lastAudioUrls.clear();
+            final List<String> labels = new ArrayList<>(), urls = new ArrayList<>();
+            for (int i = 0; i < af.length(); i++) {
+                JSONObject f = af.optJSONObject(i);
+                if (f == null) continue;
+                String u = f.optString("url", ""), mime = f.optString("mimeType", "");
+                if (u.isEmpty()) continue;
+                int br = f.optInt("bitrate", 0);
+                if (mime.startsWith("audio/")) {
+                    lastAudioLabels.add("Audio " + (br / 1000) + "kbps"); lastAudioUrls.add(u);
+                    if (br > bestBr) { bestBr = br; bestAudio = u; }
+                } else if (mime.startsWith("video/")) {
+                    String q = f.optString("qualityLabel", f.optInt("height", 720) + "p") + " (HQ)";
+                    if (!labels.contains(q)) { labels.add(q); urls.add(u); }
                 }
-                final List<String> labels = new ArrayList<>(), urls = new ArrayList<>();
-                for (int i = 0; i < vs.length(); i++) {
-                    JSONObject v = vs.optJSONObject(i);
-                    if (v == null) continue;
-                    String vu = v.optString("url", "");
-                    String q = v.optString("quality", "");
-                    boolean vo = v.optBoolean("videoOnly", true);
-                    if (vu.isEmpty() || q.isEmpty()) continue;
-                    String lbl = vo ? (q + " (HQ)") : q;
-                    if (!labels.contains(lbl)) { labels.add(lbl); urls.add(vu); }
-                }
-                if (!urls.isEmpty()) {
-                    final String fa = bestAudio;
-                    main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, urls, fa); } });
-                    return true;
-                }
-            } catch (Throwable ignored) {}
-        }
+            }
+            if (!urls.isEmpty() && !bestAudio.isEmpty()) {
+                final String fa = bestAudio;
+                main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, urls, fa); } });
+                return true;
+            }
+        } catch (Throwable ignored) {}
         return false;
     }
 
@@ -479,7 +477,7 @@ public class RealYtExtractor {
                 main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, videoUrls, fAudio); } });
             } catch (final Throwable e) {
                 String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
-                if (tryPipedFallback(vid, main, cb)) return;
+                if (tryWebRemixAuth(vid, main, cb)) return;
                 final String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
                 main.post(new Runnable() { public void run() { cb.onError("Error: " + msg); } });
             }
