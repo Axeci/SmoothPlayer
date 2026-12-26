@@ -36,6 +36,118 @@ public class SmartTubeExtractor {
     private static String lastCpn = "";
     private static long lastPingSec = -999L;
 
+    private static final String TV_CID = "861556708454-d6dlm3lh05idd8npek18k6be8b3n686j.apps." + "googleusercontent.com";
+    private static final String TV_CSEC = "SboVngp9SGRvCV3Sq2LdRMxq";
+    private static android.content.Context appCtx;
+    private static volatile String accessToken = "";
+    private static volatile String refreshToken = "";
+    private static volatile long tokenExpiryMs = 0L;
+
+    public interface DeviceCodeCallback {
+        void onCode(String userCode, String verifyUrl, String deviceCode, int intervalSec);
+        void onAuthorized();
+        void onError(String err);
+    }
+
+    public static void bindContext(android.content.Context ctx) {
+        if (ctx != null && appCtx == null) {
+            appCtx = ctx.getApplicationContext();
+            android.content.SharedPreferences sp = appCtx.getSharedPreferences("yt_tv_oauth", 0);
+            accessToken = sp.getString("at", "");
+            refreshToken = sp.getString("rt", "");
+            tokenExpiryMs = sp.getLong("exp", 0L);
+        }
+    }
+
+    public static boolean isSignedIn() {
+        return !refreshToken.isEmpty() || !accessToken.isEmpty();
+    }
+
+    public static void signOut() {
+        accessToken = ""; refreshToken = ""; tokenExpiryMs = 0L;
+        if (appCtx != null) appCtx.getSharedPreferences("yt_tv_oauth", 0).edit().clear().apply();
+    }
+
+    public static String getValidBearer() {
+        if (!accessToken.isEmpty() && System.currentTimeMillis() < tokenExpiryMs - 60000L) return accessToken;
+        if (refreshToken.isEmpty()) return "";
+        try {
+            String body = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&refresh_token=" + java.net.URLEncoder.encode(refreshToken, "UTF-8") + "&grant_type=refresh_token";
+            Request req = new Request.Builder().url("https://oauth2." + "googleapis.com")
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .post(RequestBody.create(body.getBytes("UTF-8"))).build();
+            Response resp = client.newCall(req).execute();
+            if (resp.isSuccessful() && resp.body() != null) {
+                JSONObject j = new JSONObject(resp.body().string());
+                String at = j.optString("access_token", "");
+                long expIn = j.optLong("expires_in", 3500L);
+                if (!at.isEmpty()) {
+                    accessToken = at;
+                    tokenExpiryMs = System.currentTimeMillis() + expIn * 1000L;
+                    if (appCtx != null) appCtx.getSharedPreferences("yt_tv_oauth", 0).edit().putString("at", accessToken).putLong("exp", tokenExpiryMs).apply();
+                    return accessToken;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return accessToken;
+    }
+
+    public static void startDeviceLogin(final DeviceCodeCallback cb) {
+        final Handler main = new Handler(Looper.getMainLooper());
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    String body = "client_id=" + TV_CID + "&scope=" + java.net.URLEncoder.encode("http://gdata." + "youtube.com https://www." + "googleapis.com", "UTF-8");
+                    Request req = new Request.Builder().url("https://accounts." + "google.com")
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .post(RequestBody.create(body.getBytes("UTF-8"))).build();
+                    Response resp = client.newCall(req).execute();
+                    if (!resp.isSuccessful() || resp.body() == null) {
+                        main.post(new Runnable() { public void run() { cb.onError("Error al pedir código TV"); } });
+                        return;
+                    }
+                    JSONObject j = new JSONObject(resp.body().string());
+                    final String devCode = j.optString("device_code", "");
+                    final String userCode = j.optString("user_code", "");
+                    final String vUrl = j.optString("verification_url", "https://www." + "https://youtube.com");
+                    final int interval = Math.max(5, j.optInt("interval", 5));
+                    if (devCode.isEmpty() || userCode.isEmpty()) {
+                        main.post(new Runnable() { public void run() { cb.onError("Código inválido"); } });
+                        return;
+                    }
+                    main.post(new Runnable() { public void run() { cb.onCode(userCode, vUrl, devCode, interval); } });
+
+                    long deadline = System.currentTimeMillis() + 300000L;
+                    while (System.currentTimeMillis() < deadline) {
+                        Thread.sleep(interval * 1000L);
+                        String pBody = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&code=" + java.net.URLEncoder.encode(devCode, "UTF-8") + "&grant_type=http://oauth.net";
+                        Request pReq = new Request.Builder().url("https://oauth2." + "googleapis.com")
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .post(RequestBody.create(pBody.getBytes("UTF-8"))).build();
+                        Response pResp = client.newCall(pReq).execute();
+                        if (pResp.body() != null) {
+                            JSONObject pj = new JSONObject(pResp.body().string());
+                            String at = pj.optString("access_token", "");
+                            String rt = pj.optString("refresh_token", "");
+                            if (!at.isEmpty()) {
+                                accessToken = at;
+                                if (!rt.isEmpty()) refreshToken = rt;
+                                tokenExpiryMs = System.currentTimeMillis() + pj.optLong("expires_in", 3500L) * 1000L;
+                                if (appCtx != null) appCtx.getSharedPreferences("yt_tv_oauth", 0).edit().putString("at", accessToken).putString("rt", refreshToken).putLong("exp", tokenExpiryMs).apply();
+                                main.post(new Runnable() { public void run() { cb.onAuthorized(); } });
+                                return;
+                            }
+                            String err = pj.optString("error", "");
+                            if (!err.isEmpty() && !"authorization_pending".equals(err) && !"slow_down".equals(err)) break;
+                        }
+                    }
+                } catch (Throwable e) {
+                    main.post(new Runnable() { public void run() { cb.onError("Error de conexión"); } });
+                }
+            }
+        }).start();
+    }
+
     private static String ytOrigin() {
         String d = String.valueOf((char) 46);
         return "https://www" + d + "youtube" + d + "com";
@@ -88,7 +200,7 @@ public class SmartTubeExtractor {
                     String u = lastWatchtimeUrl + sep + "ns=yt&el=detailpage&cpn=" + lastCpn + "&ver=2&cmt=" + sec + "&st=" + sec + "&et=" + sec + "&len=" + len + "&state=playing";
                     Request.Builder rb = new Request.Builder().url(u)
                         .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
-                        .header("Origin", origin).header("Referer", origin + "/").header("Cookie", ck);
+                        .header("Origin", origin).header("Referer", origin + "/").header("Cookie", ck != null ? ck : "");
                     if (!auth.isEmpty()) rb.header("Authorization", auth);
                     Response r = client.newCall(rb.build()).execute();
                     r.close();
@@ -113,12 +225,13 @@ public class SmartTubeExtractor {
                 public void run() {
                     try {
                         String origin = ytOrigin();
+                        String bearer = getValidBearer();
                         String ck = CookieManager.getInstance().getCookie(origin);
-                        if (ck == null || ck.isEmpty()) return;
-                        String auth = buildSapisidAuth(ck, origin);
+                        if (bearer.isEmpty() && (ck == null || ck.isEmpty())) return;
+                        String auth = !bearer.isEmpty() ? ("Bearer " + bearer) : buildSapisidAuth(ck, origin);
                         Request.Builder rb = new Request.Builder().url(u)
                             .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
-                            .header("Origin", origin).header("Referer", origin + "/").header("Cookie", ck);
+                            .header("Origin", origin).header("Referer", origin + "/").header("Cookie", ck != null ? ck : "");
                         if (!auth.isEmpty()) rb.header("Authorization", auth);
                         Response r = client.newCall(rb.build()).execute();
                         r.close();
@@ -149,6 +262,48 @@ public class SmartTubeExtractor {
         return cachedVisitorData;
     }
 
+    public static String fetchBrowseJson(String browseId) {
+        try {
+            String origin = ytOrigin();
+            String bearer = getValidBearer();
+            JSONObject cl = new JSONObject();
+            cl.put("clientName", "TVHTML5"); cl.put("clientVersion", "7.20250101.00.00");
+            cl.put("hl", "es"); cl.put("gl", "CO");
+            JSONObject ctx = new JSONObject(); ctx.put("client", cl);
+            JSONObject pay = new JSONObject(); pay.put("context", ctx); pay.put("browseId", browseId);
+            Request.Builder rb = new Request.Builder().url(origin + "/youtubei/v1/browse?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8&prettyPrint=false")
+                .header("User-Agent", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 Chrome/85.0.4183.93 TV Safari/537.36")
+                .header("X-YouTube-Client-Name", "7").header("X-YouTube-Client-Version", "7.20250101.00.00")
+                .header("Content-Type", "application/json")
+                .post(RequestBody.create(pay.toString().getBytes("UTF-8")));
+            if (!bearer.isEmpty()) rb.header("Authorization", "Bearer " + bearer);
+            Response resp = client.newCall(rb.build()).execute();
+            if (!resp.isSuccessful() || resp.body() == null) return "[]";
+            String raw = resp.body().string();
+            JSONArray out = new JSONArray();
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"videoId\"\\s*:\\s*\"([a-zA-Z0-9_-]{11})\"").matcher(raw);
+            while (m.find() && out.length() < 40) {
+                String id = m.group(1);
+                if (!seen.add(id)) continue;
+                int pos = m.start();
+                String win = raw.substring(pos, Math.min(raw.length(), pos + 1600));
+                String title = "Video YouTube";
+                java.util.regex.Matcher mt = java.util.regex.Pattern.compile("\"title\"\\s*:\\s*\\{\\"runs\\"\\s*:\\s*\\[\\{\\"text\\"\\s*:\\s*\"([^\"]+)\"").matcher(win);
+                if (mt.find()) title = mt.group(1);
+                else {
+                    java.util.regex.Matcher mt2 = java.util.regex.Pattern.compile("\"simpleText\"\\s*:\\s*\"([^\"]+)\"").matcher(win);
+                    if (mt2.find()) title = mt2.group(1);
+                }
+                JSONObject item = new JSONObject();
+                item.put("id", id); item.put("title", title); item.put("channel", "YouTube");
+                out.put(item);
+            }
+            return out.toString();
+        } catch (Throwable ignored) {}
+        return "[]";
+    }
+
     public static void extract(final String vid, final Callback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
@@ -157,11 +312,15 @@ public class SmartTubeExtractor {
                 String origin = ytOrigin();
                 String vd = getVisitorData(vid);
                 String ck = CookieManager.getInstance().getCookie(origin);
-                String[][] clients = {
+                String bearer = getValidBearer();
+                String[][] clients = !bearer.isEmpty() ? new String[][] {
+                    {"TVHTML5", "7.20250101.00.00", "7", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 Chrome/85.0.4183.93 TV Safari/537.36", "1"},
+                    {"ANDROID_VR", "1.60.19", "28", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip", "0"},
+                    {"IOS", "20.10.4", "5", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_1 like Mac OS X;)", "0"}
+                } : new String[][] {
                     {"ANDROID_VR", "1.60.19", "28", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip", "0"},
                     {"IOS", "20.10.4", "5", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_1 like Mac OS X;)", "0"},
                     {"TVHTML5", "7.20250101.00.00", "7", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 Chrome/85.0.4183.93 TV Safari/537.36", "1"},
-                    {"WEB_EMBEDDED_PLAYER", "1.20241201.00.00", "56", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "1"},
                     {"ANDROID", "20.10.38", "3", "com.google.android.youtube/20.10.38 (Linux; U; Android 14; en_US) gzip", "0"}
                 };
                 for (String[] c : clients) {
@@ -174,20 +333,12 @@ public class SmartTubeExtractor {
                         else if ("IOS".equals(c[0])) { cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2"); cl.put("osName", "iOS"); cl.put("osVersion", "18.3.1"); }
                         JSONObject ctx = new JSONObject(); ctx.put("client", cl);
                         if ("1".equals(c[4])) {
-                            JSONObject tp = new JSONObject(); tp.put("embedUrl", origin + "/watch?v=" + vid);
-                            ctx.put("thirdParty", tp);
-                        }
-                        JSONObject pay = new JSONObject();
-                        pay.put("videoId", vid); pay.put("context", ctx);
-                        pay.put("contentCheckOk", true); pay.put("racyCheckOk", true);
-                        Request.Builder rb = new Request.Builder().url(origin + "/youtubei/v1/player?prettyPrint=false")
-                            .header("User-Agent", c[3]).header("X-YouTube-Client-Name", c[2])
-                            .header("X-YouTube-Client-Version", c[1]).header("Content-Type", "application/json")
-                            .post(RequestBody.create(pay.toString().getBytes("UTF-8")));
-                        if ("1".equals(c[4]) && ck != null && !ck.isEmpty()) {
-                            rb.header("Cookie", ck);
-                            String auth = buildSapisidAuth(ck, origin);
-                            if (!auth.isEmpty()) rb.header("Authorization", auth);
+                            if (!bearer.isEmpty()) rb.header("Authorization", "Bearer " + bearer);
+                            else if (ck != null && !ck.isEmpty()) {
+                                rb.header("Cookie", ck);
+                                String auth = buildSapisidAuth(ck, origin);
+                                if (!auth.isEmpty()) rb.header("Authorization", auth);
+                            }
                         }
                         Response resp = client.newCall(rb.build()).execute();
                         if (!resp.isSuccessful() || resp.body() == null) continue;
