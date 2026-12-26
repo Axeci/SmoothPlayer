@@ -251,9 +251,15 @@ public class RealYtExtractor {
                 try {
                     String s = String.valueOf((char)47), d = String.valueOf((char)46); String url = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "youtubei" + s + "v1" + s + ep + "?prettyPrint=false";
                     JSONObject cl = new JSONObject();
-                    cl.put("clientName", "ANDROID");
-                    cl.put("clientVersion", "19.09.37");
-                    cl.put("androidSdkVersion", 30);
+                    boolean signed = isSignedIn(null);
+                    if (signed) {
+                        cl.put("clientName", "WEB");
+                        cl.put("clientVersion", "2.20250101.00.00");
+                    } else {
+                        cl.put("clientName", "ANDROID");
+                        cl.put("clientVersion", "19.09.37");
+                        cl.put("androidSdkVersion", 30);
+                    }
                     cl.put("hl", "es");
                     cl.put("gl", "CO");
                     JSONObject ctx = new JSONObject();
@@ -267,7 +273,7 @@ public class RealYtExtractor {
                     String origin = "https:" + s + s + "www" + d + "youtube" + d + "com";
                     okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url).header("Origin", origin).header("X-Origin", origin);
                     if (!auth.isEmpty()) rb.header("Authorization", auth)
-                        .header("User-Agent", "com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip").header("X-YouTube-Client-Name", "3").header("X-YouTube-Client-Version", "19.09.37")
+                        .header("User-Agent", signed ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" : "com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip").header("X-YouTube-Client-Name", signed ? "1" : "3").header("X-YouTube-Client-Version", signed ? "2.20250101.00.00" : "19.09.37")
                         .header("Content-Type", "application/json")
                         .post(RequestBody.create(body.toString(), MediaType.parse("application/json; charset=utf-8")));
                     try {
