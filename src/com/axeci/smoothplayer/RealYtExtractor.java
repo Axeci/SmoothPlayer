@@ -364,6 +364,14 @@ public class RealYtExtractor {
         return sb.toString().trim();
     }
 
+    private static String fixStreamUrl(String vid, String u) {
+        if (u == null || u.isEmpty()) return "";
+        try {
+            if (!initialized) init();
+            return org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated(vid, u);
+        } catch (Throwable e) { return u; }
+    }
+
     public static void extract(final String videoIdOrUrl, final Callback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() { public void run() {
@@ -408,7 +416,7 @@ public class RealYtExtractor {
                     if (fmts != null) {
                         for (int i = 0; i < fmts.length(); i++) {
                             JSONObject f = fmts.optJSONObject(i);
-                            String u = f != null ? f.optString("url", "") : "";
+                            String u = fixStreamUrl(vid, f != null ? f.optString("url", "") : "");
                             if (!u.isEmpty()) {
                                 String q = f.optString("qualityLabel", "360p");
                                 if (!labels.contains(q)) { labels.add(q); urls.add(u); }
@@ -420,7 +428,7 @@ public class RealYtExtractor {
                         for (int i = 0; i < af.length(); i++) {
                             JSONObject f = af.optJSONObject(i);
                             if (f == null) continue;
-                            String u = f.optString("url", ""), mime = f.optString("mimeType", "");
+                            String u = fixStreamUrl(vid, f.optString("url", "")), mime = f.optString("mimeType", "");
                             if (u.isEmpty()) continue;
                             int br = f.optInt("bitrate", 0);
                             if (mime.startsWith("audio/")) {
