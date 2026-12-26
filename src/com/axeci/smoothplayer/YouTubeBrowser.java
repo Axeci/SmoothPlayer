@@ -338,15 +338,8 @@ public class YouTubeBrowser extends FrameLayout {
                 setVisibility(View.VISIBLE);
                 Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : Lang.t("auto_4538a9cb"), Toast.LENGTH_SHORT).show();
             }
-                                                            }
+        });
                                                         }
-                                    }
-                                });
-                            }
-                        }, 4200);
-                    }
-                });
-            }
 
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent event) {
