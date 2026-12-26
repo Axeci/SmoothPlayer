@@ -360,11 +360,67 @@ public class RealYtExtractor {
     public static void extract(final String videoIdOrUrl, final Callback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() { public void run() {
-            client.connectionPool().evictAll();
-            String s = String.valueOf((char)47), d = String.valueOf((char)46);
-            String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
-            if (tryInnerTube(vid, hasHardwareAv1(), main, cb, d, s)) return;
-            main.post(new Runnable() { public void run() { cb.onError("No se pudo extraer el video (" + lastErr + ")"); } });
+            try {
+                if (!initialized) init();
+                String s = String.valueOf((char)47), d = String.valueOf((char)46);
+                String url = videoIdOrUrl.startsWith("http") ? videoIdOrUrl : ("https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + videoIdOrUrl);
+                StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, url);
+                final String title = info.getName() != null ? info.getName() : "YouTube";
+
+                lastAudioLabels.clear(); lastAudioUrls.clear();
+                String bestAudio = "";
+                int bestBitrate = -1;
+                List<AudioStream> audios = info.getAudioStreams();
+                if (audios != null) {
+                    for (AudioStream a : audios) {
+                        String u = a.getContent();
+                        if (u == null || u.isEmpty()) continue;
+                        int br = a.getAverageBitrate();
+                        String lbl = (a.getFormat() != null ? a.getFormat().getName() : "Audio") + (br > 0 ? (" " + (br / 1000) + "kbps") : "");
+                        lastAudioLabels.add(lbl); lastAudioUrls.add(u);
+                        if (br > bestBitrate) { bestBitrate = br; bestAudio = u; }
+                    }
+                }
+
+                lastSubLabels.clear(); lastSubUrls.clear();
+                try {
+                    List<SubtitlesStream> subs = info.getSubtitlesDefault();
+                    if (subs != null) {
+                        for (SubtitlesStream sub : subs) {
+                            String su = sub.getContent();
+                            if (su == null || su.isEmpty()) continue;
+                            String sl = sub.getDisplayLanguageName() != null ? sub.getDisplayLanguageName() : sub.getLanguageTag();
+                            if (!lastSubLabels.contains(sl)) { lastSubLabels.add(sl); lastSubUrls.add(su); }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+
+                final List<String> labels = new ArrayList<>(), videoUrls = new ArrayList<>();
+                List<VideoStream> muxed = info.getVideoStreams();
+                if (muxed != null) {
+                    for (VideoStream v : muxed) {
+                        String u = v.getContent();
+                        if (u == null || u.isEmpty()) continue;
+                        String res = v.getResolution() != null ? v.getResolution() : "720p";
+                        if (!labels.contains(res)) { labels.add(res); videoUrls.add(u); }
+                    }
+                }
+                List<VideoStream> videoOnly = info.getVideoOnlyStreams();
+                if (videoOnly != null) {
+                    for (VideoStream v : videoOnly) {
+                        String u = v.getContent();
+                        if (u == null || u.isEmpty()) continue;
+                        String res = (v.getResolution() != null ? v.getResolution() : "1080p") + " (HQ)";
+                        if (!labels.contains(res)) { labels.add(res); videoUrls.add(u); }
+                    }
+                }
+                if (videoUrls.isEmpty()) throw new IOException("Sin streams disponibles");
+                final String fAudio = bestAudio;
+                main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, videoUrls, fAudio); } });
+            } catch (final Throwable e) {
+                final String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                main.post(new Runnable() { public void run() { cb.onError("Error: " + msg); } });
+            }
         }}).start();
     }
 }
