@@ -56,6 +56,8 @@ public class SmartTubeExtractor {
             accessToken = sp.getString("at", "");
             refreshToken = sp.getString("rt", "");
             tokenExpiryMs = sp.getLong("exp", 0L);
+            String pendingDev = sp.getString("pending_dev", "");
+            if (accessToken.isEmpty() && !pendingDev.isEmpty()) resumePendingLogin(pendingDev);
         }
     }
 
@@ -92,6 +94,41 @@ public class SmartTubeExtractor {
         return accessToken;
     }
 
+    public static void resumePendingLogin(final String devCode) {
+        if (devCode == null || devCode.isEmpty()) return;
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    for (int i = 0; i < 24; i++) {
+                        String pBody = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&code=" + java.net.URLEncoder.encode(devCode, "UTF-8") + "&grant_type=http://oauth." + "net/grant_type/device/1.0";
+                        Request pReq = new Request.Builder().url("https://oauth2." + "googleapis.com" + "/token")
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .post(RequestBody.create(pBody.getBytes("UTF-8"))).build();
+                        Response pResp = client.newCall(pReq).execute();
+                        if (pResp.body() != null) {
+                            JSONObject pj = new JSONObject(pResp.body().string());
+                            String at = pj.optString("access_token", "");
+                            String rt = pj.optString("refresh_token", "");
+                            if (!at.isEmpty()) {
+                                accessToken = at;
+                                if (!rt.isEmpty()) refreshToken = rt;
+                                tokenExpiryMs = System.currentTimeMillis() + pj.optLong("expires_in", 3500L) * 1000L;
+                                if (appCtx != null) appCtx.getSharedPreferences("yt_tv_oauth", 0).edit().remove("pending_dev").remove("pending_dev").putString("at", accessToken).putString("rt", refreshToken).putLong("exp", tokenExpiryMs).apply();
+                                return;
+                            }
+                            String err = pj.optString("error", "");
+                            if (!err.isEmpty() && !"authorization_pending".equals(err) && !"slow_down".equals(err)) {
+                                if (appCtx != null) appCtx.getSharedPreferences("yt_tv_oauth", 0).edit().remove("pending_dev").apply();
+                                return;
+                            }
+                        }
+                        Thread.sleep(5000L);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }).start();
+    }
+
     public static void startDeviceLogin(final DeviceCodeCallback cb) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
@@ -115,12 +152,13 @@ public class SmartTubeExtractor {
                         main.post(new Runnable() { public void run() { cb.onError("Código inválido"); } });
                         return;
                     }
+                    if (appCtx != null) appCtx.getSharedPreferences("yt_tv_oauth", 0).edit().putString("pending_dev", devCode).apply();
                     main.post(new Runnable() { public void run() { cb.onCode(userCode, vUrl, devCode, interval); } });
 
                     long deadline = System.currentTimeMillis() + 300000L;
                     while (System.currentTimeMillis() < deadline) {
                         Thread.sleep(interval * 1000L);
-                        String pBody = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&code=" + java.net.URLEncoder.encode(devCode, "UTF-8") + "&grant_type=http://oauth.net";
+                        String pBody = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&code=" + java.net.URLEncoder.encode(devCode, "UTF-8") + "&grant_type=http://oauth." + "net/grant_type/device/1.0";
                         Request pReq = new Request.Builder().url("https://oauth2." + "googleapis.com" + "/token")
                             .header("Content-Type", "application/x-www-form-urlencoded")
                             .post(RequestBody.create(pBody.getBytes("UTF-8"))).build();
