@@ -73,7 +73,7 @@ public class SmartTubeExtractor {
         if (refreshToken.isEmpty()) return "";
         try {
             String body = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&refresh_token=" + java.net.URLEncoder.encode(refreshToken, "UTF-8") + "&grant_type=refresh_token";
-            Request req = new Request.Builder().url("https://oauth2." + "https://googleapis.com")
+            Request req = new Request.Builder().url("https://oauth2." + "googleapis.com")
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .post(RequestBody.create(body.getBytes("UTF-8"))).build();
             Response resp = client.newCall(req).execute();
@@ -97,8 +97,8 @@ public class SmartTubeExtractor {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    String body = "client_id=" + TV_CID + "&scope=" + java.net.URLEncoder.encode("http://gdata." + "youtube.com https://www." + "https://googleapis.com", "UTF-8");
-                    Request req = new Request.Builder().url("https://accounts." + "https://google.com")
+                    String body = "client_id=" + TV_CID + "&scope=" + java.net.URLEncoder.encode("http://gdata." + "youtube.com https://www." + "googleapis.com", "UTF-8");
+                    Request req = new Request.Builder().url("https://accounts." + "google.com")
                         .header("Content-Type", "application/x-www-form-urlencoded")
                         .post(RequestBody.create(body.getBytes("UTF-8"))).build();
                     Response resp = client.newCall(req).execute();
@@ -109,7 +109,7 @@ public class SmartTubeExtractor {
                     JSONObject j = new JSONObject(resp.body().string());
                     final String devCode = j.optString("device_code", "");
                     final String userCode = j.optString("user_code", "");
-                    final String vUrl = j.optString("verification_url", "https://www." + "https://youtube.com");
+                    final String vUrl = j.optString("verification_url", "https://www." + "youtube.com");
                     final int interval = Math.max(5, j.optInt("interval", 5));
                     if (devCode.isEmpty() || userCode.isEmpty()) {
                         main.post(new Runnable() { public void run() { cb.onError("Código inválido"); } });
@@ -121,7 +121,7 @@ public class SmartTubeExtractor {
                     while (System.currentTimeMillis() < deadline) {
                         Thread.sleep(interval * 1000L);
                         String pBody = "client_id=" + TV_CID + "&client_secret=" + TV_CSEC + "&code=" + java.net.URLEncoder.encode(devCode, "UTF-8") + "&grant_type=http://oauth.net";
-                        Request pReq = new Request.Builder().url("https://oauth2." + "https://googleapis.com")
+                        Request pReq = new Request.Builder().url("https://oauth2." + "googleapis.com")
                             .header("Content-Type", "application/x-www-form-urlencoded")
                             .post(RequestBody.create(pBody.getBytes("UTF-8"))).build();
                         Response pResp = client.newCall(pReq).execute();
@@ -289,7 +289,7 @@ public class SmartTubeExtractor {
                 int pos = m.start();
                 String win = raw.substring(pos, Math.min(raw.length(), pos + 1600));
                 String title = "Video YouTube";
-                java.util.regex.Matcher mt = java.util.regex.Pattern.compile("text\":\s*\"([^\"]+)\"").matcher(win);
+                int k = win.indexOf((char)34 + "text" + (char)34); if (k != -1) { int q1 = win.indexOf((char)34, k + 6); int q2 = q1 != -1 ? win.indexOf((char)34, q1 + 1) : -1; if (q2 > q1) title = win.substring(q1 + 1, q2); }
                 if (mt.find()) title = mt.group(1);
                 else {
                     java.util.regex.Matcher mt2 = java.util.regex.Pattern.compile("\"simpleText\"\\s*:\\s*\"([^\"]+)\"").matcher(win);

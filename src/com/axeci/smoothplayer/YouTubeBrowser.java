@@ -464,7 +464,7 @@ public class YouTubeBrowser extends FrameLayout {
                     new Thread(new Runnable() {
                         public void run() {
                             try {
-                                String qrApi = "https://api." + "https://qrserver.com" + java.net.URLEncoder.encode(fullUrl, "UTF-8");
+                                String qrApi = "https://api." + "qrserver.com" + java.net.URLEncoder.encode(fullUrl, "UTF-8");
                                 final Bitmap bmp = fetchThumb(qrApi);
                                 if (bmp != null) post(new Runnable() { public void run() { qrImg.setImageBitmap(bmp); } });
                             } catch (Throwable ignored) {}
