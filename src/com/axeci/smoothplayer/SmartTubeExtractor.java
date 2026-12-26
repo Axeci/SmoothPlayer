@@ -332,6 +332,17 @@ public class SmartTubeExtractor {
                         else if ("IOS".equals(c[0])) { cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2"); cl.put("osName", "iOS"); cl.put("osVersion", "18.3.1"); }
                         JSONObject ctx = new JSONObject(); ctx.put("client", cl);
                         if ("1".equals(c[4])) {
+                            JSONObject tp = new JSONObject(); tp.put("embedUrl", origin + "/watch?v=" + vid);
+                            ctx.put("thirdParty", tp);
+                        }
+                        JSONObject pay = new JSONObject();
+                        pay.put("videoId", vid); pay.put("context", ctx);
+                        pay.put("contentCheckOk", true); pay.put("racyCheckOk", true);
+                        Request.Builder rb = new Request.Builder().url(origin + "/youtubei/v1/player?key=AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8&prettyPrint=false")
+                            .header("User-Agent", c[3]).header("X-YouTube-Client-Name", c[2])
+                            .header("X-YouTube-Client-Version", c[1]).header("Content-Type", "application/json")
+                            .post(RequestBody.create(pay.toString().getBytes("UTF-8")));
+                        if ("1".equals(c[4])) {
                             if (!bearer.isEmpty()) rb.header("Authorization", "Bearer " + bearer);
                             else if (ck != null && !ck.isEmpty()) {
                                 rb.header("Cookie", ck);
