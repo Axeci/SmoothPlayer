@@ -190,6 +190,102 @@ public class RealYtExtractor {
         return false;
     }
 
+    public static class FeedItem {
+        public String id, title, channel, thumb;
+    }
+    public interface FeedCallback {
+        void onFeed(List<FeedItem> items, String nextContinuation);
+        void onError(String err);
+    }
+    public static void loadFeed(String continuation, FeedCallback cb) {
+        queryInnerTubeFeed("browse", "FEwhat_to_watch", null, continuation, cb);
+    }
+    public static void searchFeed(String query, String continuation, FeedCallback cb) {
+        queryInnerTubeFeed("search", null, query, continuation, cb);
+    }
+    private static void queryInnerTubeFeed(final String ep, final String browseId, final String query, final String cont, final FeedCallback cb) {
+        final Handler main = new Handler(Looper.getMainLooper());
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    String url = "https://youtube.com" + ep + "?prettyPrint=false";
+                    JSONObject cl = new JSONObject();
+                    cl.put("clientName", "WEB");
+                    cl.put("clientVersion", "2.20250101.00.00");
+                    cl.put("hl", "es");
+                    cl.put("gl", "CO");
+                    JSONObject ctx = new JSONObject();
+                    ctx.put("client", cl);
+                    JSONObject body = new JSONObject();
+                    body.put("context", ctx);
+                    if (cont != null && !cont.isEmpty()) body.put("continuation", cont);
+                    else if (browseId != null) body.put("browseId", browseId);
+                    else if (query != null) body.put("query", query);
+                    Request.Builder rb = new Request.Builder().url(url)
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                        .header("Content-Type", "application/json")
+                        .post(RequestBody.create(body.toString(), MediaType.parse("application/json; charset=utf-8")));
+                    try {
+                        String ck = CookieManager.getInstance().getCookie("https://youtube.com");
+                        if (ck != null && !ck.isEmpty()) rb.header("Cookie", ck);
+                    } catch (Throwable ignored) {}
+                    Response r = client.newCall(rb.build()).execute();
+                    if (!r.isSuccessful() || r.body() == null) throw new IOException("HTTP " + r.code());
+                    String raw = r.body().string();
+                    final List<FeedItem> out = new ArrayList<>();
+                    final String[] nextCont = new String[]{""};
+                    parseVideoRenderers(new JSONObject(raw), out, nextCont, new HashSet<String>());
+                    main.post(new Runnable() { public void run() { cb.onFeed(out, nextCont[0]); } });
+                } catch (final Throwable e) {
+                    main.post(new Runnable() { public void run() { cb.onError(e.getMessage() != null ? e.getMessage() : "Error InnerTube"); } });
+                }
+            }
+        }).start();
+    }
+    private static void parseVideoRenderers(Object node, List<FeedItem> out, String[] nextCont, Set<String> seen) {
+        if (node instanceof JSONObject) {
+            JSONObject obj = (JSONObject) node;
+            if (obj.has("videoRenderer")) {
+                JSONObject vr = obj.optJSONObject("videoRenderer");
+                if (vr != null) {
+                    String vid = vr.optString("videoId", "");
+                    if (!vid.isEmpty() && !seen.contains(vid)) {
+                        seen.add(vid);
+                        FeedItem it = new FeedItem();
+                        it.id = vid;
+                        it.title = readRuns(vr.optJSONObject("title"));
+                        it.channel = readRuns(vr.optJSONObject("ownerText"));
+                        if (it.channel.isEmpty()) it.channel = readRuns(vr.optJSONObject("longBylineText"));
+                        if (it.channel.isEmpty()) it.channel = "YouTube";
+                        it.thumb = "https://ytimg.com" + vid + "/hqdefault.jpg";
+                        if (!it.title.isEmpty()) out.add(it);
+                    }
+                }
+            }
+            if (nextCont[0].isEmpty() && obj.has("continuationCommand")) {
+                JSONObject cc = obj.optJSONObject("continuationCommand");
+                if (cc != null) nextCont[0] = cc.optString("token", "");
+            }
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) parseVideoRenderers(obj.opt(keys.next()), out, nextCont, seen);
+        } else if (node instanceof JSONArray) {
+            JSONArray arr = (JSONArray) node;
+            for (int i = 0; i < arr.length(); i++) parseVideoRenderers(arr.opt(i), out, nextCont, seen);
+        }
+    }
+    private static String readRuns(JSONObject o) {
+        if (o == null) return "";
+        if (o.has("simpleText")) return o.optString("simpleText", "").trim();
+        JSONArray runs = o.optJSONArray("runs");
+        if (runs == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < runs.length(); i++) {
+            JSONObject r = runs.optJSONObject(i);
+            if (r != null) sb.append(r.optString("text", ""));
+        }
+        return sb.toString().trim();
+    }
+
     public static void extract(final String videoIdOrUrl, final Callback cb) { extractInternal(videoIdOrUrl, cb, true); }
     private static void extractInternal(final String videoIdOrUrl, final Callback cb, final boolean canRetry) {
         final Handler main = new Handler(Looper.getMainLooper());
