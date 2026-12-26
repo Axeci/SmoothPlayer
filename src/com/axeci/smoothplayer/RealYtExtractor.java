@@ -115,7 +115,7 @@ public class RealYtExtractor {
                     .header("Referer", "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid)
                     .header("Content-Type", "application/json")
                     .post(RequestBody.create(pay.toString().getBytes("UTF-8")));
-                if (ck != null && !ck.isEmpty()) rb.header("Cookie", ck);
+                if (ck != null && !ck.isEmpty() && c[0].contains("WEB")) { rb.header("Cookie", ck); String a = buildSapisidAuth(); if (!a.isEmpty()) rb.header("Authorization", a); }
                 okhttp3.Response resp = client.newCall(rb.build()).execute();
                 if (!resp.isSuccessful() || resp.body() == null) continue;
                 JSONObject root = new JSONObject(resp.body().string());
@@ -296,6 +296,26 @@ public class RealYtExtractor {
     private static void parseVideoRenderers(Object node, List<FeedItem> out, String[] nextCont, Set<String> seen) {
         if (node instanceof JSONObject) {
             JSONObject obj = (JSONObject) node;
+            if (obj.has("lockupViewModel")) {
+                JSONObject lv = obj.optJSONObject("lockupViewModel");
+                if (lv != null) {
+                    String vid = lv.optString("contentId", "");
+                    if (vid.length() == 11 && !seen.contains(vid)) {
+                        JSONObject meta = lv.optJSONObject("metadata");
+                        JSONObject lmv = meta != null ? meta.optJSONObject("lockupMetadataViewModel") : null;
+                        JSONObject ttl = lmv != null ? lmv.optJSONObject("title") : null;
+                        String title = ttl != null ? ttl.optString("content", "").trim() : "";
+                        if (!title.isEmpty()) {
+                            seen.add(vid);
+                            FeedItem it = new FeedItem();
+                            it.id = vid; it.title = title; it.channel = "YouTube";
+                            String s2 = String.valueOf((char)47), d2 = String.valueOf((char)46);
+                            it.thumb = "https:" + s2 + s2 + "i" + d2 + "ytimg" + d2 + "com" + s2 + "vi" + s2 + vid + s2 + "hqdefault" + d2 + "jpg";
+                            out.add(it);
+                        }
+                    }
+                }
+            }
             if (obj.has("videoRenderer")) {
                 JSONObject vr = obj.optJSONObject("videoRenderer");
                 if (vr != null) {
