@@ -340,10 +340,6 @@ public class YouTubeBrowser extends FrameLayout {
             }
                                                             }
                                                         }
-                                                    });
-                                                }
-                                            }, 4200);
-                                        }
                                     }
                                 });
                             }
