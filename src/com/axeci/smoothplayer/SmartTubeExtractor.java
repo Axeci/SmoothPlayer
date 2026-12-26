@@ -113,7 +113,8 @@ public class SmartTubeExtractor {
                                 accessToken = at;
                                 if (!rt.isEmpty()) refreshToken = rt;
                                 tokenExpiryMs = System.currentTimeMillis() + pj.optLong("expires_in", 3500L) * 1000L;
-                                if (appCtx != null) appCtx.getSharedPreferences("yt_tv_oauth", 0).edit().remove("pending_dev").remove("pending_dev").putString("at", accessToken).putString("rt", refreshToken).putLong("exp", tokenExpiryMs).apply();
+                                if (appCtx != null) appCtx.getSharedPreferences("yt_tv_oauth", 0).edit().remove("pending_dev").putString("at", accessToken).putString("rt", refreshToken).putLong("exp", tokenExpiryMs).apply();
+                                if (appCtx != null) new Handler(Looper.getMainLooper()).post(new Runnable() { public void run() { android.widget.Toast.makeText(appCtx, "Sesión iniciada correctamente", android.widget.Toast.LENGTH_LONG).show(); } });
                                 return;
                             }
                             String err = pj.optString("error", "");
@@ -176,7 +177,7 @@ public class SmartTubeExtractor {
                                 return;
                             }
                             String err = pj.optString("error", "");
-                            if (!err.isEmpty() && !"authorization_pending".equals(err) && !"slow_down".equals(err)) break;
+                            if (!err.isEmpty() && !"authorization_pending".equals(err) && !"slow_down".equals(err)) { final String eMsg = err; main.post(new Runnable() { public void run() { cb.onError("OAuth: " + eMsg); } }); return; }
                         }
                     }
                 } catch (Throwable e) {
