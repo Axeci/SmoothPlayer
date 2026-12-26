@@ -208,7 +208,7 @@ public class RealYtExtractor {
                     .header("Referer", "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid)
                     .header("Content-Type", "application/json")
                     .post(RequestBody.create(pay.toString().getBytes("UTF-8")));
-                if (ck != null && !ck.isEmpty()) rb.header("Cookie", ck);
+                if (ck != null && !ck.isEmpty()) { rb.header("Cookie", ck); String auth = buildSapisidAuth(ck, "https:" + s + s + "www" + d + "youtube" + d + "com"); if (!auth.isEmpty()) rb.header("Authorization", auth); }
                 okhttp3.Response resp = client.newCall(rb.build()).execute();
                 if (!resp.isSuccessful() || resp.body() == null) continue;
                 JSONObject root = new JSONObject(resp.body().string());
@@ -255,6 +255,7 @@ public class RealYtExtractor {
                             int br = f.optInt("bitrate", 0);
                             if (m.contains("mp4a") && br >= bestBr) { bestAudio = u; bestBr = br; }
                             else if (bestAudio.isEmpty()) bestAudio = u;
+                        JSONObject at = f.optJSONObject("audioTrack"); String aName = at != null ? at.optString("displayName", "") : ""; if (aName.isEmpty()) aName = (m.contains("mp4a") ? "AAC " : "Opus ") + (br / 1000) + " kbps"; if (!lastAudioLabels.contains(aName)) { lastAudioLabels.add(aName); lastAudioUrls.add(u); }
                         }
                     }
                     for (int i = 0; i < ad.length(); i++) {
@@ -274,6 +275,7 @@ public class RealYtExtractor {
                 }
                 if (!hls.isEmpty()) { labels.add("Auto HD (HLS)"); vUrls.add(hls); }
                 if (!vUrls.isEmpty()) {
+                    captureAndPingHistory(root);
                     final String fa = bestAudio;
                     main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, vUrls, fa); } });
                     return true;
@@ -294,7 +296,8 @@ public class RealYtExtractor {
                 String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
                 String fullUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid;
 
-                // Intento 1: NewPipeExtractor oficial
+                if (tryInnerTube(vid, hasHardwareAv1(), main, cb, d, s)) return;
+                // Intento 2: NewPipeExtractor respaldo
                 try {
                     init();
                     StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, fullUrl);
