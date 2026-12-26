@@ -153,6 +153,7 @@ public class SmartTubeExtractor {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
             public void run() {
+                String lastFail = "No stream";
                 String origin = ytOrigin();
                 String vd = getVisitorData(vid);
                 String ck = CookieManager.getInstance().getCookie(origin);
