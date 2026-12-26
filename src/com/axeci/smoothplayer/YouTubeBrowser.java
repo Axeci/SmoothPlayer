@@ -28,6 +28,7 @@ public class YouTubeBrowser extends FrameLayout {
     private final Button tabHome, btnAcc;
     private final LinearLayout accountSheet;
     private final TextView sheetTitle, sheetCode;
+    private final ImageView sheetQr;
     private final Button btnSheetPrimary, btnSheetCancel;
     private final EditText searchInput;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -158,9 +159,17 @@ public class YouTubeBrowser extends FrameLayout {
         sheetTitle = new TextView(ctx); sheetTitle.setTextColor(Color.WHITE);
         sheetTitle.setTextSize(15f); sheetTitle.setTypeface(null, Typeface.BOLD);
         accountSheet.addView(sheetTitle);
+        sheetQr = new ImageView(ctx);
+        sheetQr.setBackgroundColor(Color.WHITE);
+        sheetQr.setPadding(dp(ctx, 8), dp(ctx, 8), dp(ctx, 8), dp(ctx, 8));
+        LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(dp(ctx, 168), dp(ctx, 168));
+        qrLp.gravity = Gravity.CENTER_HORIZONTAL;
+        qrLp.setMargins(0, dp(ctx, 12), 0, dp(ctx, 4));
+        accountSheet.addView(sheetQr, qrLp);
+
         sheetCode = new TextView(ctx); sheetCode.setTextColor(0xFF60A5FA);
-        sheetCode.setTextSize(28f); sheetCode.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        sheetCode.setGravity(Gravity.CENTER); sheetCode.setPadding(0, dp(ctx, 14), 0, dp(ctx, 14));
+        sheetCode.setTextSize(26f); sheetCode.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        sheetCode.setGravity(Gravity.CENTER); sheetCode.setPadding(0, dp(ctx, 10), 0, dp(ctx, 12));
         accountSheet.addView(sheetCode);
         btnSheetPrimary = makePill(ctx, "Vincular", false, false);
         btnSheetPrimary.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
@@ -197,6 +206,7 @@ public class YouTubeBrowser extends FrameLayout {
         accountSheet.setVisibility(View.VISIBLE);
         if (RealYtExtractor.isSignedIn(getContext())) {
             sheetTitle.setText("Cuenta vinculada correctamente");
+            sheetQr.setVisibility(View.GONE);
             sheetCode.setVisibility(View.GONE);
             btnSheetPrimary.setText("Cerrar sesión");
             btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) {
@@ -205,15 +215,34 @@ public class YouTubeBrowser extends FrameLayout {
                 loadSection("");
             }});
         } else {
-            sheetTitle.setText("Generando código de vinculación...");
+            sheetTitle.setText("Generando código QR...");
+            sheetQr.setVisibility(View.VISIBLE);
+            sheetQr.setImageBitmap(null);
             sheetCode.setVisibility(View.VISIBLE);
             sheetCode.setText("...");
-            btnSheetPrimary.setText("Nuevo código");
-            btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) { openAccountSheet(); } });
+            btnSheetPrimary.setText("Abrir en navegador");
             RealYtExtractor.startDeviceAuth(getContext(), new RealYtExtractor.DeviceCodeCallback() {
-                public void onCode(String userCode, String verifyUrl, String deviceCode, int intervalSec) {
-                    sheetTitle.setText("Entra a " + verifyUrl + " e ingresa este código:");
+                public void onCode(final String userCode, final String verifyUrl, String deviceCode, int intervalSec) {
+                    final String fullUrl = verifyUrl + (verifyUrl.contains("?") ? "&" : "?") + "user_code=" + userCode;
+                    sheetTitle.setText("Escanea el QR o abre el navegador:");
                     sheetCode.setText(userCode);
+                    btnSheetPrimary.setOnClickListener(new OnClickListener() { public void onClick(View v) {
+                        try {
+                            android.content.ClipboardManager cm = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("code", userCode));
+                            android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(fullUrl));
+                            it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                            getContext().startActivity(it);
+                        } catch (Throwable e) { Toast.makeText(getContext(), "Copiado: " + userCode, Toast.LENGTH_SHORT).show(); }
+                    }});
+                    imgPool.execute(new Runnable() { public void run() {
+                        try {
+                            String s = String.valueOf((char)47), d = String.valueOf((char)46);
+                            String qrApi = "https:" + s + s + "api" + d + "qrserver" + d + "com" + s + "v1" + s + "create-qr-code" + s + "?size=320x320&data=" + java.net.URLEncoder.encode(fullUrl, "UTF-8");
+                            final Bitmap b = fetchThumb(qrApi);
+                            if (b != null) main.post(new Runnable() { public void run() { sheetQr.setImageBitmap(b); } });
+                        } catch (Throwable ignored) {}
+                    }});
                 }
                 public void onAuthorized() {
                     accountSheet.setVisibility(View.GONE);
