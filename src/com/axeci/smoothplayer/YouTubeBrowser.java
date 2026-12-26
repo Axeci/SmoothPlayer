@@ -175,6 +175,15 @@ public class YouTubeBrowser extends FrameLayout {
         btnSheetPrimary.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
         if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetPrimary, ctx);
         accountSheet.addView(btnSheetPrimary, new LinearLayout.LayoutParams(-1, dp(ctx, 44)));
+        Button btnConfirm = makePill(ctx, "Ya acepté en el navegador", false, false);
+        btnConfirm.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
+        if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnConfirm, ctx);
+        btnConfirm.setOnClickListener(new OnClickListener() { public void onClick(View v) {
+            sheetCode.setText("Verificando...");
+            RealYtExtractor.checkPendingAuthNow(getContext());
+        }});
+        LinearLayout.LayoutParams cfLp = new LinearLayout.LayoutParams(-1, dp(ctx, 42)); cfLp.setMargins(0, dp(ctx, 10), 0, 0);
+        accountSheet.addView(btnConfirm, cfLp);
         btnSheetCancel = makePill(ctx, "Cerrar", false, false);
         btnSheetCancel.setBackground(LiquidGlass.panelBgTinted(18, ctx, 0x4D1322));
         if (NativeEngine.isTvProfile()) LiquidGlass.enableTvFocus(btnSheetCancel, ctx);

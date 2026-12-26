@@ -1236,6 +1236,6 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); if (engine != null) engine.pause(); glView.onPause(); }
     @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); glView.postDelayed(new Runnable(){public void run(){applyScreenScale(scaleMode);}}, 100); }
-    @Override protected void onResume() { super.onResume(); glView.onResume(); if (autoResume && engine != null) { engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } }
+    @Override protected void onResume() { super.onResume(); RealYtExtractor.checkPendingAuthNow(this); glView.onResume(); if (autoResume && engine != null) { engine.play(); if (btnPlay != null) btnPlay.setText("❚❚"); } }
     @Override protected void onDestroy() { super.onDestroy(); handler.removeCallbacks(tick); if (engine != null) engine.release(); }
 }
