@@ -332,27 +332,11 @@ public class YouTubeBrowser extends FrameLayout {
                 else if (idx1080_60 != -1) defIdx = idx1080_60;
                 else if (idxMaxBelow != -1) defIdx = idxMaxBelow;
                 if (callback != null) callback.onStream(combinedUrls.get(defIdx), title, labels, combinedUrls);
-            }
             public void onError(final String err) {
-                        engineWeb.loadUrl(ytBase() + "/embed/" + id + "?autoplay=1&playsinline=1");
-                        main.postDelayed(new Runnable() {
-                            public void run() {
-                                engineWeb.evaluateJavascript("(function(){var b=document.querySelector('.ytp-large-play-button');if(b)b.click();var v=document.querySelector('video');if(v){v.muted=true;v.pause();}if(v){v.muted=true;v.play().catch(function(){});return v.currentSrc||v.src||'';}return '';})();", new android.webkit.ValueCallback<String>() {
-                                    public void onReceiveValue(String val) {
-                                        String u = val == null ? "" : val.replace("\"", "").trim();
-                                        if (u.startsWith("http") && callback != null) {
-                                            callback.onStream(u, t, Arrays.asList("Auto (TV)"), Arrays.asList(u));
-                                        } else {
-                                            main.postDelayed(new Runnable() {
-                                                public void run() {
-                                                    engineWeb.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){v.muted=true;v.pause();}return v?(v.currentSrc||v.src):'';})();", new android.webkit.ValueCallback<String>() {
-                                                        public void onReceiveValue(String v2) {
-                                                            String u2 = v2 == null ? "" : v2.replace("\"", "").trim();
-                                                            if (u2.startsWith("http") && callback != null) {
-                                                                callback.onStream(u2, t, Arrays.asList("Auto (TV)"), Arrays.asList(u2));
-                                                            } else {
-                                                                setVisibility(View.VISIBLE);
-                                                                Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : Lang.t("auto_4538a9cb"), Toast.LENGTH_SHORT).show();
+                engineWeb.loadUrl("about:blank");
+                setVisibility(View.VISIBLE);
+                Toast.makeText(getContext(), err != null && !err.isEmpty() ? err : Lang.t("auto_4538a9cb"), Toast.LENGTH_SHORT).show();
+            }
                                                             }
                                                         }
                                                     });

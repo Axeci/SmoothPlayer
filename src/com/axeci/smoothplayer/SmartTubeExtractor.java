@@ -158,6 +158,7 @@ public class SmartTubeExtractor {
                     {"ANDROID_VR", "1.60.19", "28", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip", "0"},
                     {"IOS", "20.10.4", "5", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_1 like Mac OS X;)", "0"},
                     {"TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0", "85", "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 Chrome/85.0.4183.93 TV Safari/537.36", "1"},
+                    {"WEB_EMBEDDED_PLAYER", "1.20241201.00.00", "56", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", "1"},
                     {"ANDROID", "20.10.38", "3", "com.google.android.youtube/20.10.38 (Linux; U; Android 14; en_US) gzip", "0"}
                 };
                 for (String[] c : clients) {
@@ -268,7 +269,14 @@ public class SmartTubeExtractor {
                         }
                     } catch (Throwable ignored) {}
                 }
-                main.post(new Runnable() { public void run() { cb.onError("No stream"); } });
+                RealYtExtractor.extract(vid, new RealYtExtractor.Callback() {
+                    public void onExtracted(String t, List<String> l, List<String> v, String a) {
+                        if (audioLabels.isEmpty()) { audioLabels.addAll(RealYtExtractor.lastAudioLabels); audioUrls.addAll(RealYtExtractor.lastAudioUrls); }
+                        if (subLabels.isEmpty()) { subLabels.addAll(RealYtExtractor.lastSubLabels); subUrls.addAll(RealYtExtractor.lastSubUrls); }
+                        cb.onExtracted(t, l, v, a);
+                    }
+                    public void onError(String err) { cb.onError(err); }
+                });
             }
         }).start();
     }
