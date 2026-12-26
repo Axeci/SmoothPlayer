@@ -290,7 +290,6 @@ public class SmartTubeExtractor {
                 String win = raw.substring(pos, Math.min(raw.length(), pos + 1600));
                 String title = "Video YouTube";
                 int k = win.indexOf((char)34 + "text" + (char)34); if (k != -1) { int q1 = win.indexOf((char)34, k + 6); int q2 = q1 != -1 ? win.indexOf((char)34, q1 + 1) : -1; if (q2 > q1) title = win.substring(q1 + 1, q2); }
-                if (mt.find()) title = mt.group(1);
                 else {
                     java.util.regex.Matcher mt2 = java.util.regex.Pattern.compile("\"simpleText\"\\s*:\\s*\"([^\"]+)\"").matcher(win);
                     if (mt2.find()) title = mt2.group(1);

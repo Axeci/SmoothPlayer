@@ -420,7 +420,7 @@ public class YouTubeBrowser extends FrameLayout {
                 final String json = SmartTubeExtractor.fetchBrowseJson(browseId);
                 post(new Runnable() {
                     public void run() {
-                        if (json != null && json.length() > 4) onParsedItems(json);
+                        if (json != null && json.length() > 4) { try { org.json.JSONArray arr = new org.json.JSONArray(json); items.clear(); for (int i = 0; i < arr.length(); i++) { org.json.JSONObject o = arr.getJSONObject(i); items.add(new YtItem(o.optString("id"), o.optString("title"), o.optString("channel"))); } adapter.notifyDataSetChanged(); } catch (Throwable ignored) {} }
                         else Toast.makeText(getContext(), "Sin elementos", Toast.LENGTH_SHORT).show();
                     }
                 });
