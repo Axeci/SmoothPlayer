@@ -58,8 +58,7 @@ public class ExoEngine {
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
         Map<String, String> headers = new HashMap<>();
-        headers.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
-        headers.put("Referer", "https://m." + "youtube" + ".com/");
+        headers.put("User-Agent", SmartTubeExtractor.activeUserAgent);
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
