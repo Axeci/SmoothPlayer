@@ -147,7 +147,7 @@ public class RealYtExtractor {
                                 }
                             }
                         }
-                    } catch (final Throwable ex) { final DeviceCodeCallback cb = pendingAuthCb; if (cb != null) main.post(new Runnable() { public void run() { cb.onError("Net: " + ex.getMessage()); } }); }
+                    } catch (Throwable ignored) {}
                     JSONObject sd = root.optJSONObject("streamingData");
                 if (sd == null) continue;
                 final String title = root.optJSONObject("videoDetails") != null ? root.getJSONObject("videoDetails").optString("title", Lang.t("auto_0c4158cf")) : Lang.t("auto_0c4158cf");
