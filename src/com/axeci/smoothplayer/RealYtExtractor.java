@@ -177,6 +177,35 @@ public class RealYtExtractor {
     }
 
     private static String lastErr = "";
+    private static String cachedVisitorData = "";
+
+    private static String getVisitorData(String d, String sl) {
+        if (!cachedVisitorData.isEmpty()) return cachedVisitorData;
+        try {
+            String u = "https:" + sl + sl + "www" + d + "youtube" + d + "com" + sl + "youtubei" + sl + "v1" + sl + "visitor_id?prettyPrint=false";
+            JSONObject cl = new JSONObject();
+            cl.put("clientName", "ANDROID_VR");
+            cl.put("clientVersion", "1.60.19");
+            JSONObject ctx = new JSONObject();
+            ctx.put("client", cl);
+            JSONObject pay = new JSONObject();
+            pay.put("context", ctx);
+            okhttp3.Request rb = new okhttp3.Request.Builder().url(u)
+                .header("User-Agent", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip")
+                .header("X-YouTube-Client-Name", "28")
+                .header("X-YouTube-Client-Version", "1.60.19")
+                .header("Content-Type", "application/json")
+                .post(RequestBody.create(pay.toString().getBytes("UTF-8"))).build();
+            okhttp3.Response resp = client.newCall(rb).execute();
+            if (resp.isSuccessful() && resp.body() != null) {
+                JSONObject r = new JSONObject(resp.body().string());
+                JSONObject rc = r.optJSONObject("responseContext");
+                if (rc != null) cachedVisitorData = rc.optString("visitorData", "");
+            }
+        } catch (Throwable ignored) {}
+        return cachedVisitorData;
+    }
+
     private static boolean tryInnerTube(String vid, boolean hwAv1, final Handler main, final Callback cb, String d, String s) {
         String apiUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "youtubei" + s + "v1" + s + "player?prettyPrint=false";
         String ck = "";
@@ -194,6 +223,7 @@ public class RealYtExtractor {
                 if ("ANDROID_VR".equals(c[0])) { cl.put("deviceMake", "Oculus"); cl.put("deviceModel", "Quest 3"); cl.put("androidSdkVersion", 32); cl.put("osName", "Android"); cl.put("osVersion", "12L"); }
                 else if ("IOS".equals(c[0])) { cl.put("deviceMake", "Apple"); cl.put("deviceModel", "iPhone16,2"); cl.put("osName", "iPhone"); cl.put("osVersion", "18.3.2.22D82"); }
                 else if ("ANDROID".equals(c[0])) { cl.put("androidSdkVersion", 34); cl.put("osName", "Android"); cl.put("osVersion", "14"); }
+                String vd = getVisitorData(d, s); if (!vd.isEmpty()) cl.put("visitorData", vd);
                 JSONObject ctx = new JSONObject(); ctx.put("client", cl);
                 if (c[0].contains("EMBEDDED")) {
                     JSONObject tp = new JSONObject(); tp.put("embedUrl", "https:" + s + s + "www" + d + "youtube" + d + "com" + s);
@@ -208,7 +238,7 @@ public class RealYtExtractor {
                     .header("Referer", "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid)
                     .header("Content-Type", "application/json")
                     .post(RequestBody.create(pay.toString().getBytes("UTF-8")));
-                if (ck != null && !ck.isEmpty()) { rb.header("Cookie", ck); String auth = buildSapisidAuth(ck, "https:" + s + s + "www" + d + "youtube" + d + "com"); if (!auth.isEmpty()) rb.header("Authorization", auth); }
+                if (ck != null && !ck.isEmpty() && c[0].contains("TVHTML5")) { rb.header("Cookie", ck); String auth = buildSapisidAuth(ck, "https:" + s + s + "www" + d + "youtube" + d + "com"); if (!auth.isEmpty()) rb.header("Authorization", auth); }
                 okhttp3.Response resp = client.newCall(rb.build()).execute();
                 if (!resp.isSuccessful() || resp.body() == null) continue;
                 JSONObject root = new JSONObject(resp.body().string());
