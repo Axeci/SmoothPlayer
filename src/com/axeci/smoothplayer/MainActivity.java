@@ -927,6 +927,7 @@ public class MainActivity extends Activity {
             public void run() {
                 if (engine != null && renderer != null && engine.isPlaying() && engine.getCurrentPosition() > 600 && renderer.decodedFramesCount <= 2) {
                     long cur = engine.getCurrentPosition();
+                if (!qVideo.isEmpty() && engine.isPlaying()) RealYtExtractor.reportProgress(cur, engine.getDuration());
                     LogHelper.log(MainActivity.this, "Auto-desbloqueo primer frame congelado en pos=" + cur);
                     renderer.resetVideo();
                     engine.seekTo(Math.max(0, cur - 300));

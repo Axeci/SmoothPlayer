@@ -83,6 +83,99 @@ public class RealYtExtractor {
     }
 
     
+    private static String lastPlaybackUrl = "";
+    private static String lastWatchtimeUrl = "";
+    private static String lastCpn = "";
+    private static long lastPingSec = -999L;
+
+    private static String makeCpn() {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        java.util.Random rnd = new java.util.Random();
+        StringBuilder sb = new StringBuilder(16);
+        for (int i = 0; i < 16; i++) sb.append(chars.charAt(rnd.nextInt(chars.length())));
+        return sb.toString();
+    }
+
+    private static String buildSapisidAuth(String ck, String origin) {
+        if (ck == null || ck.isEmpty()) return "";
+        try {
+            for (String part : ck.split(";")) {
+                String pr = part.trim();
+                if (pr.startsWith("SAPISID=") || pr.startsWith("__Secure-3PAPISID=")) {
+                    String sid = pr.substring(pr.indexOf('=') + 1);
+                    long ts = System.currentTimeMillis() / 1000L;
+                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+                    byte[] dig = md.digest((ts + " " + sid + " " + origin).getBytes("UTF-8"));
+                    StringBuilder hex = new StringBuilder();
+                    for (byte b : dig) hex.append(String.format("%02x", b));
+                    return "SAPISIDHASH " + ts + "_" + hex.toString();
+                }
+            }
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    public static void reportProgress(final long posMs, final long durMs) {
+        if (lastWatchtimeUrl.isEmpty() || lastCpn.isEmpty()) return;
+        final long sec = Math.max(0L, posMs / 1000L);
+        if (Math.abs(sec - lastPingSec) < 15L) return;
+        lastPingSec = sec;
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    String d = String.valueOf((char) 46);
+                    String sl = String.valueOf((char) 47);
+                    String origin = "https:" + sl + sl + "www" + d + "youtube" + d + "com";
+                    String ck = CookieManager.getInstance().getCookie(origin);
+                    if (ck == null || ck.isEmpty()) return;
+                    String auth = buildSapisidAuth(ck, origin);
+                    float lenSec = durMs > 0 ? (durMs / 1000f) : (sec + 60f);
+                    String sep = lastWatchtimeUrl.contains("?") ? "&" : "?";
+                    String u = lastWatchtimeUrl + sep + "ns=yt&el=detailpage&cpn=" + lastCpn + "&ver=2&cmt=" + sec + "&st=" + sec + "&et=" + sec + "&len=" + lenSec + "&state=playing";
+                    okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(u)
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
+                        .header("Origin", origin).header("Referer", origin + sl).header("Cookie", ck);
+                    if (!auth.isEmpty()) rb.header("Authorization", auth);
+                    okhttp3.Response r = client.newCall(rb.build()).execute();
+                    r.close();
+                } catch (Throwable ignored) {}
+            }
+        }).start();
+    }
+
+    private static void captureAndPingHistory(JSONObject root) {
+        try {
+            lastPlaybackUrl = ""; lastWatchtimeUrl = ""; lastPingSec = -999L;
+            JSONObject pt = root.optJSONObject("playbackTracking");
+            if (pt == null) return;
+            JSONObject pb = pt.optJSONObject("videostatsPlaybackUrl");
+            JSONObject wt = pt.optJSONObject("videostatsWatchtimeUrl");
+            if (pb != null) lastPlaybackUrl = pb.optString("baseUrl", "");
+            if (wt != null) lastWatchtimeUrl = wt.optString("baseUrl", "");
+            if (lastPlaybackUrl.isEmpty()) return;
+            lastCpn = makeCpn();
+            final String u = lastPlaybackUrl + (lastPlaybackUrl.contains("?") ? "&" : "?") + "ns=yt&el=detailpage&cpn=" + lastCpn + "&ver=2&cmt=0";
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        String d = String.valueOf((char) 46);
+                        String sl = String.valueOf((char) 47);
+                        String origin = "https:" + sl + sl + "www" + d + "youtube" + d + "com";
+                        String ck = CookieManager.getInstance().getCookie(origin);
+                        if (ck == null || ck.isEmpty()) return;
+                        String auth = buildSapisidAuth(ck, origin);
+                        okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(u)
+                            .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
+                            .header("Origin", origin).header("Referer", origin + sl).header("Cookie", ck);
+                        if (!auth.isEmpty()) rb.header("Authorization", auth);
+                        okhttp3.Response r = client.newCall(rb.build()).execute();
+                        r.close();
+                    } catch (Throwable ignored) {}
+                }
+            }).start();
+        } catch (Throwable ignored) {}
+    }
+
     private static String lastErr = "";
     private static boolean tryInnerTube(String vid, boolean hwAv1, final Handler main, final Callback cb, String d, String s) {
         String apiUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "youtubei" + s + "v1" + s + "player?prettyPrint=false";
