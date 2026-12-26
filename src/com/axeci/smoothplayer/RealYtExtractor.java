@@ -221,7 +221,7 @@ public class RealYtExtractor {
                     if (cont != null && !cont.isEmpty()) body.put("continuation", cont);
                     else if (browseId != null) body.put("browseId", browseId);
                     else if (query != null) body.put("query", query);
-                    Request.Builder rb = new Request.Builder().url(url)
+                    okhttp3.Request.Builder rb = new okhttp3.Request.Builder().url(url)
                         .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
                         .header("Content-Type", "application/json")
                         .post(RequestBody.create(body.toString(), MediaType.parse("application/json; charset=utf-8")));
@@ -229,7 +229,7 @@ public class RealYtExtractor {
                         String ck = CookieManager.getInstance().getCookie("https://youtube.com");
                         if (ck != null && !ck.isEmpty()) rb.header("Cookie", ck);
                     } catch (Throwable ignored) {}
-                    Response r = client.newCall(rb.build()).execute();
+                    okhttp3.Response r = client.newCall(rb.build()).execute();
                     if (!r.isSuccessful() || r.body() == null) throw new IOException("HTTP " + r.code());
                     String raw = r.body().string();
                     final List<FeedItem> out = new ArrayList<>();
