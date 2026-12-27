@@ -20,6 +20,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private int oesTexId, prevTexId, capTexId, vecTexId, fboId, mainProg, copyProg;
     private SurfaceTexture surfaceTexture;
     private Surface outputSurface;
+    private Surface outputSurface;
     private volatile boolean frameAvailable = false;
     public volatile int decodedFramesCount = 0;
     private long lastFrameNs = 0, frameIntervalNs = 33333333L, lastDrawNs = 0;
@@ -49,7 +50,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             NativeEngine.setTvProfile(um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION);
         }
     }
-    public void resetVideo() { decodedFramesCount = 0; hasPrev = false; lastFrameNs = 0; frameAvailable = true; if (hostView != null) hostView.requestRender(); }
+    public void resetVideo() { decodedFramesCount = 0; hasPrev = false; lastFrameNs = 0; frameAvailable = false; if (hostView != null) hostView.requestRender(); }
     public void setVideoSize(int w, int h) { if (w > 0 && h > 0) { vidW = w; vidH = h; hasPrev = false; lastFrameNs = 0; } }
     public float getAspectRatio() { return (vidH > 0) ? ((float) vidW / (float) vidH) : (16f / 9f); }
     public void setScaleMode(int m) {}
