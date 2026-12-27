@@ -492,7 +492,7 @@ public class MainActivity extends Activity {
                 else seekAccum = 10;
                 lastTapTime = now; lastTapRight = right;
                 long delta = (right ? 10000L : -10000L);
-                LogHelper.log(MainActivity.this, "SeekTo"); if (renderer != null) renderer.resetVideo(); engine.seekTo(Math.max(0, Math.min(engine.getDuration(), engine.getCurrentPosition() + delta)));
+                LogHelper.log(MainActivity.this, "SeekTo"); engine.seekTo(Math.max(0, Math.min(engine.getDuration(), engine.getCurrentPosition() + delta)));
                 txtGesture.setText(right ? ("+" + seekAccum + "s  ↻") : ("↺  -" + seekAccum + "s"));
                 txtGesture.setVisibility(View.VISIBLE);
                 handler.removeCallbacks(hideGesture);
@@ -544,8 +544,8 @@ public class MainActivity extends Activity {
             }
         });
         btnPlay.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(engine.isPlaying()){engine.pause();btnPlay.setText("▶");}else{engine.play();btnPlay.setText("❚❚");}}});
-        btnRew.setOnClickListener(new View.OnClickListener(){public void onClick(View v){LogHelper.log(MainActivity.this, "SeekTo"); if (renderer != null) renderer.resetVideo(); engine.seekTo(Math.max(0, engine.getCurrentPosition() - 10000)); engine.play();}});
-        btnFwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){long dur = engine.getDuration(); long nxt = engine.getCurrentPosition() + 10000; LogHelper.log(MainActivity.this, "SeekTo"); if (renderer != null) renderer.resetVideo(); engine.seekTo(dur > 0 ? Math.min(dur - 500, nxt) : nxt); engine.play();}});
+        btnRew.setOnClickListener(new View.OnClickListener(){public void onClick(View v){LogHelper.log(MainActivity.this, "SeekTo"); engine.seekTo(Math.max(0, engine.getCurrentPosition() - 10000)); engine.play();}});
+        btnFwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){long dur = engine.getDuration(); long nxt = engine.getCurrentPosition() + 10000; LogHelper.log(MainActivity.this, "SeekTo"); engine.seekTo(dur > 0 ? Math.min(dur - 500, nxt) : nxt); engine.play();}});
         btnYt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
         ytFromPlayer = true; ytBrowser.setVisibility(View.VISIBLE); ytBrowser.bringToFront(); ytBrowser.openHome();}});
         btnMode.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMainMenu();}});
@@ -553,9 +553,9 @@ public class MainActivity extends Activity {
         btnQuality.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showQualityMenu();}});
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar sb, int p, boolean u){ if(u && engine.getDuration()>0){ lastSeekMs = System.currentTimeMillis(); if (renderer != null) renderer.resetVideo(); engine.seekTo((engine.getDuration()*p)/1000); } }
+            public void onProgressChanged(SeekBar sb, int p, boolean u){ if(u && engine.getDuration()>0){ lastSeekMs = System.currentTimeMillis(); engine.seekTo((engine.getDuration()*p)/1000); } }
             public void onStartTrackingTouch(SeekBar sb){dragging=true;}
-            public void onStopTrackingTouch(SeekBar sb){dragging=false; if(engine.getDuration()>0){ lastSeekMs = System.currentTimeMillis(); if (renderer != null) renderer.resetVideo(); engine.seekTo((engine.getDuration()*sb.getProgress())/1000); }}
+            public void onStopTrackingTouch(SeekBar sb){dragging=false; if(engine.getDuration()>0){ lastSeekMs = System.currentTimeMillis(); engine.seekTo((engine.getDuration()*sb.getProgress())/1000); }}
         });
 
                 new OrientationEventListener(this) {
@@ -1096,7 +1096,7 @@ public class MainActivity extends Activity {
         if (qLabels.isEmpty()) return;
         showGlassSelect(Lang.t("auto_b4ccea3d"), qLabels.toArray(new String[0]), curQuality, new java.util.function.IntConsumer(){public void accept(int i){
             curQuality = i; btnQuality.setText(shortQuality(qLabels.get(i))); long pos = engine.getCurrentPosition();
-            playStreamUrl(qVideo.get(i)); LogHelper.log(MainActivity.this, "SeekTo"); if (renderer != null) renderer.resetVideo(); engine.seekTo(pos);
+            playStreamUrl(qVideo.get(i)); LogHelper.log(MainActivity.this, "SeekTo"); engine.seekTo(pos);
         }});
     }
 
@@ -1140,7 +1140,7 @@ public class MainActivity extends Activity {
                     else seekAccum = 10;
                     lastTapTime = now; lastTapRight = right;
                     long target = engine.getCurrentPosition() + (right ? seekAccum * 1000L : -seekAccum * 1000L);
-                    LogHelper.log(MainActivity.this, "SeekTo"); if (renderer != null) renderer.resetVideo(); engine.seekTo(Math.max(0, Math.min(engine.getDuration(), target)));
+                    LogHelper.log(MainActivity.this, "SeekTo"); engine.seekTo(Math.max(0, Math.min(engine.getDuration(), target)));
                     txtGesture.setText((right ? "+" : "-") + seekAccum + "s");
                     txtGesture.setVisibility(View.VISIBLE);
                     handler.removeCallbacks(hideGesture);

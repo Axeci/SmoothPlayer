@@ -65,7 +65,7 @@ public class ExoEngine {
             .setDefaultRequestProperties(headers);
 
         // Soporta tanto archivos locales (content://, file://) como streams HTTP/HTTPS de YouTube
-        DefaultDataSource.Factory dataFactory = new DefaultDataSource.Factory(appCtx, httpFactory);
+        DefaultDataSource.Factory dataFactory = new DefaultDataSource.Factory(appCtx, new YtChunkedDataSource.Factory(httpFactory));
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(6));
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
@@ -211,7 +211,7 @@ public class ExoEngine {
                 .setReadTimeoutMs(15000)
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
-                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf));
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new YtChunkedDataSource.Factory(hf)));
         }
         MediaItem.Builder mb = new MediaItem.Builder().setUri(uri);
         if (extSubs != null && !extSubs.isEmpty()) {
@@ -256,7 +256,7 @@ public class ExoEngine {
                 .setReadTimeoutMs(15000)
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
-                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
+                .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new YtChunkedDataSource.Factory(hf)))
                 .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
 
             MediaItem.Builder vBuilder = new MediaItem.Builder().setUri(Uri.parse(videoUrl));
