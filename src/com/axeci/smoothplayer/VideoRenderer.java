@@ -50,7 +50,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             NativeEngine.setTvProfile(um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION);
         }
     }
-    public void resetVideo() { decodedFramesCount = 0; hasPrev = false; lastFrameNs = 0; frameAvailable = false; if (hostView != null) hostView.requestRender(); }
+    public void resetVideo() { decodedFramesCount = 0; hasPrev = false; lastFrameNs = 0; frameAvailable = true; if (hostView != null) hostView.requestRender(); }
     public void setVideoSize(int w, int h) { if (w > 0 && h > 0) { vidW = w; vidH = h; hasPrev = false; lastFrameNs = 0; } }
     public float getAspectRatio() { return (vidH > 0) ? ((float) vidW / (float) vidH) : (16f / 9f); }
     public void setScaleMode(int m) {}
@@ -121,7 +121,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         copyProg = GLES20.glCreateProgram(); GLES20.glAttachShader(copyProg, vs); GLES20.glAttachShader(copyProg, fs); GLES20.glLinkProgram(copyProg);
         surfaceTexture = new SurfaceTexture(oesTexId); surfaceTexture.setOnFrameAvailableListener(this);
         if (outputSurface != null) { try { outputSurface.release(); } catch (Throwable ignored) {} }
-        outputSurface = new Surface(surfaceTexture);
+        outputSurface = (outputSurface = new Surface(surfaceTexture));
         if (listener != null) listener.onSurfaceReady(outputSurface);
     }
     @Override public void onSurfaceChanged(GL10 gl, int w, int h) { viewW = Math.max(1, w); viewH = Math.max(1, h); GLES20.glViewport(0, 0, viewW, viewH); }
