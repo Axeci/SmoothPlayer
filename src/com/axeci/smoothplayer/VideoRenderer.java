@@ -134,8 +134,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         long now = System.nanoTime();
         if (lastDrawNs > 0) { long dDraw = now - lastDrawNs; if (dDraw > 2000000L && dDraw < 100000000L) outFps = (outFps * 7f + (1000000000f / dDraw)) / 8f; }
         lastDrawNs = now;
-        if (frameAvailable && surfaceTexture != null) {
-            surfaceTexture.updateTexImage(); frameAvailable = false;
+        if (pendingFrames.get() > 0 && surfaceTexture != null) {
+            surfaceTexture.updateTexImage(); if (pendingFrames.decrementAndGet() > 0 && hostView != null) hostView.requestRender();
             if (lastFrameNs > 0) { long dt = now - lastFrameNs; if (dt > 4000000L && dt < 100000000L) { frameIntervalNs = (frameIntervalNs * 3 + dt) / 4; srcFps = 1000000000f / frameIntervalNs; } }
             lastFrameNs = now;
             boolean runFlowNow = !NativeEngine.isTvProfile() || ((tvSkipCounter++ % 3) == 0);
