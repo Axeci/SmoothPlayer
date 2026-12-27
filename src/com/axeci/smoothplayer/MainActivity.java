@@ -221,6 +221,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         LogHelper.init(this);
+        LogHelper.init(this);
         LogHelper.log(this, "App iniciada (SDK=" + android.os.Build.VERSION.SDK_INT + ")");
         if (android.os.Build.VERSION.SDK_INT >= 23 && getWindow() != null) {
             try {
