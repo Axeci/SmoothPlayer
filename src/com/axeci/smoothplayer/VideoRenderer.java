@@ -93,7 +93,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     public float getContrast() { return 1f; }
     public float getSaturation() { return 1f; }
     public float getSharpness() { return 0f; }
-    @Override public void onFrameAvailable(SurfaceTexture st) { pendingFrames.set(1); decodedFramesCount++; if (hostView != null) hostView.requestRender(); }
+    @Override public void onFrameAvailable(SurfaceTexture st) { pendingFrames.incrementAndGet(); decodedFramesCount++; if (hostView != null) hostView.requestRender(); }
     @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
         hasPrev = false;
         int[] tex = new int[4]; GLES20.glGenTextures(4, tex, 0);
