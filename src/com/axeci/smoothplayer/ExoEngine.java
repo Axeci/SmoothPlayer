@@ -36,9 +36,6 @@ import android.webkit.CookieManager;
 public class ExoEngine {
     private long pendingSeekMs = -1L;
     private volatile boolean userPaused = false;
-    // 
-    // 
-    // 
     private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     public interface Listener {
         void onVideoSize(int w, int h);
@@ -245,13 +242,10 @@ public class ExoEngine {
     }
 
     public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
-        this.
-        this.
         if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
         
         player.stop(); player.clearMediaItems();
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
-        this.
         try {
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
