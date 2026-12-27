@@ -262,6 +262,14 @@ public class HomeDashboard extends FrameLayout {
         return card;
     }
 
+        private static android.graphics.drawable.GradientDrawable settingsBg(Context ctx) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(LiquidGlass.isLightMode(ctx) ? 0xF2F4F6FA : 0xEE141821);
+        g.setCornerRadius(dp(ctx, 24));
+        g.setStroke(dp(ctx, 1), LiquidGlass.isLightMode(ctx) ? 0x33000000 : 0x38FFFFFF);
+        return g;
+    }
+
     public void showSettingsDialog() {
         final Context ctx = getContext();
         final SharedPreferences sp = LiquidGlass.prefs(ctx);
@@ -271,7 +279,7 @@ public class HomeDashboard extends FrameLayout {
         ScrollView sv = new ScrollView(ctx);
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(LiquidGlass.panelBg(24, ctx));
+        card.setBackground(settingsBg(ctx));
         card.setPadding(dp(ctx, 18), dp(ctx, 16), dp(ctx, 18), dp(ctx, 16));
 
         int txt = LiquidGlass.getTextColor(ctx);
@@ -386,7 +394,7 @@ public class HomeDashboard extends FrameLayout {
         final android.app.Dialog ed = new android.app.Dialog(ctx); ed.requestWindowFeature(Window.FEATURE_NO_TITLE);
         if (ed.getWindow() != null) { ed.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); ed.getWindow().setDimAmount(0.10f); }
         ScrollView sv = new ScrollView(ctx); final LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
+        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(settingsBg(ctx));
         TextView hdr = new TextView(ctx); hdr.setText("💧  " + Lang.t("lg_edit")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
         final String[] labels = new String[]{ Lang.t("lg_refract"), Lang.t("lg_blur"), Lang.t("lg_spec"), Lang.t("lg_tint"), Lang.t("lg_radius") };
         final String[] keys = new String[]{"lg_refract", "lg_blur", "lg_spec", "lg_tint", "lg_radius"};
@@ -396,7 +404,7 @@ public class HomeDashboard extends FrameLayout {
             final TextView lbl = new TextView(ctx); lbl.setText(labels[idx] + ": " + curVal + (idx == 4 ? " dp" : "%")); lbl.setTextSize(13f); LiquidGlass.styleGlassText(lbl, false); lbl.setPadding(0, dp(ctx, 6), 0, dp(ctx, 4)); card.addView(lbl);
             SeekBar sb = new SeekBar(ctx); LiquidGlass.styleModernSlider(sb, ctx); sb.setMax(maxs[idx]); sb.setProgress(curVal);
             sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                public void onProgressChanged(SeekBar s, int p, boolean u) { int val = (idx == 4) ? Math.max(6, p) : p; lbl.setText(labels[idx] + ": " + val + (idx == 4 ? " dp" : "%")); sp.edit().putInt(keys[idx], val).apply(); card.setBackground(LiquidGlass.panelBg(24, ctx)); refreshUI(); }
+                public void onProgressChanged(SeekBar s, int p, boolean u) { int val = (idx == 4) ? Math.max(6, p) : p; lbl.setText(labels[idx] + ": " + val + (idx == 4 ? " dp" : "%")); sp.edit().putInt(keys[idx], val).apply(); card.setBackground(settingsBg(ctx)); refreshUI(); }
                 public void onStartTrackingTouch(SeekBar s) {}
                 public void onStopTrackingTouch(SeekBar s) { if (actions != null) actions.onThemeOrDefaultsChanged(); }
             });
@@ -414,16 +422,11 @@ public class HomeDashboard extends FrameLayout {
         final android.app.Dialog od = new android.app.Dialog(ctx); od.requestWindowFeature(Window.FEATURE_NO_TITLE);
         if (od.getWindow() != null) { od.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); od.getWindow().setDimAmount(0.12f); }
         final LinearLayout card = new LinearLayout(ctx); card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
+        card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(settingsBg(ctx));
         TextView hdr = new TextView(ctx); hdr.setText("🔄  " + Lang.t("rot_menu")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
         boolean autoRot = sp.getBoolean("player_auto_rot", false);
         card.addView(LiquidGlass.makeRow(ctx, "🧭", Lang.t("rot_auto"), autoRot ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
             public void onClick(View v) { sp.edit().putBoolean("player_auto_rot", !sp.getBoolean("player_auto_rot", false)).apply(); od.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showOrientationDialog(); }
-        }));
-        final String[] opts = new String[]{ Lang.t("rot_sys"), Lang.t("rot_land_l"), Lang.t("rot_land_r"), Lang.t("rot_port") };
-        int curDef = sp.getInt("player_def_rot", 0);
-        card.addView(LiquidGlass.makeRow(ctx, "📱", Lang.t("rot_def"), opts[curDef] + " >", new View.OnClickListener() {
-            public void onClick(View v) { int nxt = (sp.getInt("player_def_rot", 0) + 1) % 4; sp.edit().putInt("player_def_rot", nxt).apply(); od.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showOrientationDialog(); }
         }));
         od.setContentView(card); od.show();
     }
@@ -526,7 +529,7 @@ public class HomeDashboard extends FrameLayout {
         final android.app.Dialog sd = new android.app.Dialog(ctx); sd.requestWindowFeature(Window.FEATURE_NO_TITLE);
         if (sd.getWindow() != null) { sd.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0)); sd.getWindow().setDimAmount(0.15f); }
         ScrollView sv = new ScrollView(ctx); final LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(LiquidGlass.panelBg(24, ctx));
+        card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(ctx, 20), dp(ctx, 18), dp(ctx, 20), dp(ctx, 18)); card.setBackground(settingsBg(ctx));
         TextView hdr = new TextView(ctx); hdr.setText("🎨  " + Lang.t("solid_mode")); hdr.setTextSize(17f); LiquidGlass.styleGlassText(hdr, true); hdr.setPadding(0, 0, 0, dp(ctx, 12)); card.addView(hdr);
         card.addView(LiquidGlass.makeRow(ctx, "🧱", Lang.t("solid_mode"), LiquidGlass.isSolidMode(ctx) ? Lang.t("on") : Lang.t("off"), new View.OnClickListener() {
             public void onClick(View v) { sp.edit().putBoolean("solid_mode_on", !LiquidGlass.isSolidMode(ctx)).apply(); sd.dismiss(); refreshUI(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSolidGradientDialog(); }
@@ -544,7 +547,7 @@ public class HomeDashboard extends FrameLayout {
         final TextView angLbl = new TextView(ctx); angLbl.setText(Lang.t("grad_angle") + ": " + curAng + "°"); angLbl.setTextSize(13f); LiquidGlass.styleGlassText(angLbl, false); card.addView(angLbl);
         SeekBar sbAng = new SeekBar(ctx); LiquidGlass.styleModernSlider(sbAng, ctx); sbAng.setMax(360); sbAng.setProgress(curAng);
         sbAng.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean u) { angLbl.setText(Lang.t("grad_angle") + ": " + p + "°"); sp.edit().putInt("solid_angle", p).apply(); card.setBackground(LiquidGlass.panelBg(24, ctx)); refreshUI(); }
+            public void onProgressChanged(SeekBar s, int p, boolean u) { angLbl.setText(Lang.t("grad_angle") + ": " + p + "°"); sp.edit().putInt("solid_angle", p).apply(); card.setBackground(settingsBg(ctx)); refreshUI(); }
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) { if (actions != null) actions.onThemeOrDefaultsChanged(); }
         });
@@ -553,7 +556,7 @@ public class HomeDashboard extends FrameLayout {
         final TextView alLbl = new TextView(ctx); alLbl.setText(Lang.t("solid_alpha") + ": " + curAl + "%"); alLbl.setTextSize(13f); LiquidGlass.styleGlassText(alLbl, false); alLbl.setPadding(0, dp(ctx, 8), 0, dp(ctx, 4)); card.addView(alLbl);
         SeekBar sbAl = new SeekBar(ctx); LiquidGlass.styleModernSlider(sbAl, ctx); sbAl.setMax(100); sbAl.setProgress(curAl);
         sbAl.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar s, int p, boolean u) { alLbl.setText(Lang.t("solid_alpha") + ": " + p + "%"); sp.edit().putInt("solid_alpha", p).apply(); card.setBackground(LiquidGlass.panelBg(24, ctx)); refreshUI(); }
+            public void onProgressChanged(SeekBar s, int p, boolean u) { alLbl.setText(Lang.t("solid_alpha") + ": " + p + "%"); sp.edit().putInt("solid_alpha", p).apply(); card.setBackground(settingsBg(ctx)); refreshUI(); }
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) { if (actions != null) actions.onThemeOrDefaultsChanged(); }
         });
