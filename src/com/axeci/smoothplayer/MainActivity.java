@@ -402,7 +402,7 @@ public class MainActivity extends Activity {
         ytBrowser = new YouTubeBrowser(this, new YouTubeBrowser.OnStreamCaptured() {
             public void onStream(String url, String title, List<String> labels, List<String> urls) {
                 if ("LOADING".equals(url)) { Toast.makeText(MainActivity.this, Lang.t("auto_c48d52de"), Toast.LENGTH_SHORT).show(); return; }
-                if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); ytBrowser.setVisibility(View.GONE); qLabels = labels; qVideo = urls;
+                if (homeDashboard != null) homeDashboard.setVisibility(View.GONE); ytBrowser.clearFocus(); ytBrowser.setVisibility(View.GONE); if (NativeEngine.isTvProfile() && hud != null) { hud.setVisibility(View.VISIBLE); if (btnYt != null) btnYt.requestFocus(); } qLabels = labels; qVideo = urls;
                 int idx = urls.indexOf(url); curQuality = idx >= 0 ? idx : 0;
                 btnQuality.setText(shortQuality(labels.get(curQuality))); btnQuality.setVisibility(labels.size() > 0 ? View.VISIBLE : View.GONE);
                 playStreamUrl(url);

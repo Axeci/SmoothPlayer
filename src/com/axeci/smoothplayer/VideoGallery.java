@@ -35,6 +35,11 @@ public class VideoGallery extends LinearLayout {
         grid.setHorizontalSpacing(dp(c, 10)); grid.setVerticalSpacing(dp(c, 10));
         grid.setPadding(0, dp(c, 12), 0, 0);
 
+        if (NativeEngine.isTvProfile()) {
+            android.graphics.drawable.GradientDrawable sel = new android.graphics.drawable.GradientDrawable();
+            sel.setColor(0x18FFFFFF); sel.setCornerRadius(dp(c, 18)); sel.setStroke(dp(c, 3), 0xFFFFFFFF);
+            grid.setSelector(sel); grid.setDrawSelectorOnTop(true); grid.setFocusable(true);
+        }
         adapter = new BaseAdapter() {
             public int getCount() { return list.size(); }
             public Object getItem(int i) { return list.get(i); }
@@ -86,7 +91,7 @@ public class VideoGallery extends LinearLayout {
                     }
                 }
             } catch (Exception ignored) {}
-            h.post(new Runnable() { public void run() { applyHomeBackdrop(c); list.clear(); list.addAll(tmp); adapter.notifyDataSetChanged(); } });
+            h.post(new Runnable() { public void run() { applyHomeBackdrop(c); list.clear(); list.addAll(tmp); adapter.notifyDataSetChanged(); if (NativeEngine.isTvProfile() && !list.isEmpty()) { grid.requestFocus(); grid.setSelection(0); } } });
         }}).start();
     }
 

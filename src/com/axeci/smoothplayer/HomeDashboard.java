@@ -501,6 +501,24 @@ public class HomeDashboard extends FrameLayout {
             }
         });
 
+        if (NativeEngine.isTvProfile()) {
+            svPad.setFocusable(true); LiquidGlass.applyTvFocus(svPad, new android.graphics.drawable.ColorDrawable(0), 14);
+            svPad.setOnKeyListener(new View.OnKeyListener() { public boolean onKey(View v, int k, android.view.KeyEvent e) {
+                if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT) { hsv[1] = Math.max(0f, hsv[1] - 0.08f); svPad.invalidate(); applyLive.run(); return true; }
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) { hsv[1] = Math.min(1f, hsv[1] + 0.08f); svPad.invalidate(); applyLive.run(); return true; }
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_UP && hsv[2] < 0.99f) { hsv[2] = Math.min(1f, hsv[2] + 0.08f); svPad.invalidate(); applyLive.run(); return true; }
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_DOWN && hsv[2] > 0.01f) { hsv[2] = Math.max(0f, hsv[2] - 0.08f); svPad.invalidate(); applyLive.run(); return true; }
+                return false;
+            }});
+            hueBar.setFocusable(true); LiquidGlass.applyTvFocus(hueBar, new android.graphics.drawable.ColorDrawable(0), 13);
+            hueBar.setOnKeyListener(new View.OnKeyListener() { public boolean onKey(View v, int k, android.view.KeyEvent e) {
+                if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT) { hsv[0] = Math.max(0f, hsv[0] - 12f); hueBar.invalidate(); svPad.invalidate(); applyLive.run(); return true; }
+                if (k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) { hsv[0] = Math.min(360f, hsv[0] + 12f); hueBar.invalidate(); svPad.invalidate(); applyLive.run(); return true; }
+                return false;
+            }});
+        }
         box.addView(svPad, new LinearLayout.LayoutParams(-1, dp(ctx, 185)));
         LinearLayout.LayoutParams hbLp = new LinearLayout.LayoutParams(-1, dp(ctx, 26)); hbLp.setMargins(0, dp(ctx, 14), 0, dp(ctx, 10));
         box.addView(hueBar, hbLp);
@@ -511,7 +529,7 @@ public class HomeDashboard extends FrameLayout {
             View dot = new View(ctx); GradientDrawable dg = new GradientDrawable(); dg.setShape(GradientDrawable.OVAL); dg.setColor(pc); dot.setBackground(dg);
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(ctx, 28), dp(ctx, 28)); dlp.setMargins(0, 0, dp(ctx, 8), 0);
             dot.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { Color.colorToHSV(pc, hsv); svPad.invalidate(); hueBar.invalidate(); applyLive.run(); if (actions != null) actions.onThemeOrDefaultsChanged(); } });
-            presets.addView(dot, dlp);
+            if (NativeEngine.isTvProfile()) LiquidGlass.applyTvFocus(dot, dg, 14); presets.addView(dot, dlp);
         }
         box.addView(presets);
 
