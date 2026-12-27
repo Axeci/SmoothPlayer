@@ -205,7 +205,7 @@ public class RealYtExtractor {
                 String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
                 String fullUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid;
 
-                // Intento 1: NewPipeExtractor oficial
+                if (tryInnerTube(vid, hasHardwareAv1(), main, cb, d, s)) return; // Intento 1
                 try {
                     init();
                     StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, fullUrl);
