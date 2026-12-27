@@ -32,7 +32,8 @@ public class YtChunkedDataSource implements DataSource {
     public long open(DataSpec dataSpec) throws IOException {
         baseSpec = dataSpec;
         String host = dataSpec.uri.getHost();
-        boolean isYt = host != null && host.contains("googlevideo.com");
+        String uStr = dataSpec.uri.toString();
+        boolean isYt = host != null && host.contains("googlevideo.com") && !uStr.contains("mime=audio") && !uStr.contains("range=");
         if (!isYt || dataSpec.length != C.LENGTH_UNSET && dataSpec.length <= CHUNK_SIZE) {
             opened = false;
             return upstream.open(dataSpec);

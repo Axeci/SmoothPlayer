@@ -49,6 +49,7 @@ public class ExoEngine {
     private final Context appCtx;
     private DefaultMediaSourceFactory mediaFactory;
     private Uri lastUri;
+    private String lastMergedV, lastMergedA, lastMergedS;
     private String lastReferer;
     private boolean hadExtSubs = false;
     private int streamRetryCount = 0;
@@ -160,6 +161,11 @@ public class ExoEngine {
                     if (pos > 0) seekTo(pos);
                     return;
                 }
+                if (lastMergedV != null && streamRetryCount < 3) {
+                    streamRetryCount++;
+                    playMergedFull(lastMergedV, lastMergedA, lastMergedS, getCurrentPosition());
+                    return;
+                }
                 if (lastUri != null && streamRetryCount < 3) {
                     streamRetryCount++;
                     long pos = getCurrentPosition();
@@ -186,6 +192,7 @@ public class ExoEngine {
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         if (uri == null) return;
         this.lastUri = uri;
+        this.lastMergedV = null;
         this.lastReferer = referer;
         this.userPaused = false;
         this.streamRetryCount = 0;
@@ -245,6 +252,7 @@ public class ExoEngine {
     }
 
     public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
+        this.lastMergedV = videoUrl; this.lastMergedA = audioUrl; this.lastMergedS = subUrl;
         if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
         
         player.clearMediaItems();
