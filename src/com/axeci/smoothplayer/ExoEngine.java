@@ -174,7 +174,8 @@ public class ExoEngine {
     }
 
     public void setSurface(Surface s) {
-        player.setVideoSurface(s);
+        player.clearVideoSurface();
+        if (s != null && s.isValid()) player.setVideoSurface(s);
     }
 
     public void playLocalOrUrl(Uri uri) { playUrlWithHeadersAndSubs(uri, null, null); }

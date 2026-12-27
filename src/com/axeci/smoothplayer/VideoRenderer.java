@@ -19,6 +19,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private GLSurfaceView hostView;
     private int oesTexId, prevTexId, capTexId, vecTexId, fboId, mainProg, copyProg;
     private SurfaceTexture surfaceTexture;
+    private Surface outputSurface;
     private volatile boolean frameAvailable = false;
     public volatile int decodedFramesCount = 0;
     private long lastFrameNs = 0, frameIntervalNs = 33333333L, lastDrawNs = 0;
@@ -118,7 +119,9 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         int fs = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(fs, OES_FS); GLES20.glCompileShader(fs);
         copyProg = GLES20.glCreateProgram(); GLES20.glAttachShader(copyProg, vs); GLES20.glAttachShader(copyProg, fs); GLES20.glLinkProgram(copyProg);
         surfaceTexture = new SurfaceTexture(oesTexId); surfaceTexture.setOnFrameAvailableListener(this);
-        if (listener != null) listener.onSurfaceReady(new Surface(surfaceTexture));
+        if (outputSurface != null) { try { outputSurface.release(); } catch (Throwable ignored) {} }
+        outputSurface = new Surface(surfaceTexture);
+        if (listener != null) listener.onSurfaceReady(outputSurface);
     }
     @Override public void onSurfaceChanged(GL10 gl, int w, int h) { viewW = Math.max(1, w); viewH = Math.max(1, h); GLES20.glViewport(0, 0, viewW, viewH); }
     private void drawQuad(int prog, String pName, String tName) {
@@ -165,6 +168,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             }
         }
         GLES20.glViewport(0, 0, viewW, viewH); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        if (decodedFramesCount <= 0) return;
         float alpha = (fgMode > 0 && hasPrev && frameIntervalNs > 0) ? Math.min(1.0f, Math.max(0.0f, (float)(now - lastFrameNs) / (float)frameIntervalNs)) : 1.0f;
         float maxShiftX = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_W;
         float maxShiftY = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_H;
