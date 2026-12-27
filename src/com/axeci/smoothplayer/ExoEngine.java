@@ -52,6 +52,7 @@ public class ExoEngine {
     private String lastReferer;
     private boolean hadExtSubs = false;
     private int streamRetryCount = 0;
+    private Surface currentSurface;
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
         Map<String, String> headers = new HashMap<>();
@@ -174,6 +175,7 @@ public class ExoEngine {
     }
 
     public void setSurface(Surface s) {
+        currentSurface = s;
         player.clearVideoSurface();
         if (s != null && s.isValid()) player.setVideoSurface(s);
     }
@@ -278,8 +280,9 @@ public class ExoEngine {
             } else {
                 finalSrc = vSrc;
             }
-            this.pendingSeekMs = startMs > 0 ? startMs : -1L;
-            player.setMediaSource(finalSrc);
+            this.pendingSeekMs = -1L;
+            if (currentSurface != null && currentSurface.isValid()) player.setVideoSurface(currentSurface);
+            player.setMediaSource(finalSrc, Math.max(0L, startMs));
             player.prepare();
             player.setPlayWhenReady(true);
             player.play();
