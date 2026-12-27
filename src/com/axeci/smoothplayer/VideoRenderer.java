@@ -20,7 +20,6 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private int oesTexId, prevTexId, capTexId, vecTexId, fboId, mainProg, copyProg;
     private SurfaceTexture surfaceTexture;
     private Surface outputSurface;
-    private Surface outputSurface;
     private volatile boolean frameAvailable = false;
     public volatile int decodedFramesCount = 0;
     private long lastFrameNs = 0, frameIntervalNs = 33333333L, lastDrawNs = 0;
