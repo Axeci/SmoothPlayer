@@ -244,6 +244,15 @@ public class ExoEngine {
         playMergedFull(videoUrl, audioUrl, null, 0L);
     }
 
+        private static String uaForUrl(String url) {
+        if (url != null) {
+            if (url.contains("c=IOS")) return "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
+            if (url.contains("c=ANDROID_VR")) return "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip";
+            if (url.contains("c=ANDROID")) return "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
+        }
+        return "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36";
+    }
+
     public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
         if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
         
