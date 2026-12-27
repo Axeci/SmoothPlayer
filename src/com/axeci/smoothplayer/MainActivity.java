@@ -90,12 +90,12 @@ public class MainActivity extends Activity {
         int tf = sp.getInt("memc_target_fps", 120); renderer.setMemcTargetFps(tf); if (curMode == 4) applyDisplayRefreshRate(tf);
         if (txtFps != null) txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE);
         int txtCol = LiquidGlass.getTextColor(this);
-        if (btnYt != null) { btnYt.setBackground(pillBgDynamic()); btnYt.setTextColor(txtCol); }
-        if (btnMode != null) { btnMode.setBackground(pillBgDynamic()); btnMode.setTextColor(txtCol); }
-        if (btnQuality != null) { btnQuality.setBackground(pillBgDynamic()); btnQuality.setTextColor(txtCol); }
-        if (btnTracks != null) { btnTracks.setBackground(pillBgDynamic()); btnTracks.setTextColor(txtCol); }
+        if (btnYt != null) { btnYt.setBackground(LiquidGlass.panelBg(22, this)); btnYt.setTextColor(txtCol); }
+        if (btnMode != null) { btnMode.setBackground(LiquidGlass.panelBg(22, this)); btnMode.setTextColor(txtCol); }
+        if (btnQuality != null) { btnQuality.setBackground(LiquidGlass.panelBg(22, this)); btnQuality.setTextColor(txtCol); }
+        if (btnTracks != null) { btnTracks.setBackground(LiquidGlass.panelBg(22, this)); btnTracks.setTextColor(txtCol); }
     }
-    private GradientDrawable pillBgDynamic() {
+    private GradientDrawable LiquidGlass.panelBg(22, this) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(LiquidGlass.isLightMode(this) ? 0xCCFFFFFF : 0x99161922);
         g.setCornerRadius(dp(16));
@@ -623,7 +623,7 @@ public class MainActivity extends Activity {
         }
     };
 
-        private void playStreamUrl(String url) {
+        private void playStreamUrl_old(String url) {
         if (url == null || url.isEmpty() || "LOADING".equals(url)) return;
         if (url.contains("|||")) {
             String[] p = url.split("\\|\\|\\|");
