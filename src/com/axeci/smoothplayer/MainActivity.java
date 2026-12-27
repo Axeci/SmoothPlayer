@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
         if (btnQuality != null) { btnQuality.setBackground(LiquidGlass.panelBg(22, this)); btnQuality.setTextColor(txtCol); }
         if (btnTracks != null) { btnTracks.setBackground(LiquidGlass.panelBg(22, this)); btnTracks.setTextColor(txtCol); }
     }
-    private GradientDrawable LiquidGlass.panelBg(22, this) {
+    private GradientDrawable pillBgDynamic() {
         GradientDrawable g = new GradientDrawable();
         g.setColor(LiquidGlass.isLightMode(this) ? 0xCCFFFFFF : 0x99161922);
         g.setCornerRadius(dp(16));
