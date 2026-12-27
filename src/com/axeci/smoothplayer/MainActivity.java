@@ -623,7 +623,7 @@ public class MainActivity extends Activity {
         }
     };
 
-        private void playStreamUrl_old(String url) {
+        private void playStreamUrl(String url) {
         if (url == null || url.isEmpty() || "LOADING".equals(url)) return;
         if (url.contains("|||")) {
             String[] p = url.split("\\|\\|\\|");
