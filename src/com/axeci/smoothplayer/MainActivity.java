@@ -576,7 +576,7 @@ public class MainActivity extends Activity {
                 if (dir != lastDir) {
                     lastDir = dir;
                     if (!LiquidGlass.prefs(MainActivity.this).getBoolean("player_auto_rot", false)) return;
-                        setRequestedOrientation(dir == 1 ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : (dir == 2 ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+                        setRequestedOrientation(dir == 2 ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE : (dir == 1 ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
                         final boolean toLand = (dir == 1 || dir == 2);
                     
                     glView.postDelayed(new Runnable(){public void run(){
