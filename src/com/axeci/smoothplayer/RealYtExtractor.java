@@ -156,7 +156,7 @@ public class RealYtExtractor {
                 final List<String> labels = new ArrayList<>(), vUrls = new ArrayList<>();
                 final List<Integer> vScores = new ArrayList<>();
                 String hls = sd.optString("hlsManifestUrl", "");
-                String bestAudio = ""; int bestBr = 0;
+                String bestAudio = ""; int bestBitrate = -1; int bestBr = 0;
                 JSONArray ad = sd.optJSONArray("adaptiveFormats");
                 if (ad != null) {
                     for (int i = 0; i < ad.length(); i++) {
@@ -263,7 +263,7 @@ public class RealYtExtractor {
                             labels.add(vs.getResolution()); vUrls.add(vs.getContent());
                         }
                     }
-                    String bestAudio = "";
+                    String bestAudio = ""; int bestBitrate = -1;
                     for (AudioStream as : info.getAudioStreams()) {
                         if (as.getContent() != null && !as.getContent().isEmpty()) {
                             bestAudio = as.getContent();

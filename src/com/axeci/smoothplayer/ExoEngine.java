@@ -49,7 +49,6 @@ public class ExoEngine {
     private final Context appCtx;
     private DefaultMediaSourceFactory mediaFactory;
     private Uri lastUri;
-    private String lastMergedV, lastMergedA, lastMergedS;
     private String lastReferer;
     private boolean hadExtSubs = false;
     private int streamRetryCount = 0;
@@ -161,11 +160,6 @@ public class ExoEngine {
                     if (pos > 0) seekTo(pos);
                     return;
                 }
-                if (lastMergedV != null && streamRetryCount < 3) {
-                    streamRetryCount++;
-                    playMergedFull(lastMergedV, lastMergedA, lastMergedS, getCurrentPosition());
-                    return;
-                }
                 if (lastUri != null && streamRetryCount < 3) {
                     streamRetryCount++;
                     long pos = getCurrentPosition();
@@ -192,7 +186,6 @@ public class ExoEngine {
     public void playUrlWithHeadersAndSubs(Uri uri, String referer, List<Uri> extSubs) {
         if (uri == null) return;
         this.lastUri = uri;
-        this.lastMergedV = null;
         this.lastReferer = referer;
         this.userPaused = false;
         this.streamRetryCount = 0;
@@ -202,7 +195,7 @@ public class ExoEngine {
         boolean isStremio = u.contains("11470");
         player.setRepeatMode(isStremio ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
         
-        player.clearMediaItems();
+        player.stop(); player.clearMediaItems();
         if (!u.startsWith("http")) { mediaFactory = new DefaultMediaSourceFactory(appCtx); } else {
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
@@ -251,24 +244,14 @@ public class ExoEngine {
         playMergedFull(videoUrl, audioUrl, null, 0L);
     }
 
-        private static String uaForUrl(String url) {
-        if (url == null) return RealYtExtractor.lastUserAgent;
-        if (url.contains("c=IOS")) return "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
-        if (url.contains("c=ANDROID_VR")) return "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip";
-        if (url.contains("c=ANDROID")) return "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
-        if (url.contains("c=WEB") || url.contains("c=MWEB") || url.contains("c=TVHTML5")) return "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36";
-        return RealYtExtractor.lastUserAgent;
-    }
-
     public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
-        this.lastMergedV = videoUrl; this.lastMergedA = audioUrl; this.lastMergedS = subUrl;
         if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
         
-        player.clearMediaItems();
+        player.stop(); player.clearMediaItems();
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
         try {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", uaForUrl(audioUrl != null && !audioUrl.isEmpty() ? audioUrl : videoUrl));
+            h.put("User-Agent", RealYtExtractor.lastUserAgent);
             h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
@@ -277,7 +260,7 @@ public class ExoEngine {
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new YtChunkedDataSource.Factory(hf)))
-                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(2));
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
 
             MediaItem.Builder vBuilder = new MediaItem.Builder().setUri(Uri.parse(videoUrl));
             if (subUrl != null && !subUrl.isEmpty()) {
@@ -305,7 +288,7 @@ public class ExoEngine {
             player.play();
             
             mainHandler.removeCallbacksAndMessages(null);
-        } catch (Throwable e) { LogHelper.log(appCtx, "playMergedFull err: " + e); }
+        } catch (Throwable ignored) {}
     }
 
     public boolean isPlaying() { return player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED; }
@@ -329,7 +312,7 @@ public class ExoEngine {
                 int h = f.getClass().getField("height").getInt(f);
                 if (w > 0 && h > 0) return w + "x" + h;
             }
-        } catch (Throwable e) { LogHelper.log(appCtx, "playMergedFull err: " + e); }
+        } catch (Throwable ignored) {}
         return "N/A";
     }
 
@@ -346,7 +329,7 @@ public class ExoEngine {
                 if (m.contains("av01") || m.contains("av1")) return "AV1";
                 if (!m.isEmpty()) return m.replace("video/", "").toUpperCase(java.util.Locale.US);
             }
-        } catch (Throwable e) { LogHelper.log(appCtx, "playMergedFull err: " + e); }
+        } catch (Throwable ignored) {}
         return "N/A";
     }
 
@@ -363,7 +346,7 @@ public class ExoEngine {
                 if (m.contains("ac3")) return "AC3";
                 if (!m.isEmpty()) return m.replace("audio/", "").toUpperCase(java.util.Locale.US);
             }
-        } catch (Throwable e) { LogHelper.log(appCtx, "playMergedFull err: " + e); }
+        } catch (Throwable ignored) {}
         return "N/A";
     }
 
@@ -371,7 +354,7 @@ public class ExoEngine {
         try {
             Object dc = player.getClass().getMethod("getVideoDecoderCounters").invoke(player);
             if (dc != null) return dc.getClass().getField("droppedBufferCount").getInt(dc);
-        } catch (Throwable e) { LogHelper.log(appCtx, "playMergedFull err: " + e); }
+        } catch (Throwable ignored) {}
         return 0;
     }
 
@@ -382,7 +365,7 @@ public class ExoEngine {
                 int br = f.getClass().getField("bitrate").getInt(f);
                 if (br > 0) return br / 1000;
             }
-        } catch (Throwable e) { LogHelper.log(appCtx, "playMergedFull err: " + e); }
+        } catch (Throwable ignored) {}
         return 0;
     }
 
@@ -420,7 +403,7 @@ public class ExoEngine {
                     out.add(new TrackInfoItem(lbl, g, i, g.isTrackSelected(i)));
                 }
             }
-        } catch (Throwable e) { LogHelper.log(appCtx, "playMergedFull err: " + e); }
+        } catch (Throwable ignored) {}
         return out;
     }
 
@@ -435,7 +418,7 @@ public class ExoEngine {
                 b.addOverride(new TrackSelectionOverride(chosen.group.getMediaTrackGroup(), chosen.trackIndex));
             }
             player.setTrackSelectionParameters(b.build());
-        } catch (Throwable e) { LogHelper.log(appCtx, "playMergedFull err: " + e); }
+        } catch (Throwable ignored) {}
     }
 
     public void release() { player.release(); }

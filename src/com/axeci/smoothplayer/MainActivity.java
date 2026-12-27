@@ -814,7 +814,7 @@ public class MainActivity extends Activity {
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
-        card.addView(LiquidGlass.makeRow(this, "🔊", Lang.t("audio_trk"), "›", new View.OnClickListener(){public void onClick(View v){
+        if (qVideo.isEmpty()) card.addView(LiquidGlass.makeRow(this, "🔊", Lang.t("audio_trk"), "›", new View.OnClickListener(){public void onClick(View v){
             d.dismiss(); showTrackSelectorDialog(androidx.media3.common.C.TRACK_TYPE_AUDIO, Lang.t("audio_trk"));
         }}));
         card.addView(LiquidGlass.makeRow(this, "💬", Lang.t("sub_trk"), "›", new View.OnClickListener(){public void onClick(View v){
