@@ -251,6 +251,15 @@ public class ExoEngine {
         playMergedFull(videoUrl, audioUrl, null, 0L);
     }
 
+        private static String uaForUrl(String url) {
+        if (url == null) return RealYtExtractor.lastUserAgent;
+        if (url.contains("c=IOS")) return "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
+        if (url.contains("c=ANDROID_VR")) return "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip";
+        if (url.contains("c=ANDROID")) return "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
+        if (url.contains("c=WEB") || url.contains("c=MWEB") || url.contains("c=TVHTML5")) return "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36";
+        return RealYtExtractor.lastUserAgent;
+    }
+
     public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
         this.lastMergedV = videoUrl; this.lastMergedA = audioUrl; this.lastMergedS = subUrl;
         if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
@@ -259,7 +268,7 @@ public class ExoEngine {
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
         try {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", RealYtExtractor.lastUserAgent);
+            h.put("User-Agent", uaForUrl(audioUrl != null && !audioUrl.isEmpty() ? audioUrl : videoUrl));
             h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
