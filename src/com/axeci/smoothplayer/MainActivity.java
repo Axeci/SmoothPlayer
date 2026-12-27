@@ -923,14 +923,6 @@ public class MainActivity extends Activity {
                         String vUrl = qVideo.get(Math.min(curQuality, qVideo.size() - 1));
                         String aUrl = RealYtExtractor.lastAudioUrls.get(idx);
                         String sUrl = (selectedYtSubIdx >= 0 && selectedYtSubIdx < RealYtExtractor.lastSubUrls.size()) ? RealYtExtractor.lastSubUrls.get(selectedYtSubIdx) : null;
-                        applyOrientationPrefs(); LogHelper.log(MainActivity.this, "Play nuevo: engine.playMergedFull"); if (glView != null) { glView.setVisibility(View.VISIBLE); glView.setFocusable(true); } if (renderer != null) renderer.resetVideo();         hud.postDelayed(new Runnable() {
-            public void run() {
-                    long cur = engine.getCurrentPosition();
-                    renderer.resetVideo();
-                    engine.seekTo(Math.max(0, cur - 300));
-                }
-            }
-        }, 1300);
         engine.playMergedFull(vUrl, aUrl, sUrl, pos);
                     }
                 }));
