@@ -35,7 +35,7 @@ import android.webkit.CookieManager;
 
 public class ExoEngine {
     private long pendingSeekMs = -1L;
-    // userPaused = false;
+    private volatile boolean userPaused = false;
     // 
     // 
     // 
