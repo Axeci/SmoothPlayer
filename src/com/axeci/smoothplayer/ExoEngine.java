@@ -35,10 +35,10 @@ import android.webkit.CookieManager;
 
 public class ExoEngine {
     private long pendingSeekMs = -1L;
-    private volatile boolean userPaused = false;
-    private volatile boolean firstKeyframeSynced = false;
-    private volatile boolean initialFlushDone = false;
-    private volatile boolean initialAutoUnstuckDone = false;
+    // userPaused = false;
+    // 
+    // 
+    // 
     private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     public interface Listener {
         void onVideoSize(int w, int h);
@@ -63,8 +63,8 @@ public class ExoEngine {
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(5000)
-            .setReadTimeoutMs(7000)
+            .setConnectTimeoutMs(12000)
+            .setReadTimeoutMs(15000)
             .setDefaultRequestProperties(headers);
 
         // Soporta tanto archivos locales (content://, file://) como streams HTTP/HTTPS de YouTube
@@ -72,7 +72,7 @@ public class ExoEngine {
         mediaFactory = new DefaultMediaSourceFactory(appCtx).setDataSourceFactory(dataFactory).setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(6));
 
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(50000, 100000, 500, 900).setBackBuffer(15000, true).setPrioritizeTimeOverSizeThresholds(true)
+            .setBufferDurationsMs(15000, 45000, 1500, 3000).setBackBuffer(20000, true).setPrioritizeTimeOverSizeThresholds(true)
             .build();
 
         player = new ExoPlayer.Builder(appCtx)
@@ -108,20 +108,6 @@ public class ExoEngine {
             }
             @Override
             public void onPlaybackStateChanged(int state) {
-        if (state == Player.STATE_BUFFERING && !userPaused && player != null) {
-            final long stuckPos = player.getCurrentPosition();
-            mainHandler.postDelayed(new Runnable() {
-                public void run() {
-                    if (player != null && !userPaused && player.getPlaybackState() == Player.STATE_BUFFERING && Math.abs(player.getCurrentPosition() - stuckPos) < 50) {
-                        LogHelper.log(appCtx, "Auto-reenganche buffering en pos=" + stuckPos);
-                        player.seekTo(stuckPos < 400 ? 450 : (stuckPos + 120));
-                        player.play();
-                    }
-                }
-            }, 950);
-        }
-
-
         LogHelper.log(appCtx, "Exo state=" + state + " pos=" + (player != null ? player.getCurrentPosition() : -1));
                 if (state == Player.STATE_ENDED && listener != null) { listener.onVideoEnded(); }
                 if (state == Player.STATE_READY) {
@@ -203,12 +189,12 @@ public class ExoEngine {
         this.lastReferer = referer;
         this.userPaused = false;
         this.streamRetryCount = 0;
-        this.initialFlushDone = true;
-        this.initialAutoUnstuckDone = true;
+        
+        
         String u = uri.toString();
         boolean isStremio = u.contains("11470");
         player.setRepeatMode(isStremio ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
-        firstKeyframeSynced = false;
+        
         player.stop(); player.clearMediaItems();
         if (!u.startsWith("http")) { mediaFactory = new DefaultMediaSourceFactory(appCtx); } else {
             Map<String, String> h = new HashMap<>();
@@ -224,8 +210,8 @@ public class ExoEngine {
             }
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(5000)
-                .setReadTimeoutMs(7000)
+                .setConnectTimeoutMs(12000)
+                .setReadTimeoutMs(15000)
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf));
@@ -259,21 +245,21 @@ public class ExoEngine {
     }
 
     public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
-        this.initialFlushDone = false;
-        this.initialAutoUnstuckDone = false;
+        this.
+        this.
         if (player != null) player.setRepeatMode(Player.REPEAT_MODE_OFF);
-        firstKeyframeSynced = false;
+        
         player.stop(); player.clearMediaItems();
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
-        this.initialAutoUnstuckDone = false;
+        this.
         try {
             Map<String, String> h = new HashMap<>();
             h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
             h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
-                .setConnectTimeoutMs(5000)
-                .setReadTimeoutMs(7000)
+                .setConnectTimeoutMs(12000)
+                .setReadTimeoutMs(15000)
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, hf))
@@ -302,7 +288,7 @@ public class ExoEngine {
             player.prepare();
             player.setPlayWhenReady(true);
             player.play();
-            final long basePos = Math.max(0L, startMs);
+            
             mainHandler.removeCallbacksAndMessages(null);
         } catch (Throwable ignored) {}
     }
