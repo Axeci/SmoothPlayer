@@ -56,7 +56,7 @@ public class ExoEngine {
     public ExoEngine(Context ctx, final Listener listener) {
         this.appCtx = ctx;
         Map<String, String> headers = new HashMap<>();
-        headers.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+        headers.put("User-Agent", uaForUrl(uri != null ? uri.toString() : null));
         headers.put("Referer", "https://m." + "youtube" + ".com/");
 
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
@@ -198,7 +198,7 @@ public class ExoEngine {
         player.stop(); player.clearMediaItems();
         if (!u.startsWith("http")) { mediaFactory = new DefaultMediaSourceFactory(appCtx); } else {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36");
+            h.put("User-Agent", uaForUrl(uri != null ? uri.toString() : null));
             if (!isStremio) {
                 String ref = (referer != null && !referer.isEmpty()) ? referer : "https://youtube.com";
                 h.put("Referer", ref);
@@ -250,7 +250,7 @@ public class ExoEngine {
             if (url.contains("c=ANDROID_VR")) return "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip";
             if (url.contains("c=ANDROID")) return "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
         }
-        return "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36";
+        return uaForUrl(uri != null ? uri.toString() : null);
     }
 
     public void playMergedFull(String videoUrl, String audioUrl, String subUrl, long startMs) {
