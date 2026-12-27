@@ -220,8 +220,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        LogHelper.init(this);
-        LogHelper.init(this);
+        LogHelper.init(this); String stPerm = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_EXTERNAL_STORAGE; if (checkSelfPermission(stPerm) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{stPerm}, 10);
+        LogHelper.init(this); String stPerm = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_EXTERNAL_STORAGE; if (checkSelfPermission(stPerm) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{stPerm}, 10);
         LogHelper.log(this, "App iniciada (SDK=" + android.os.Build.VERSION.SDK_INT + ")");
         if (android.os.Build.VERSION.SDK_INT >= 23 && getWindow() != null) {
             try {

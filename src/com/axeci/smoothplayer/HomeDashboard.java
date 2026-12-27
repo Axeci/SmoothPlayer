@@ -121,7 +121,7 @@ public class HomeDashboard extends FrameLayout {
 
         setBackgroundColor(light ? 0xFFF3F4F6 : 0xFF121013);
         appTitle.setTextColor(txt);
-        appSub.setTextColor(sub);
+        appSub.setVisibility(GONE);
 
         String wallUri = sp.getString("home_wallpaper", "");
         boolean isWallVid = sp.getBoolean("home_wall_is_video", false);
