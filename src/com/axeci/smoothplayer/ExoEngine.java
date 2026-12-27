@@ -269,7 +269,7 @@ public class ExoEngine {
                 .setDefaultRequestProperties(h);
             mediaFactory = new DefaultMediaSourceFactory(appCtx)
                 .setDataSourceFactory(new DefaultDataSource.Factory(appCtx, new YtChunkedDataSource.Factory(hf)))
-                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(15));
+                .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(2));
 
             MediaItem.Builder vBuilder = new MediaItem.Builder().setUri(Uri.parse(videoUrl));
             if (subUrl != null && !subUrl.isEmpty()) {
