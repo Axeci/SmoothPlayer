@@ -220,8 +220,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        LogHelper.init(this); String initStPerm = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_EXTERNAL_STORAGE; if (checkSelfPermission(initStPerm) != PackageManager.PERMISSION_GRANTED) requeinitStPermissions(new String[]{initStPerm}, 10);
-        LogHelper.init(this);  if (checkSelfPermission(initStPerm) != PackageManager.PERMISSION_GRANTED) requeinitStPermissions(new String[]{initStPerm}, 10);
+        LogHelper.init(this);  if (checkSelfPermission(initStPerm) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{initStPerm}, 10);
         LogHelper.log(this, "App iniciada (SDK=" + android.os.Build.VERSION.SDK_INT + ")");
         if (android.os.Build.VERSION.SDK_INT >= 23 && getWindow() != null) {
             try {
@@ -1110,7 +1109,7 @@ public class MainActivity extends Activity {
 
     private void openGal() {
         String p = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_VIDEO : Manifest.permission.READ_EXTERNAL_STORAGE;
-        if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) { requeinitStPermissions(new String[]{p}, 10); return; }
+        if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{p}, 10); return; }
         boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
          gallery.reload(MainActivity.this); gallery.setVisibility(View.VISIBLE); gallery.reload(MainActivity.this);
     }
