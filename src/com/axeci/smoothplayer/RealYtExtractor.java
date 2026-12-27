@@ -152,6 +152,7 @@ public class RealYtExtractor {
                 if (sd == null) continue;
                 final String title = root.optJSONObject("videoDetails") != null ? root.getJSONObject("videoDetails").optString("title", Lang.t("auto_0c4158cf")) : Lang.t("auto_0c4158cf");
                 final List<String> labels = new ArrayList<>(), vUrls = new ArrayList<>();
+                final List<Integer> vScores = new ArrayList<>();
                 String hls = sd.optString("hlsManifestUrl", "");
                 String bestAudio = ""; int bestBr = 0;
                 JSONArray ad = sd.optJSONArray("adaptiveFormats");
@@ -168,18 +169,19 @@ public class RealYtExtractor {
                         JSONObject f = ad.getJSONObject(i); String u = f.optString("url", ""); String m = f.optString("mimeType", "").toLowerCase();
                         if (u.isEmpty() || !m.startsWith("video/") || (!hwAv1 && m.contains("av01"))) continue;
                         String q = f.optString("qualityLabel", ""); if (q.isEmpty()) { int h = f.optInt("height", 0); int fps = f.optInt("fps", 30); if (h > 0) q = h + "p" + (fps >= 50 ? fps : ""); } if (q.isEmpty()) continue;
+                        int sc = m.contains("avc1") ? 3 : (m.contains("av01") ? 1 : 2);
                         String ql = q + " (HQ)"; int idx = labels.indexOf(ql);
-                        if (idx == -1) { labels.add(ql); vUrls.add(u); } else if (m.contains("avc1")) vUrls.set(idx, u);
+                        if (idx == -1) { labels.add(ql); vUrls.add(u); vScores.add(sc); } else if (sc > vScores.get(idx)) { vUrls.set(idx, u); vScores.set(idx, sc); }
                     }
                 }
                 JSONArray fm = sd.optJSONArray("formats");
                 if (fm != null) {
                     for (int i = 0; i < fm.length(); i++) {
                         JSONObject f = fm.getJSONObject(i); String u = f.optString("url", ""); String q = f.optString("qualityLabel", "");
-                        if (!u.isEmpty() && !q.isEmpty() && !labels.contains(q)) { labels.add(q); vUrls.add(u); }
+                        if (!u.isEmpty() && !q.isEmpty() && !labels.contains(q)) { labels.add(q); vUrls.add(u); vScores.add(3); }
                     }
                 }
-                if (!hls.isEmpty()) { labels.add("Auto HD (HLS)"); vUrls.add(hls); }
+                if (!hls.isEmpty()) { labels.add("Auto HD (HLS)"); vUrls.add(hls); vScores.add(2); }
                 if (!vUrls.isEmpty()) {
                     final String fa = bestAudio;
                     main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, vUrls, fa); } });
@@ -253,6 +255,7 @@ public class RealYtExtractor {
                         }
                     } catch (Throwable ignored) {}
                     final List<String> labels = new ArrayList<>(), vUrls = new ArrayList<>();
+                    final List<Integer> vScores = new ArrayList<>();
                     for (VideoStream vs : info.getVideoStreams()) {
                         if (vs.getContent() != null && !vs.getContent().isEmpty() && !labels.contains(vs.getResolution())) {
                             labels.add(vs.getResolution()); vUrls.add(vs.getContent());
@@ -272,10 +275,11 @@ public class RealYtExtractor {
                     String codec = (vs.getCodec() != null) ? vs.getCodec().toLowerCase() : "";
                     if (!hwAv1 && codec.contains("av01")) continue;
                     if (true) {
+                        int sc = codec.contains("avc1") ? 3 : (codec.contains("av01") ? 1 : 2);
                         String q = vs.getResolution() + " (HQ)";
                         int idx = labels.indexOf(q);
-                        if (idx == -1) { labels.add(q); vUrls.add(vs.getContent()); }
-                        else if (codec.contains("avc1")) { vUrls.set(idx, vs.getContent()); }
+                        if (idx == -1) { labels.add(q); vUrls.add(vs.getContent()); vScores.add(sc); }
+                        else if (sc > vScores.get(idx)) { vUrls.set(idx, vs.getContent()); vScores.set(idx, sc); }
                     }
                 }
                     }
@@ -303,9 +307,10 @@ public class RealYtExtractor {
                         JSONObject j = new JSONObject(r.body().string());
                         final String title = j.optString("title", Lang.t("auto_0c4158cf"));
                         final List<String> labels = new ArrayList<>(), vUrls = new ArrayList<>();
+                        final List<Integer> vScores = new ArrayList<>();
 
                         String hls = j.optString("hls", j.optString("hlsUrl", ""));
-                        if (!hls.isEmpty()) { labels.add("Auto HD (HLS)"); vUrls.add(hls); }
+                        if (!hls.isEmpty()) { labels.add("Auto HD (HLS)"); vUrls.add(hls); vScores.add(2); }
 
                         String invAudio = "";
                             JSONArray aus = j.optJSONArray("audioStreams");
@@ -322,9 +327,13 @@ public class RealYtExtractor {
                                     String q = f.optString("qualityLabel", f.optString("quality", ""));
                                     if (!q.isEmpty()) {
                                         boolean vOnly = f.optBoolean("videoOnly", false);
+                                        int sc = codec.contains("avc1") ? 3 : (codec.contains("av01") ? 1 : 2);
                                         String ql = vOnly ? (q + " (HQ)") : q;
-                                        if (!labels.contains(ql) && !labels.contains(q)) {
-                                            labels.add(ql); vUrls.add(u);
+                                        int idx = labels.indexOf(ql);
+                                        if (idx == -1 && !labels.contains(q)) {
+                                            labels.add(ql); vUrls.add(u); vScores.add(sc);
+                                        } else if (idx != -1 && sc > vScores.get(idx)) {
+                                            vUrls.set(idx, u); vScores.set(idx, sc);
                                         }
                                     }
                                 }
@@ -341,7 +350,10 @@ public class RealYtExtractor {
                                         String q = f.optString("qualityLabel", "");
                                         if (!q.isEmpty()) {
                                             String ql = q + " (HQ)";
-                                            if (!labels.contains(ql) && !labels.contains(q)) { labels.add(ql); vUrls.add(u); }
+                                            int sc = type.contains("avc1") ? 3 : (type.contains("av01") ? 1 : 2);
+                                            int idx = labels.indexOf(ql);
+                                            if (idx == -1 && !labels.contains(q)) { labels.add(ql); vUrls.add(u); vScores.add(sc); }
+                                            else if (idx != -1 && sc > vScores.get(idx)) { vUrls.set(idx, u); vScores.set(idx, sc); }
                                         }
                                     }
                                 }
