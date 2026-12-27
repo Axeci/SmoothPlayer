@@ -9,7 +9,7 @@ public class VideoGallery extends LinearLayout {
     public interface OnVideoSelected { void onSelect(Uri uri); void onClose(); }
     private static class Item { Uri uri; String name; long dur, id; }
     private final List<Item> list = new ArrayList<>();
-    private final BaseAdapter adapter;
+    private final BaseAdapter adapter; private GridView grid;
     private final Handler h = new Handler(Looper.getMainLooper());
 
     public VideoGallery(final Context c, final OnVideoSelected cb) {
