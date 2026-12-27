@@ -248,7 +248,7 @@ public class ExoEngine {
         player.setRepeatMode(Player.REPEAT_MODE_OFF);
         try {
             Map<String, String> h = new HashMap<>();
-            h.put("User-Agent", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version");
+            h.put("User-Agent", RealYtExtractor.lastUserAgent);
             h.put("Referer", "https://youtube.com");
             DefaultHttpDataSource.Factory hf = new DefaultHttpDataSource.Factory()
                 .setAllowCrossProtocolRedirects(true)
@@ -273,7 +273,7 @@ public class ExoEngine {
             MediaSource finalSrc;
             if (audioUrl != null && !audioUrl.isEmpty()) {
                 MediaSource aSrc = mediaFactory.createMediaSource(MediaItem.fromUri(Uri.parse(audioUrl)));
-                finalSrc = new MergingMediaSource(false, vSrc, aSrc);
+                finalSrc = new MergingMediaSource(true, true, vSrc, aSrc);
             } else {
                 finalSrc = vSrc;
             }

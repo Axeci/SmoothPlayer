@@ -84,6 +84,7 @@ public class RealYtExtractor {
 
     
     private static String lastErr = "";
+    public static volatile String lastUserAgent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; Quest 3 Build/SQ3A.220605.009.A1) gzip";
     private static boolean tryInnerTube(String vid, boolean hwAv1, final Handler main, final Callback cb, String d, String s) {
         String apiUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "youtubei" + s + "v1" + s + "player?prettyPrint=false";
         String ck = "";
@@ -118,6 +119,7 @@ public class RealYtExtractor {
                 if (ck != null && !ck.isEmpty()) rb.header("Cookie", ck);
                 okhttp3.Response resp = client.newCall(rb.build()).execute();
                 if (!resp.isSuccessful() || resp.body() == null) continue;
+                lastUserAgent = c[3];
                 JSONObject root = new JSONObject(resp.body().string());
                 lastAudioLabels.clear(); lastAudioUrls.clear(); lastSubLabels.clear(); lastSubUrls.clear();
                     try {
