@@ -417,7 +417,20 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
     bool sceneCut = (gx * gy > 0) && ((totalSad / (gx * gy)) > (64 * 42));
     const float maxRange = 48.0f;
 
-    // Suavizado espacial ponderado por confianza (propaga movimiento real a zonas planas sin anular)
+    // Estimacion global de movimiento de camara (SVPFlow Global Motion)
+    float globSumX = 0.0f, globSumY = 0.0f, globW = 0.0f;
+    for (int i = 0; i < gx * gy; i++) {
+        if (g_conf[i] > 90 && (fabsf(g_mvX[i]) > 0.25f || fabsf(g_mvY[i]) > 0.25f)) {
+            float w = (float)g_conf[i];
+            globSumX += g_mvX[i] * w;
+            globSumY += g_mvY[i] * w;
+            globW += w;
+        }
+    }
+    float globVx = (globW > 800.0f) ? (globSumX / globW) : 0.0f;
+    float globVy = (globW > 800.0f) ? (globSumY / globW) : 0.0f;
+
+    // Suavizado espacial 5x5 + fusion con movimiento global para fluidez maxima 60Hz
     for (int by = 0; by < gy; by++) {
         for (int bx = 0; bx < gx; bx++) {
             int bi = by * gx + bx;
@@ -426,21 +439,21 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
                 pOut[oi] = 128; pOut[oi+1] = 128; pOut[oi+2] = 0; pOut[oi+3] = 255;
                 continue;
             }
-            float sumX = 0.0f, sumY = 0.0f, wSum = 0.0f;
+            float sumX = globVx * 45.0f, sumY = globVy * 45.0f, wSum = 45.0f;
             for (int dy = -2; dy <= 2; dy++) {
                 int ny = by + dy; if (ny < 0 || ny >= gy) continue;
                 for (int dx = -2; dx <= 2; dx++) {
                     int nx = bx + dx; if (nx < 0 || nx >= gx) continue;
                     int ni = ny * gx + nx;
-                    float distW = (dx == 0 && dy == 0) ? 4.0f : ((abs(dx) + abs(dy) <= 1) ? 2.0f : 1.0f);
+                    float distW = (dx == 0 && dy == 0) ? 5.0f : ((abs(dx) + abs(dy) <= 1) ? 2.5f : 1.0f);
                     float wgt = distW * (float)g_conf[ni];
                     sumX += g_mvX[ni] * wgt;
                     sumY += g_mvY[ni] * wgt;
                     wSum += wgt;
                 }
             }
-            float fx = (wSum > 0.0f) ? (sumX / wSum) : g_mvX[bi];
-            float fy = (wSum > 0.0f) ? (sumY / wSum) : g_mvY[bi];
+            float fx = (wSum > 0.0f) ? (sumX / wSum) : globVx;
+            float fy = (wSum > 0.0f) ? (sumY / wSum) : globVy;
             float nx = (fx / maxRange) * 0.5f + 0.5f;
             float ny = (fy / maxRange) * 0.5f + 0.5f;
             nx = nx < 0.0f ? 0.0f : (nx > 1.0f ? 1.0f : nx);

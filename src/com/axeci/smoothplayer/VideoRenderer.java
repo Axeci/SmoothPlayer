@@ -172,6 +172,10 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glViewport(0, 0, viewW, viewH); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT); if (decodedFramesCount <= 0) return;
         if (decodedFramesCount <= 0) return;
         float alpha = (fgMode > 0 && hasPrev && frameIntervalNs > 0) ? Math.min(1.0f, Math.max(0.0f, (float)(now - lastFrameNs) / (float)frameIntervalNs)) : 1.0f;
+        if (fgMode == 5 && hasPrev) {
+            float sCurve = (float)(0.5 - 0.5 * Math.cos(alpha * Math.PI));
+            alpha = alpha * 0.45f + sCurve * 0.55f;
+        }
         float shiftBase = (fgMode == 5) ? 48f : (NativeEngine.isTvProfile() ? 16f : 32f);
         float maxShiftX = shiftBase / (float)FLOW_W;
         float maxShiftY = shiftBase / (float)FLOW_H;
