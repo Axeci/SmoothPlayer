@@ -180,6 +180,9 @@ public class Lang {
         D.put("grad_end", new String[]{"Color final", "End color", "结束颜色", "Cor final"});
         D.put("grad_angle", new String[]{"Ángulo del degradado", "Gradient angle", "渐变角度", "Ângulo do gradiente"});
         D.put("solid_alpha", new String[]{"Transparencia del color", "Color transparency", "颜色透明度", "Transparência da cor"});
+        D.put("fit_stretch", new String[]{"Estirar", "Stretch", "拉伸全屏", "Esticar"});
+        D.put("def_fg_lbl", new String[]{"Frame Generation por defecto", "Default Frame Generation", "默认帧生成", "Frame Generation padrão"});
+        D.put("def_nedi_lbl", new String[]{"Mejorar Imagen por defecto", "Default Image Enhance", "默认画质增强", "Melhorar Imagem padrão"});
         D.put("dev_desc", new String[]{"Logs, perfiles y diagnósticos", "Logs, profiles & diagnostics", "日志、配置与诊断", "Logs, perfis e diagnósticos"});
         D.put("fg_auto_tv", new String[]{"Auto (120Hz / 60Hz TV)", "Auto (120Hz / 60Hz TV)", "自动 (120Hz / 60Hz TV)", "Auto (120Hz / 60Hz TV)"});
         D.put("nedi_norm", new String[]{"NEDI Normal", "NEDI Normal", "NEDI 标准", "NEDI Normal"});

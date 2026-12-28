@@ -344,34 +344,53 @@ public class HomeDashboard extends FrameLayout {
         String curL = sp.getString("app_lang", "auto");
         int lIdx = 0;
         for (int i = 0; i < lCodes.length; i++) if (lCodes[i].equals(curL)) lIdx = i;
-        card.addView(LiquidGlass.makeRow(ctx, "🌐", Lang.t("lang_lbl"), lNames[lIdx] + " ›", new OnClickListener() {
+        final int curLIdx = lIdx;
+        card.addView(LiquidGlass.makeRow(ctx, "🌐", Lang.t("lang_lbl"), lNames[curLIdx] + " ›", new View.OnClickListener() {
             public void onClick(View v) {
-                int nx = 0;
-                String c = sp.getString("app_lang", "auto");
-                for (int i = 0; i < lCodes.length; i++) if (lCodes[i].equals(c)) nx = (i + 1) % lCodes.length;
-                Lang.setCode(ctx, lCodes[nx]); if (ctx instanceof android.app.Activity) { ((android.app.Activity) ctx).recreate(); }
-                d.dismiss(); refreshUI(); showSettingsDialog();
+                showSelectPopup(ctx, Lang.t("lang_lbl"), lNames, curLIdx, new java.util.function.IntConsumer() {
+                    public void accept(int nx) {
+                        Lang.setCode(ctx, lCodes[nx]);
+                        if (ctx instanceof android.app.Activity) { ((android.app.Activity) ctx).recreate(); }
+                        d.dismiss(); refreshUI(); showSettingsDialog();
+                    }
+                });
             }
         }));
-        final String[] zooms = {Lang.t("auto_0f7b93eb"), Lang.t("fit_orig"), "Estirar", Lang.t("auto_9dfa2304")};
-        int defZoom = sp.getInt("def_zoom", 0);
-        card.addView(LiquidGlass.makeRow(ctx, "📐", Lang.t("def_zoom"), zooms[defZoom] + " ›", new OnClickListener() {
+        final String[] zooms = {Lang.t("auto_0f7b93eb"), Lang.t("fit_orig"), Lang.t("fit_stretch"), Lang.t("auto_9dfa2304")};
+        final int defZoom = Math.min(3, Math.max(0, sp.getInt("def_zoom", 0)));
+        card.addView(LiquidGlass.makeRow(ctx, "📐", Lang.t("def_zoom"), zooms[defZoom] + " ›", new View.OnClickListener() {
             public void onClick(View v) {
-                int nxt = (sp.getInt("def_zoom", 0) + 1) % zooms.length;
-                sp.edit().putInt("def_zoom", nxt).apply();
-                d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+                showSelectPopup(ctx, Lang.t("def_zoom"), zooms, defZoom, new java.util.function.IntConsumer() {
+                    public void accept(int nxt) {
+                        sp.edit().putInt("def_zoom", nxt).apply();
+                        d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+                    }
+                });
             }
         }));
-
         final String[] fgDefs = {"Off", "2× (60 FPS)", Lang.t("fg_auto_tv")};
-        final int cFg = Math.min(2, sp.getInt("def_fg", 0));
-        card.addView(LiquidGlass.makeRow(ctx, "⚡", "Frame Generation por defecto", fgDefs[cFg] + " ›", new View.OnClickListener() {
-            public void onClick(View v) { sp.edit().putInt("def_fg", (cFg + 1) % 3).apply(); d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog(); }
+        final int cFg = Math.min(2, Math.max(0, sp.getInt("def_fg", 0)));
+        card.addView(LiquidGlass.makeRow(ctx, "⚡", Lang.t("def_fg_lbl"), fgDefs[cFg] + " ›", new View.OnClickListener() {
+            public void onClick(View v) {
+                showSelectPopup(ctx, Lang.t("def_fg_lbl"), fgDefs, cFg, new java.util.function.IntConsumer() {
+                    public void accept(int nxt) {
+                        sp.edit().putInt("def_fg", nxt).apply();
+                        d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+                    }
+                });
+            }
         }));
         final String[] ndDefs = {"Off", Lang.t("nedi_norm"), Lang.t("nedi_high")};
-        final int cNd = Math.min(2, sp.getInt("def_nedi", 0));
-        card.addView(LiquidGlass.makeRow(ctx, "✨", "Mejorar Imagen por defecto", ndDefs[cNd] + " ›", new View.OnClickListener() {
-            public void onClick(View v) { sp.edit().putInt("def_nedi", (cNd + 1) % 3).apply(); d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog(); }
+        final int cNd = Math.min(2, Math.max(0, sp.getInt("def_nedi", 0)));
+        card.addView(LiquidGlass.makeRow(ctx, "✨", Lang.t("def_nedi_lbl"), ndDefs[cNd] + " ›", new View.OnClickListener() {
+            public void onClick(View v) {
+                showSelectPopup(ctx, Lang.t("def_nedi_lbl"), ndDefs, cNd, new java.util.function.IntConsumer() {
+                    public void accept(int nxt) {
+                        sp.edit().putInt("def_nedi", nxt).apply();
+                        d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog();
+                    }
+                });
+            }
         }));
         boolean defFps = sp.getBoolean("def_fps", false);
         card.addView(LiquidGlass.makeRow(ctx, "📊", Lang.t("def_fps"), defFps ? Lang.t("on") : Lang.t("off"), new OnClickListener() {
@@ -671,4 +690,33 @@ public class HomeDashboard extends FrameLayout {
         d.show();
     }
 
+
+    private void showSelectPopup(Context c, String title, String[] items, int sel, final java.util.function.IntConsumer onPick) {
+        final android.app.Dialog sub = new android.app.Dialog(c);
+        sub.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(LiquidGlass.panelBg(20, c));
+        box.setPadding(dp(c, 18), dp(c, 14), dp(c, 18), dp(c, 14));
+        android.widget.TextView hdr = new android.widget.TextView(c);
+        hdr.setText(title);
+        hdr.setTextColor(0xFFFFFFFF);
+        hdr.setTextSize(16);
+        hdr.setTypeface(null, android.graphics.Typeface.BOLD);
+        hdr.setPadding(dp(c, 6), dp(c, 4), dp(c, 6), dp(c, 10));
+        box.addView(hdr);
+        for (int i = 0; i < items.length; i++) {
+            final int idx = i;
+            String mark = (i == sel) ? "✓" : " ";
+            box.addView(LiquidGlass.makeRow(c, mark, items[i], (i == sel) ? "●" : "", new View.OnClickListener() {
+                public void onClick(View v) {
+                    sub.dismiss();
+                    onPick.accept(idx);
+                }
+            }));
+        }
+        sub.setContentView(box, new ViewGroup.LayoutParams(dp(c, 310), -2));
+        if (sub.getWindow() != null) sub.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        sub.show();
+    }
 }
