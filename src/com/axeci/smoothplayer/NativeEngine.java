@@ -9,7 +9,12 @@ public class NativeEngine {
     public static native boolean nativeComputeMotionField(ByteBuffer prev, ByteBuffer curr, ByteBuffer vecOut, int w, int h);
     public static void setTvProfile(boolean isTv) { tvProfile = isTv; if (loaded) { try { nativeSetProfile(isTv); } catch (Throwable ignored) {} } }
     public static boolean isTvProfile() { return tvProfile; }
+    public static native void nativeFrameGenAnalyze(ByteBuffer prev, ByteBuffer curr, int w, int h);
     public static native boolean nativeFrameGenCpu(ByteBuffer prev, ByteBuffer curr, ByteBuffer out, int w, int h, float alpha);
+    public static void frameGenAnalyze(ByteBuffer prev, ByteBuffer curr, int w, int h) {
+        if (!loaded || tvProfile) return;
+        try { nativeFrameGenAnalyze(prev, curr, w, h); } catch (Throwable ignored) {}
+    }
     public static boolean frameGen(ByteBuffer prev, ByteBuffer curr, ByteBuffer out, int w, int h, float alpha) {
         if (!loaded || tvProfile) return false;
         try { return nativeFrameGenCpu(prev, curr, out, w, h, alpha); } catch (Throwable ignored) { return false; }

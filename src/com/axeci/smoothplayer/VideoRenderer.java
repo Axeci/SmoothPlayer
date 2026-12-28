@@ -215,6 +215,10 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
                 currHi.position(0);
                 GLES20.glReadPixels(0, 0, 960, 540, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, currHi);
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+                if (hasCpuPrev) {
+                    prevHi.position(0); currHi.position(0);
+                    NativeEngine.frameGenAnalyze(prevHi, currHi, 960, 540);
+                }
                 hasCpuPrev = true;
             }
             if (hasCpuPrev) {
