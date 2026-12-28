@@ -41,9 +41,9 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         prevSmall = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
         currSmall = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
         vecBuf = ByteBuffer.allocateDirect(VEC_W * VEC_H * 4).order(ByteOrder.nativeOrder());
-        prevHi = ByteBuffer.allocateDirect(960 * 540 * 4).order(ByteOrder.nativeOrder());
-        currHi = ByteBuffer.allocateDirect(960 * 540 * 4).order(ByteOrder.nativeOrder());
-        genOutBuf = ByteBuffer.allocateDirect(960 * 540 * 4).order(ByteOrder.nativeOrder());
+        prevHi = ByteBuffer.allocateDirect(640 * 360 * 4).order(ByteOrder.nativeOrder());
+        currHi = ByteBuffer.allocateDirect(640 * 360 * 4).order(ByteOrder.nativeOrder());
+        genOutBuf = ByteBuffer.allocateDirect(640 * 360 * 4).order(ByteOrder.nativeOrder());
     }
     private ByteBuffer prevHi, currHi, genOutBuf;
     private int plainProg = 0, cpuGenTexId = 0, cpuCapTexId = 0;
@@ -132,9 +132,10 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 640, 360, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
         int[] capT = new int[1]; GLES20.glGenTextures(1, capT, 0); cpuCapTexId = capT[0];
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cpuCapTexId);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 960, 540, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 640, 360, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         int vs = GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER); GLES20.glShaderSource(vs, OES_VS); GLES20.glCompileShader(vs);
@@ -207,29 +208,29 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
                 if (hasCpuPrev) { prevHi.position(0); currHi.position(0); prevHi.put(currHi); }
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
                 GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, cpuCapTexId, 0);
-                GLES20.glViewport(0, 0, 960, 540);
+                GLES20.glViewport(0, 0, 640, 360);
                 GLES20.glUseProgram(copyProg);
                 GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
                 GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(copyProg, "uTex"), 0);
                 drawQuad(copyProg, "aPos", "aTex");
                 currHi.position(0);
-                GLES20.glReadPixels(0, 0, 960, 540, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, currHi);
+                GLES20.glReadPixels(0, 0, 640, 360, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, currHi);
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
                 if (hasCpuPrev) {
                     prevHi.position(0); currHi.position(0);
-                    NativeEngine.frameGenAnalyze(prevHi, currHi, 960, 540);
+                    NativeEngine.frameGenAnalyze(prevHi, currHi, 640, 360);
                 }
                 hasCpuPrev = true;
             }
             if (hasCpuPrev) {
                 float cpuAlpha = Math.min(1.0f, Math.max(0.0f, (float)(now - cpuVidFrameNs) / (float)Math.max(8000000L, cpuVidIntervalNs)));
                 prevHi.position(0); currHi.position(0); genOutBuf.position(0);
-                if (NativeEngine.frameGen(prevHi, currHi, genOutBuf, 960, 540, cpuAlpha)) {
+                if (NativeEngine.frameGen(prevHi, currHi, genOutBuf, 640, 360, cpuAlpha)) {
                     genOutBuf.position(0);
                     GLES20.glViewport(0, 0, viewW, viewH);
                     GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cpuGenTexId);
-                    GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 960, 540, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, genOutBuf);
+                    GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 640, 360, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, genOutBuf);
                     GLES20.glUseProgram(plainProg);
                     GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
                     GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cpuGenTexId);

@@ -333,8 +333,8 @@ static void* cpuGenWorker(void* arg) {
             }
             float vx = (sx / ws) * j->scaleX;
             float vy = (sy / ws) * j->scaleY;
-            sampleBilinearRGBA(j->prev, w, h, (float)x + vx * a,  (float)y + vy * a,  cPrev);
-            sampleBilinearRGBA(j->curr, w, h, (float)x - vx * ia, (float)y - vy * ia, cCurr);
+            sampleBilinearRGBA(j->prev, w, h, (float)x + vx * a,  (float)y - vy * a,  cPrev);
+            sampleBilinearRGBA(j->curr, w, h, (float)x - vx * ia, (float)y + vy * ia, cCurr);
             int diff = abs((int)cPrev[0] - (int)cCurr[0]) +
                        abs((int)cPrev[1] - (int)cCurr[1]) +
                        abs((int)cPrev[2] - (int)cCurr[2]);
