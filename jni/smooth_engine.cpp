@@ -282,12 +282,12 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_axeci_smoothplayer_NativeEngine_n
 }
 
 
-static inline int sad8x8Fast(const uint8_t* a, int sa, const uint8_t* b, int sb) {
+static inline int sad4x4Fast(const uint8_t* a, int sa, const uint8_t* b, int sb) {
     int sum = 0;
-    for (int y = 0; y < 8; y++) {
+    for (int y = 0; y < 4; y++) {
         const uint8_t* ra = a + y * sa;
         const uint8_t* rb = b + y * sb;
-        for (int x = 0; x < 8; x++) {
+        for (int x = 0; x < 4; x++) {
             int d = (int)ra[x] - (int)rb[x];
             sum += (d < 0) ? -d : d;
         }
@@ -295,91 +295,87 @@ static inline int sad8x8Fast(const uint8_t* a, int sa, const uint8_t* b, int sb)
     return sum;
 }
 
-struct SvpJob {
+static std::vector<float> g_svpX, g_svpY;
+static std::vector<uint8_t> g_svpConf;
+
+struct SvpJob4 {
     int w, h, gx, gy, ys, ye;
     long sadSum;
 };
 
-static void* svpMotionWorker(void* arg) {
-    SvpJob* j = (SvpJob*)arg;
+static void* svpMotionWorker4(void* arg) {
+    SvpJob4* j = (SvpJob4*)arg;
     int w = j->w, h = j->h, gx = j->gx, gy = j->gy;
     int hw = w >> 1, hh = h >> 1;
     long localSad = 0;
 
     for (int by = j->ys; by < j->ye; by++) {
-        int y0 = by * 8;
+        int y0 = by * 4;
         for (int bx = 0; bx < gx; bx++) {
-            int x0 = bx * 8;
+            int x0 = bx * 4;
             int bi = by * gx + bx;
 
-            // Nivel 1: Busqueda jerarquica amplia en piramide 1/2 (+-22 px = +-44 px reales)
+            // Nivel 1: Piramide 1/2 con radio ultra amplio (+-26 px = +-52 px reales)
             int hx0 = x0 >> 1, hy0 = y0 >> 1;
             int bestHx = 0, bestHy = 0, bestHSad = 1 << 28;
-            for (int dy = -22; dy <= 22; dy += 2) {
+            for (int dy = -26; dy <= 26; dy += 2) {
                 int sy = hy0 + dy;
-                if (sy < 0 || sy + 4 > hh) continue;
-                for (int dx = -22; dx <= 22; dx += 2) {
+                if (sy < 0 || sy + 2 > hh) continue;
+                for (int dx = -26; dx <= 26; dx += 2) {
                     int sx = hx0 + dx;
-                    if (sx < 0 || sx + 4 > hw) continue;
-                    int s = 0;
-                    for (int r = 0; r < 4; r++) {
-                        const uint8_t* p1 = g_yHalfC + (hy0 + r) * hw + hx0;
-                        const uint8_t* p2 = g_yHalfP + (sy + r) * hw + sx;
-                        for (int c = 0; c < 4; c++) {
-                            int d = (int)p1[c] - (int)p2[c];
-                            s += (d < 0) ? -d : d;
-                        }
-                    }
-                    int pen = (abs(dx) + abs(dy)) * 2;
+                    if (sx < 0 || sx + 2 > hw) continue;
+                    const uint8_t* p1a = g_yHalfC + hy0 * hw + hx0;
+                    const uint8_t* p1b = p1a + hw;
+                    const uint8_t* p2a = g_yHalfP + sy * hw + sx;
+                    const uint8_t* p2b = p2a + hw;
+                    int s = abs((int)p1a[0]-(int)p2a[0]) + abs((int)p1a[1]-(int)p2a[1]) +
+                            abs((int)p1b[0]-(int)p2b[0]) + abs((int)p1b[1]-(int)p2b[1]);
+                    int pen = (abs(dx) + abs(dy));
                     if (s + pen < bestHSad) { bestHSad = s + pen; bestHx = dx; bestHy = dy; }
                 }
             }
 
-            // Nivel 2: Refinamiento fino en resolucion completa (+-4 px alrededor de bestH*2)
+            // Nivel 2: Refinamiento fino 4x4 en resolucion completa (+-4 px)
             int cx = bestHx * 2, cy = bestHy * 2;
-            int zeroSad = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + y0 * w + x0, w);
-            int bestSad = zeroSad;
+            int bestSad = sad4x4Fast(g_yCurr + y0 * w + x0, w, g_yPrev + y0 * w + x0, w);
             int bestDx = 0, bestDy = 0;
 
             for (int dy = cy - 4; dy <= cy + 4; dy++) {
                 int sy = y0 + dy;
-                if (sy < 0 || sy + 8 > h) continue;
+                if (sy < 0 || sy + 4 > h) continue;
                 for (int dx = cx - 4; dx <= cx + 4; dx++) {
                     int sx = x0 + dx;
-                    if (sx < 0 || sx + 8 > w) continue;
-                    int s = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + sy * w + sx, w);
-                    int penalty = (abs(dx) + abs(dy)) * 2;
-                    if (s + penalty < bestSad) {
-                        bestSad = s + penalty;
-                        bestDx = dx; bestDy = dy;
-                    }
+                    if (sx < 0 || sx + 4 > w) continue;
+                    int s = sad4x4Fast(g_yCurr + y0 * w + x0, w, g_yPrev + sy * w + sx, w);
+                    int pen = (abs(dx) + abs(dy));
+                    if (s + pen < bestSad) { bestSad = s + pen; bestDx = dx; bestDy = dy; }
                 }
             }
 
-            // Nivel 3: Refinamiento subpixel (0.25 px) parabolico estilo SVPFlow
+            // Nivel 3: Refinamiento subpixel parabolico SVPFlow
             float subX = (float)bestDx, subY = (float)bestDy;
-            if (x0 + bestDx - 1 >= 0 && x0 + bestDx + 9 <= w && y0 + bestDy - 1 >= 0 && y0 + bestDy + 9 <= h) {
-                int sL = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy) * w + (x0 + bestDx - 1), w);
-                int sR = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy) * w + (x0 + bestDx + 1), w);
+            if (x0 + bestDx - 1 >= 0 && x0 + bestDx + 5 <= w && y0 + bestDy - 1 >= 0 && y0 + bestDy + 5 <= h) {
+                int sL = sad4x4Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy) * w + (x0 + bestDx - 1), w);
+                int sR = sad4x4Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy) * w + (x0 + bestDx + 1), w);
                 int denomX = (sL + sR - 2 * bestSad);
-                if (denomX > 2) {
+                if (denomX > 1) {
                     float offX = 0.5f * (float)(sL - sR) / (float)denomX;
                     if (offX > -0.5f && offX < 0.5f) subX += offX;
                 }
-                int sU = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy - 1) * w + (x0 + bestDx), w);
-                int sD = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy + 1) * w + (x0 + bestDx), w);
+                int sU = sad4x4Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy - 1) * w + (x0 + bestDx), w);
+                int sD = sad4x4Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy + 1) * w + (x0 + bestDx), w);
                 int denomY = (sU + sD - 2 * bestSad);
-                if (denomY > 2) {
+                if (denomY > 1) {
                     float offY = 0.5f * (float)(sU - sD) / (float)denomY;
                     if (offY > -0.5f && offY < 0.5f) subY += offY;
                 }
             }
 
             localSad += bestSad;
-            g_mvX[bi] = subX;
-            g_mvY[bi] = subY;
-            int conf = 255 - (bestSad >> 4);
-            g_conf[bi] = (uint8_t)(conf < 16 ? 16 : (conf > 255 ? 255 : conf));
+            g_svpX[bi] = subX;
+            g_svpY[bi] = subY;
+            int conf = 255 - (bestSad >> 2);
+            g_svpConf[bi] = (uint8_t)(conf < 20 ? 20 : (conf > 255 ? 255 : conf));
         }
     }
     j->sadSum = localSad;
@@ -399,38 +395,42 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
     extractLumaAndPyr(pCurr, g_yCurr, g_yHalfC, w, h);
     extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
 
-    int gx = w / 8, gy = h / 8;
+    int gx = w / 4, gy = h / 4;
+    if ((int)g_svpX.size() != gx * gy) {
+        g_svpX.resize(gx * gy, 0.0f);
+        g_svpY.resize(gx * gy, 0.0f);
+        g_svpConf.resize(gx * gy, 0);
+    }
+
     const int NUM_T = 8;
     pthread_t th[8];
-    SvpJob jobs[8];
+    SvpJob4 jobs[8];
     int rpt = (gy + NUM_T - 1) / NUM_T, act = 0;
     for (int t = 0; t < NUM_T; t++) {
         int ys = t * rpt, ye = ys + rpt; if (ye > gy) ye = gy;
         if (ys >= ye) break;
         jobs[t] = {w, h, gx, gy, ys, ye, 0};
-        pthread_create(&th[t], nullptr, svpMotionWorker, &jobs[t]);
+        pthread_create(&th[t], nullptr, svpMotionWorker4, &jobs[t]);
         act++;
     }
     long totalSad = 0;
     for (int t = 0; t < act; t++) { pthread_join(th[t], nullptr); totalSad += jobs[t].sadSum; }
 
-    bool sceneCut = (gx * gy > 0) && ((totalSad / (gx * gy)) > (64 * 42));
-    const float maxRange = 48.0f;
+    bool sceneCut = (gx * gy > 0) && ((totalSad / (gx * gy)) > (16 * 45));
+    const float maxRange = 54.0f;
 
-    // Estimacion global de movimiento de camara (SVPFlow Global Motion)
     float globSumX = 0.0f, globSumY = 0.0f, globW = 0.0f;
     for (int i = 0; i < gx * gy; i++) {
-        if (g_conf[i] > 90 && (fabsf(g_mvX[i]) > 0.25f || fabsf(g_mvY[i]) > 0.25f)) {
-            float w = (float)g_conf[i];
-            globSumX += g_mvX[i] * w;
-            globSumY += g_mvY[i] * w;
-            globW += w;
+        if (g_svpConf[i] > 80 && (fabsf(g_svpX[i]) > 0.2f || fabsf(g_svpY[i]) > 0.2f)) {
+            float wg = (float)g_svpConf[i];
+            globSumX += g_svpX[i] * wg;
+            globSumY += g_svpY[i] * wg;
+            globW += wg;
         }
     }
-    float globVx = (globW > 800.0f) ? (globSumX / globW) : 0.0f;
-    float globVy = (globW > 800.0f) ? (globSumY / globW) : 0.0f;
+    float globVx = (globW > 1200.0f) ? (globSumX / globW) : 0.0f;
+    float globVy = (globW > 1200.0f) ? (globSumY / globW) : 0.0f;
 
-    // Suavizado espacial 5x5 + fusion con movimiento global para fluidez maxima 60Hz
     for (int by = 0; by < gy; by++) {
         for (int bx = 0; bx < gx; bx++) {
             int bi = by * gx + bx;
@@ -439,16 +439,16 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
                 pOut[oi] = 128; pOut[oi+1] = 128; pOut[oi+2] = 0; pOut[oi+3] = 255;
                 continue;
             }
-            float sumX = globVx * 45.0f, sumY = globVy * 45.0f, wSum = 45.0f;
+            float sumX = globVx * 35.0f, sumY = globVy * 35.0f, wSum = 35.0f;
             for (int dy = -2; dy <= 2; dy++) {
                 int ny = by + dy; if (ny < 0 || ny >= gy) continue;
                 for (int dx = -2; dx <= 2; dx++) {
                     int nx = bx + dx; if (nx < 0 || nx >= gx) continue;
                     int ni = ny * gx + nx;
                     float distW = (dx == 0 && dy == 0) ? 5.0f : ((abs(dx) + abs(dy) <= 1) ? 2.5f : 1.0f);
-                    float wgt = distW * (float)g_conf[ni];
-                    sumX += g_mvX[ni] * wgt;
-                    sumY += g_mvY[ni] * wgt;
+                    float wgt = distW * (float)g_svpConf[ni];
+                    sumX += g_svpX[ni] * wgt;
+                    sumY += g_svpY[ni] * wgt;
                     wSum += wgt;
                 }
             }
@@ -460,7 +460,7 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
             ny = ny < 0.0f ? 0.0f : (ny > 1.0f ? 1.0f : ny);
             pOut[oi]   = (uint8_t)(nx * 255.0f);
             pOut[oi+1] = (uint8_t)(ny * 255.0f);
-            pOut[oi+2] = 240;
+            pOut[oi+2] = 250;
             pOut[oi+3] = 255;
         }
     }
