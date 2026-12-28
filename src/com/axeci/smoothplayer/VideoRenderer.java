@@ -114,7 +114,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, FLOW_W, FLOW_H, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, (activeProg == svpUltraProg) ? svpVecTexId : vecTexId);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, vecTexId);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, VEC_W, VEC_H, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
@@ -195,7 +195,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform1i(GLES20.glGetUniformLocation(activeProg, "uCurrTex"), 0);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, prevTexId);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(activeProg, "uPrevTex"), 1);
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE2); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, vecTexId);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE2); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, (activeProg == svpUltraProg) ? svpVecTexId : vecTexId);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(activeProg, "uVecTex"), 2);
         GLES20.glUniform2f(GLES20.glGetUniformLocation(activeProg, "uTexel"), 1.0f / Math.max(640, vidW), 1.0f / Math.max(360, vidH));
         GLES20.glUniform2f(GLES20.glGetUniformLocation(activeProg, "uMaxShift"), maxShiftX, maxShiftY);
