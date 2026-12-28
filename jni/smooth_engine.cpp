@@ -282,161 +282,181 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_axeci_smoothplayer_NativeEngine_n
 }
 
 
-struct CpuGenJob {
-    const uint8_t* prev;
-    const uint8_t* curr;
-    uint8_t* out;
+static inline int sad8x8Fast(const uint8_t* a, int sa, const uint8_t* b, int sb) {
+    int sum = 0;
+    for (int y = 0; y < 8; y++) {
+        const uint8_t* ra = a + y * sa;
+        const uint8_t* rb = b + y * sb;
+        for (int x = 0; x < 8; x++) {
+            int d = (int)ra[x] - (int)rb[x];
+            sum += (d < 0) ? -d : d;
+        }
+    }
+    return sum;
+}
+
+struct SvpJob {
     int w, h, gx, gy, ys, ye;
-    float alpha, scaleX, scaleY;
-    bool sceneCut;
+    long sadSum;
 };
 
-static bool g_cpuSceneCut = false;
-
-static void* cpuGenWorker(void* arg) {
-    CpuGenJob* j = (CpuGenJob*)arg;
-    float a = j->alpha, ia = 1.0f - a;
+static void* svpMotionWorker(void* arg) {
+    SvpJob* j = (SvpJob*)arg;
     int w = j->w, h = j->h, gx = j->gx, gy = j->gy;
-    uint8_t pA[4], cA[4], pB[4], cB[4];
-    for (int y = j->ys; y < j->ye; y++) {
-        int by = (int)((y / j->scaleY) * 0.125f);
-        if (by >= gy) by = gy - 1;
-        for (int x = 0; x < w; x++) {
-            int idx = (y * w + x) * 4;
-            if (j->sceneCut || a >= 0.98f) {
-                j->out[idx] = j->curr[idx]; j->out[idx+1] = j->curr[idx+1];
-                j->out[idx+2] = j->curr[idx+2]; j->out[idx+3] = 255;
+    int hw = w >> 1, hh = h >> 1;
+    long localSad = 0;
+
+    for (int by = j->ys; by < j->ye; by++) {
+        int y0 = by * 8;
+        for (int bx = 0; bx < gx; bx++) {
+            int x0 = bx * 8;
+            int bi = by * gx + bx;
+
+            // Nivel 1: Busqueda gruesa en piramide 1/2 (radio +-12 px = +-24 px reales)
+            int hx0 = x0 >> 1, hy0 = y0 >> 1;
+            int bestHx = 0, bestHy = 0, bestHSad = 1 << 28;
+            for (int dy = -12; dy <= 12; dy += 2) {
+                int sy = hy0 + dy;
+                if (sy < 0 || sy + 4 > hh) continue;
+                for (int dx = -12; dx <= 12; dx += 2) {
+                    int sx = hx0 + dx;
+                    if (sx < 0 || sx + 4 > hw) continue;
+                    int s = 0;
+                    for (int r = 0; r < 4; r++) {
+                        const uint8_t* p1 = g_yHalfC + (hy0 + r) * hw + hx0;
+                        const uint8_t* p2 = g_yHalfP + (sy + r) * hw + sx;
+                        for (int c = 0; c < 4; c++) {
+                            int d = (int)p1[c] - (int)p2[c];
+                            s += (d < 0) ? -d : d;
+                        }
+                    }
+                    if (s < bestHSad) { bestHSad = s; bestHx = dx; bestHy = dy; }
+                }
+            }
+
+            // Nivel 2: Refinamiento fino en resolucion completa alrededor de (bestHx*2, bestHy*2)
+            int cx = bestHx * 2, cy = bestHy * 2;
+            int bestDx = cx, bestDy = cy;
+            int zeroSad = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + y0 * w + x0, w);
+            int bestSad = zeroSad;
+            bestDx = 0; bestDy = 0;
+
+            for (int dy = cy - 3; dy <= cy + 3; dy++) {
+                int sy = y0 + dy;
+                if (sy < 0 || sy + 8 > h) continue;
+                for (int dx = cx - 3; dx <= cx + 3; dx++) {
+                    int sx = x0 + dx;
+                    if (sx < 0 || sx + 8 > w) continue;
+                    int s = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + sy * w + sx, w);
+                    // Penalizacion SVPFlow por longitud de vector para evitar falsos positivos en zonas planas
+                    int penalty = (abs(dx) + abs(dy)) * 5;
+                    if (s + penalty < bestSad) {
+                        bestSad = s + penalty;
+                        bestDx = dx; bestDy = dy;
+                    }
+                }
+            }
+
+            // Nivel 3: Refinamiento subpixel (0.5 px) comparando desplazamientos adyacentes
+            float subX = (float)bestDx, subY = (float)bestDy;
+            if (x0 + bestDx - 1 >= 0 && x0 + bestDx + 9 <= w && y0 + bestDy - 1 >= 0 && y0 + bestDy + 9 <= h) {
+                int sL = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy) * w + (x0 + bestDx - 1), w);
+                int sR = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy) * w + (x0 + bestDx + 1), w);
+                int denomX = (sL + sR - 2 * bestSad);
+                if (denomX > 4) {
+                    float offX = 0.5f * (float)(sL - sR) / (float)denomX;
+                    if (offX > -0.5f && offX < 0.5f) subX += offX;
+                }
+                int sU = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy - 1) * w + (x0 + bestDx), w);
+                int sD = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy + 1) * w + (x0 + bestDx), w);
+                int denomY = (sU + sD - 2 * bestSad);
+                if (denomY > 4) {
+                    float offY = 0.5f * (float)(sU - sD) / (float)denomY;
+                    if (offY > -0.5f && offY < 0.5f) subY += offY;
+                }
+            }
+
+            localSad += bestSad;
+            g_mvX[bi] = subX;
+            g_mvY[bi] = subY;
+            int conf = 255 - (bestSad >> 3);
+            g_conf[bi] = (uint8_t)(conf < 0 ? 0 : (conf > 255 ? 255 : conf));
+        }
+    }
+    j->sadSum = localSad;
+    return nullptr;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
+    JNIEnv* env, jclass clazz, jobject prevBuf, jobject currBuf, jobject vecOutBuf, jint w, jint h) {
+    if (g_isTv || !prevBuf || !currBuf || !vecOutBuf || w < 32 || h < 32) return JNI_FALSE;
+    const uint8_t* pPrev = (const uint8_t*)env->GetDirectBufferAddress(prevBuf);
+    const uint8_t* pCurr = (const uint8_t*)env->GetDirectBufferAddress(currBuf);
+    uint8_t* pOut = (uint8_t*)env->GetDirectBufferAddress(vecOutBuf);
+    if (!pPrev || !pCurr || !pOut) return JNI_FALSE;
+
+    ensureBuffers(w, h);
+    extractLumaAndPyr(pCurr, g_yCurr, g_yHalfC, w, h);
+    extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
+
+    int gx = w / 8, gy = h / 8;
+    const int NUM_T = 8;
+    pthread_t th[8];
+    SvpJob jobs[8];
+    int rpt = (gy + NUM_T - 1) / NUM_T, act = 0;
+    for (int t = 0; t < NUM_T; t++) {
+        int ys = t * rpt, ye = ys + rpt; if (ye > gy) ye = gy;
+        if (ys >= ye) break;
+        jobs[t] = {w, h, gx, gy, ys, ye, 0};
+        pthread_create(&th[t], nullptr, svpMotionWorker, &jobs[t]);
+        act++;
+    }
+    long totalSad = 0;
+    for (int t = 0; t < act; t++) { pthread_join(th[t], nullptr); totalSad += jobs[t].sadSum; }
+
+    bool sceneCut = (gx * gy > 0) && ((totalSad / (gx * gy)) > (64 * 32));
+    const float maxRange = 28.0f;
+
+    // Filtro mediano / consenso espacial SVPFlow 3x3 para eliminar vectores aislados
+    for (int by = 0; by < gy; by++) {
+        for (int bx = 0; bx < gx; bx++) {
+            int bi = by * gx + bx;
+            int oi = bi * 4;
+            if (sceneCut || g_conf[bi] < 45) {
+                pOut[oi] = 128; pOut[oi+1] = 128; pOut[oi+2] = 0; pOut[oi+3] = 255;
                 continue;
             }
-            int bx = (int)((x / j->scaleX) * 0.125f);
-            if (bx >= gx) bx = gx - 1;
-            int bi = by * gx + bx;
-            float cx0 = g_mvX[bi], cy0 = g_mvY[bi];
-            float sx = cx0 * 4.0f, sy = cy0 * 4.0f, ws = 4.0f;
-            float varSum = 0.0f;
-            int validN = 0;
+            float vx = g_mvX[bi], vy = g_mvY[bi];
+            float sumX = vx * 2.0f, sumY = vy * 2.0f, wSum = 2.0f;
+            float diffSum = 0.0f;
+            int nCnt = 0;
             for (int dy = -1; dy <= 1; dy++) {
                 int ny = by + dy; if (ny < 0 || ny >= gy) continue;
                 for (int dx = -1; dx <= 1; dx++) {
                     int nx = bx + dx; if (nx < 0 || nx >= gx || (dx == 0 && dy == 0)) continue;
                     int ni = ny * gx + nx;
-                    if (g_conf[ni] >= 35) {
-                        sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f;
-                        varSum += fabsf(g_mvX[ni] - cx0) + fabsf(g_mvY[ni] - cy0);
-                        validN++;
+                    if (g_conf[ni] >= 45) {
+                        sumX += g_mvX[ni]; sumY += g_mvY[ni]; wSum += 1.0f;
+                        diffSum += fabsf(g_mvX[ni] - vx) + fabsf(g_mvY[ni] - vy);
+                        nCnt++;
                     }
                 }
             }
-            if (g_conf[bi] < 45 || validN < 5 || (varSum / validN) > 1.8f) {
-                const uint8_t* s = (a < 0.5f) ? j->prev : j->curr;
-                j->out[idx] = s[idx]; j->out[idx+1] = s[idx+1];
-                j->out[idx+2] = s[idx+2]; j->out[idx+3] = 255;
+            if (nCnt < 3 || (diffSum / nCnt) > 3.5f) {
+                pOut[oi] = 128; pOut[oi+1] = 128; pOut[oi+2] = 0; pOut[oi+3] = 255;
                 continue;
             }
-            float vx = (sx / ws) * j->scaleX;
-            float vy = (sy / ws) * j->scaleY;
-            sampleBilinearRGBA(j->prev, w, h, (float)x + vx * a,  (float)y + vy * a,  pA);
-            sampleBilinearRGBA(j->curr, w, h, (float)x - vx * ia, (float)y - vy * ia, cA);
-            int errA = abs((int)pA[0]-(int)cA[0]) + abs((int)pA[1]-(int)cA[1]) + abs((int)pA[2]-(int)cA[2]);
-
-            sampleBilinearRGBA(j->prev, w, h, (float)x - vx * a,  (float)y - vy * a,  pB);
-            sampleBilinearRGBA(j->curr, w, h, (float)x + vx * ia, (float)y + vy * ia, cB);
-            int errB = abs((int)pB[0]-(int)cB[0]) + abs((int)pB[1]-(int)cB[1]) + abs((int)pB[2]-(int)cB[2]);
-
-            const uint8_t* bestP = (errA <= errB) ? pA : pB;
-            const uint8_t* bestC = (errA <= errB) ? cA : cB;
-            int minErr = (errA <= errB) ? errA : errB;
-
-            if (minErr > 16) {
-                const uint8_t* s = (a < 0.5f) ? bestP : bestC;
-                j->out[idx] = s[0]; j->out[idx+1] = s[1];
-                j->out[idx+2] = s[2]; j->out[idx+3] = 255;
-            } else {
-                j->out[idx]   = (uint8_t)(bestP[0] * ia + bestC[0] * a);
-                j->out[idx+1] = (uint8_t)(bestP[1] * ia + bestC[1] * a);
-                j->out[idx+2] = (uint8_t)(bestP[2] * ia + bestC[2] * a);
-                j->out[idx+3] = 255;
-            }
+            float fx = sumX / wSum, fy = sumY / wSum;
+            float nx = (fx / maxRange) * 0.5f + 0.5f;
+            float ny = (fy / maxRange) * 0.5f + 0.5f;
+            nx = nx < 0.0f ? 0.0f : (nx > 1.0f ? 1.0f : nx);
+            ny = ny < 0.0f ? 0.0f : (ny > 1.0f ? 1.0f : ny);
+            pOut[oi]   = (uint8_t)(nx * 255.0f);
+            pOut[oi+1] = (uint8_t)(ny * 255.0f);
+            pOut[oi+2] = g_conf[bi];
+            pOut[oi+3] = 255;
         }
     }
-    return nullptr;
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenAnalyze(
-    JNIEnv* env, jclass clazz, jobject prevHiBuf, jobject currHiBuf, jint hiW, jint hiH) {
-    if (g_isTv || !prevHiBuf || !currHiBuf || hiW < 64 || hiH < 64) return;
-    const uint8_t* pPrevHi = (const uint8_t*)env->GetDirectBufferAddress(prevHiBuf);
-    const uint8_t* pCurrHi = (const uint8_t*)env->GetDirectBufferAddress(currHiBuf);
-    if (!pPrevHi || !pCurrHi) return;
-    int fw = 320, fh = 180;
-    ensureBuffers(fw, fh);
-    int stepX = hiW / fw, stepY = hiH / fh;
-    if (stepX < 1) stepX = 1; if (stepY < 1) stepY = 1;
-    // Promedio de vecindad 2x2 al reducir luma (anti-aliasing SVPFlow para anime)
-    for (int y = 0; y < fh; y++) {
-        int sy0 = y * stepY; if (sy0 >= hiH) sy0 = hiH - 1;
-        int sy1 = (sy0 + 1 < hiH) ? sy0 + 1 : sy0;
-        const uint8_t* rC0 = pCurrHi + sy0 * hiW * 4;
-        const uint8_t* rC1 = pCurrHi + sy1 * hiW * 4;
-        const uint8_t* rP0 = pPrevHi + sy0 * hiW * 4;
-        const uint8_t* rP1 = pPrevHi + sy1 * hiW * 4;
-        uint8_t* dC = g_yCurr + y * fw;
-        uint8_t* dP = g_yPrev + y * fw;
-        for (int x = 0; x < fw; x++) {
-            int sx0 = (x * stepX); if (sx0 >= hiW) sx0 = hiW - 1;
-            int sx1 = (sx0 + 1 < hiW) ? sx0 + 1 : sx0;
-            int i0 = sx0 * 4, i1 = sx1 * 4;
-            int lC = ((rC0[i0]+rC0[i1]+rC1[i0]+rC1[i1])*77 + (rC0[i0+1]+rC0[i1+1]+rC1[i0+1]+rC1[i1+1])*150 + (rC0[i0+2]+rC0[i1+2]+rC1[i0+2]+rC1[i1+2])*29) >> 10;
-            int lP = ((rP0[i0]+rP0[i1]+rP1[i0]+rP1[i1])*77 + (rP0[i0+1]+rP0[i1+1]+rP1[i0+1]+rP1[i1+1])*150 + (rP0[i0+2]+rP0[i1+2]+rP1[i0+2]+rP1[i1+2])*29) >> 10;
-            dC[x] = (uint8_t)lC;
-            dP[x] = (uint8_t)lP;
-        }
-    }
-    for (int y = 0; y < fh/2; y++) {
-        for (int x = 0; x < fw/2; x++) {
-            int i = (y*2)*fw + (x*2);
-            g_yHalfC[y*(fw/2)+x] = (uint8_t)((g_yCurr[i]+g_yCurr[i+1]+g_yCurr[i+fw]+g_yCurr[i+fw+1])>>2);
-            g_yHalfP[y*(fw/2)+x] = (uint8_t)((g_yPrev[i]+g_yPrev[i+1]+g_yPrev[i+fw]+g_yPrev[i+fw+1])>>2);
-        }
-    }
-    int gx = fw / 8, gy = fh / 8;
-    const int NUM_T = 8;
-    pthread_t th[8];
-    FlowJob fJobs[8];
-    int rpt = (gy + NUM_T - 1) / NUM_T, act = 0;
-    for (int t = 0; t < NUM_T; t++) {
-        int ys = t * rpt, ye = ys + rpt; if (ye > gy) ye = gy;
-        if (ys >= ye) break;
-        fJobs[t] = {fw, fh, gx, gy, ys, ye, false, 0};
-        pthread_create(&th[t], nullptr, flowWorker, &fJobs[t]);
-        act++;
-    }
-    long tSad = 0;
-    for (int t = 0; t < act; t++) { pthread_join(th[t], nullptr); tSad += fJobs[t].sadSum; }
-    g_cpuSceneCut = (gx * gy > 0) && ((tSad / (gx * gy)) > (64 * 36));
-}
-
-extern "C" JNIEXPORT jboolean JNICALL
-Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenCpu(
-    JNIEnv* env, jclass clazz, jobject prevHiBuf, jobject currHiBuf, jobject outHiBuf, jint hiW, jint hiH, jfloat alpha) {
-    if (g_isTv || !prevHiBuf || !currHiBuf || !outHiBuf || hiW < 64 || hiH < 64) return JNI_FALSE;
-    const uint8_t* pPrevHi = (const uint8_t*)env->GetDirectBufferAddress(prevHiBuf);
-    const uint8_t* pCurrHi = (const uint8_t*)env->GetDirectBufferAddress(currHiBuf);
-    uint8_t* pOutHi = (uint8_t*)env->GetDirectBufferAddress(outHiBuf);
-    if (!pPrevHi || !pCurrHi || !pOutHi) return JNI_FALSE;
-    int fw = 320, fh = 180, gx = fw / 8, gy = fh / 8;
-    const int NUM_T = 8;
-    pthread_t th[8];
-    CpuGenJob cJobs[8];
-    int ypt = (hiH + NUM_T - 1) / NUM_T, cAct = 0;
-    for (int t = 0; t < NUM_T; t++) {
-        int ys = t * ypt, ye = ys + ypt; if (ye > hiH) ye = hiH;
-        if (ys >= ye) break;
-        cJobs[t] = {pPrevHi, pCurrHi, pOutHi, hiW, hiH, gx, gy, ys, ye, alpha, (float)hiW / fw, (float)hiH / fh, g_cpuSceneCut};
-        pthread_create(&th[t], nullptr, cpuGenWorker, &cJobs[t]);
-        cAct++;
-    }
-    for (int t = 0; t < cAct; t++) pthread_join(th[t], nullptr);
     return JNI_TRUE;
 }

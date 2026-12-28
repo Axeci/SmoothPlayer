@@ -9,22 +9,10 @@ public class NativeEngine {
     public static native boolean nativeComputeMotionField(ByteBuffer prev, ByteBuffer curr, ByteBuffer vecOut, int w, int h);
     public static void setTvProfile(boolean isTv) { tvProfile = isTv; if (loaded) { try { nativeSetProfile(isTv); } catch (Throwable ignored) {} } }
     public static boolean isTvProfile() { return tvProfile; }
-    public static native void nativeFrameGenAnalyze(ByteBuffer prev, ByteBuffer curr, int w, int h);
-    public static native boolean nativeFrameGenCpu(ByteBuffer prev, ByteBuffer curr, ByteBuffer out, int w, int h, float alpha);
-    public static void frameGenAnalyze(ByteBuffer prev, ByteBuffer curr, int w, int h) {
-        if (!loaded || tvProfile) return;
-        try { nativeFrameGenAnalyze(prev, curr, w, h); } catch (Throwable ignored) {}
-    }
-    public static boolean frameGen(ByteBuffer prev, ByteBuffer curr, ByteBuffer out, int w, int h, float alpha) {
+    public static native boolean nativeFrameGenSvp(ByteBuffer prev, ByteBuffer curr, ByteBuffer vecOut, int w, int h);
+    public static boolean frameGen(ByteBuffer prev, ByteBuffer curr, ByteBuffer vecOut, int w, int h) {
         if (!loaded || tvProfile) return false;
-        try { return nativeFrameGenCpu(prev, curr, out, w, h, alpha); } catch (Throwable ignored) { return false; }
-    }
-    public static int initPlainShader() {
-        String fs = "precision mediump float; varying vec2 vTexCoord; uniform sampler2D uTex; void main() { gl_FragColor = vec4(texture2D(uTex, vec2(vTexCoord.x, 1.0 - vTexCoord.y)).rgb, 1.0); }";
-        int vs = GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER); GLES20.glShaderSource(vs, VS); GLES20.glCompileShader(vs);
-        int fsh = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(fsh, fs); GLES20.glCompileShader(fsh);
-        int p = GLES20.glCreateProgram(); GLES20.glAttachShader(p, vs); GLES20.glAttachShader(p, fsh); GLES20.glLinkProgram(p);
-        return p;
+        try { return nativeFrameGenSvp(prev, curr, vecOut, w, h); } catch (Throwable ignored) { return false; }
     }
     public static boolean computeMotionField(ByteBuffer prev, ByteBuffer curr, ByteBuffer vecOut, int w, int h) {
         if (!loaded) return false;
