@@ -47,7 +47,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     }
     private ByteBuffer prevHi, currHi, genOutBuf;
     private int plainProg = 0, cpuGenTexId = 0, cpuCapTexId = 0;
-    private long cpuVidFrameNs = 0, cpuVidIntervalNs = 33333333L;
+    private long cpuVidFrameNs = 0, cpuVidIntervalNs = 33333333L, lastCpuDecCount = -1;
     private boolean hasCpuPrev = false;
     {
     }
@@ -196,12 +196,13 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         float maxShiftX = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_W;
         float maxShiftY = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_H;
         if (fgMode == 5 && !NativeEngine.isTvProfile() && plainProg != 0) {
-            boolean gotNew = hasPending;
+            boolean gotNew = (decodedFramesCount != lastCpuDecCount);
             if (gotNew) {
                 if (cpuVidFrameNs > 0) {
                     long dt = now - cpuVidFrameNs;
                     if (dt > 8000000L && dt < 100000000L) cpuVidIntervalNs = (cpuVidIntervalNs * 3 + dt) / 4;
                 }
+                lastCpuDecCount = decodedFramesCount;
                 cpuVidFrameNs = now;
                 if (hasCpuPrev) { prevHi.position(0); currHi.position(0); prevHi.put(currHi); }
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
