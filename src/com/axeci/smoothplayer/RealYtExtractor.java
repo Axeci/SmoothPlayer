@@ -185,6 +185,10 @@ public class RealYtExtractor {
                 }
                 if (!hls.isEmpty()) { labels.add("Auto HD (HLS)"); vUrls.add(hls); vScores.add(2); }
                 if (!vUrls.isEmpty()) {
+                        java.net.HttpURLConnection hc = (java.net.HttpURLConnection) new java.net.URL(vUrls.get(0)).openConnection();
+                        hc.setRequestProperty("Range", "bytes=0-1"); hc.setConnectTimeout(2500); hc.setReadTimeout(2500);
+                        int rc = hc.getResponseCode(); hc.disconnect();
+                        if (rc == 403) throw new Exception("403");
                     final String fa = bestAudio;
                     main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, vUrls, fa); } });
                     return true;
@@ -205,7 +209,7 @@ public class RealYtExtractor {
                 String vid = videoIdOrUrl.contains("v=") ? videoIdOrUrl.split("v=")[1].substring(0, 11) : videoIdOrUrl;
                 String fullUrl = "https:" + s + s + "www" + d + "youtube" + d + "com" + s + "watch?v=" + vid;
 
-                if (tryInnerTube(vid, hasHardwareAv1(), main, cb, d, s)) return; // Intento 1
+                // Intento 1
                 try {
                     init();
                     StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, fullUrl);
