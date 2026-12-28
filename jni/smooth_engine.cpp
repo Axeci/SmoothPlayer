@@ -396,8 +396,6 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
     extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
 
     int gx = w / 4, gy = h / 4;
-
-
     const int NUM_T = 8;
     pthread_t th[8];
     SvpJob4 jobs[8];
@@ -412,37 +410,42 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
     long totalSad = 0;
     for (int t = 0; t < act; t++) { pthread_join(th[t], nullptr); totalSad += jobs[t].sadSum; }
 
-    bool sceneCut = (gx * gy > 0) && ((totalSad / (gx * gy)) > (16 * 45));
+    int outW = w / 8, outH = h / 8;
+    bool sceneCut = (gx * gy > 0) && ((totalSad / (gx * gy)) > (16 * 42));
     const float maxRange = 54.0f;
 
     float globSumX = 0.0f, globSumY = 0.0f, globW = 0.0f;
     for (int i = 0; i < gx * gy; i++) {
-        if (g_svpConf[i] > 80 && (fabsf(g_svpX[i]) > 0.2f || fabsf(g_svpY[i]) > 0.2f)) {
+        if (g_svpConf[i] > 110 && (fabsf(g_svpX[i]) > 0.25f || fabsf(g_svpY[i]) > 0.25f)) {
             float wg = (float)g_svpConf[i];
             globSumX += g_svpX[i] * wg;
             globSumY += g_svpY[i] * wg;
             globW += wg;
         }
     }
-    float globVx = (globW > 1200.0f) ? (globSumX / globW) : 0.0f;
-    float globVy = (globW > 1200.0f) ? (globSumY / globW) : 0.0f;
+    float globVx = (globW > 1500.0f) ? (globSumX / globW) : 0.0f;
+    float globVy = (globW > 1500.0f) ? (globSumY / globW) : 0.0f;
 
-    for (int by = 0; by < gy; by++) {
-        for (int bx = 0; bx < gx; bx++) {
-            int bi = by * gx + bx;
-            int oi = bi * 4;
+    // Reduccion inteligente 2x2 desde malla 4x4 (3,600 bloques) hacia 40x22 sin fantasmas
+    for (int oy = 0; oy < outH; oy++) {
+        for (int ox = 0; ox < outW; ox++) {
+            int oi = (oy * outW + ox) * 4;
             if (sceneCut) {
                 pOut[oi] = 128; pOut[oi+1] = 128; pOut[oi+2] = 0; pOut[oi+3] = 255;
                 continue;
             }
-            float sumX = globVx * 35.0f, sumY = globVy * 35.0f, wSum = 35.0f;
-            for (int dy = -2; dy <= 2; dy++) {
-                int ny = by + dy; if (ny < 0 || ny >= gy) continue;
-                for (int dx = -2; dx <= 2; dx++) {
-                    int nx = bx + dx; if (nx < 0 || nx >= gx) continue;
+            int bx0 = ox * 2, by0 = oy * 2;
+            float sumX = globVx * 25.0f, sumY = globVy * 25.0f, wSum = 25.0f;
+            int maxConf = 0;
+            for (int dy = -1; dy <= 2; dy++) {
+                int ny = by0 + dy; if (ny < 0 || ny >= gy) continue;
+                for (int dx = -1; dx <= 2; dx++) {
+                    int nx = bx0 + dx; if (nx < 0 || nx >= gx) continue;
                     int ni = ny * gx + nx;
-                    float distW = (dx == 0 && dy == 0) ? 5.0f : ((abs(dx) + abs(dy) <= 1) ? 2.5f : 1.0f);
-                    float wgt = distW * (float)g_svpConf[ni];
+                    int c = g_svpConf[ni];
+                    if (c > maxConf) maxConf = c;
+                    float distW = (dx >= 0 && dx <= 1 && dy >= 0 && dy <= 1) ? 3.0f : 1.0f;
+                    float wgt = distW * (float)c;
                     sumX += g_svpX[ni] * wgt;
                     sumY += g_svpY[ni] * wgt;
                     wSum += wgt;
@@ -456,7 +459,7 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
             ny = ny < 0.0f ? 0.0f : (ny > 1.0f ? 1.0f : ny);
             pOut[oi]   = (uint8_t)(nx * 255.0f);
             pOut[oi+1] = (uint8_t)(ny * 255.0f);
-            pOut[oi+2] = 250;
+            pOut[oi+2] = (uint8_t)(maxConf > 255 ? 255 : maxConf);
             pOut[oi+3] = 255;
         }
     }

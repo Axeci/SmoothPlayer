@@ -9,49 +9,6 @@ public class NativeEngine {
     public static native boolean nativeComputeMotionField(ByteBuffer prev, ByteBuffer curr, ByteBuffer vecOut, int w, int h);
     public static void setTvProfile(boolean isTv) { tvProfile = isTv; if (loaded) { try { nativeSetProfile(isTv); } catch (Throwable ignored) {} } }
     public static boolean isTvProfile() { return tvProfile; }
-    private static final String FS_SVP_ULTRA =
-        "#extension GL_OES_EGL_image_external : require\n" +
-        "precision highp float;" +
-        "varying vec2 vTexCoord;" +
-        "uniform samplerExternalOES uCurrTex;" +
-        "uniform sampler2D uPrevTex;" +
-        "uniform sampler2D uVecTex;" +
-        "uniform vec2 uTexel;" +
-        "uniform vec2 uMaxShift;" +
-        "uniform float uAlpha;" +
-        "float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }" +
-        "void main() {" +
-        "  vec2 uv = vTexCoord;" +
-        "  vec4 mvData = texture2D(uVecTex, vec2(uv.x, 1.0 - uv.y));" +
-        "  vec2 mv = (mvData.rg * 2.0 - 1.0) * uMaxShift;" +
-        "  float conf = mvData.b;" +
-        "  if (conf < 0.1) { gl_FragColor = vec4(mix(texture2D(uPrevTex, uv).rgb, texture2D(uCurrTex, uv).rgb, uAlpha), 1.0); return; }" +
-        "  vec2 bestMv = mv;" +
-        "  float bestErr = 999.0;" +
-        "  for (int dy = -1; dy <= 1; dy++) {" +
-        "    for (int dx = -1; dx <= 1; dx++) {" +
-        "      vec2 cand = mv + vec2(float(dx), float(dy)) * uTexel * 1.5;" +
-        "      vec3 pS = texture2D(uPrevTex, clamp(uv + cand * uAlpha, 0.001, 0.999)).rgb;" +
-        "      vec3 cS = texture2D(uCurrTex, clamp(uv - cand * (1.0 - uAlpha), 0.001, 0.999)).rgb;" +
-        "      float err = abs(luma(pS) - luma(cS)) + length(vec2(float(dx), float(dy))) * 0.015;" +
-        "      if (err < bestErr) { bestErr = err; bestMv = cand; }" +
-        "    }" +
-        "  }" +
-        "  vec2 uvP = clamp(uv + bestMv * uAlpha, 0.001, 0.999);" +
-        "  vec2 uvC = clamp(uv - bestMv * (1.0 - uAlpha), 0.001, 0.999);" +
-        "  vec3 p0 = texture2D(uPrevTex, uvP).rgb;" +
-        "  vec3 c0 = texture2D(uCurrTex, uvC).rgb;" +
-        "  vec3 p1 = texture2D(uPrevTex, clamp(uvP - bestMv * 0.08, 0.001, 0.999)).rgb;" +
-        "  vec3 c1 = texture2D(uCurrTex, clamp(uvC + bestMv * 0.08, 0.001, 0.999)).rgb;" +
-        "  vec3 blended = mix(mix(p0, p1, 0.25), mix(c0, c1, 0.25), uAlpha);" +
-        "  gl_FragColor = vec4(blended, 1.0);" +
-        "}";
-    public static int initSvpUltraShader() {
-        int vs = GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER); GLES20.glShaderSource(vs, VS); GLES20.glCompileShader(vs);
-        int fs = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(fs, FS_SVP_ULTRA); GLES20.glCompileShader(fs);
-        int p = GLES20.glCreateProgram(); GLES20.glAttachShader(p, vs); GLES20.glAttachShader(p, fs); GLES20.glLinkProgram(p);
-        return p;
-    }
     public static native boolean nativeFrameGenSvp(ByteBuffer prev, ByteBuffer curr, ByteBuffer vecOut, int w, int h);
     public static boolean frameGen(ByteBuffer prev, ByteBuffer curr, ByteBuffer vecOut, int w, int h) {
         if (!loaded || tvProfile) return false;
