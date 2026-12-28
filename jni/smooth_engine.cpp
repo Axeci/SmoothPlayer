@@ -297,55 +297,63 @@ static void* cpuGenWorker(void* arg) {
     CpuGenJob* j = (CpuGenJob*)arg;
     float a = j->alpha, ia = 1.0f - a;
     int w = j->w, h = j->h, gx = j->gx, gy = j->gy;
-    uint8_t cPrev[4], cCurr[4];
+    uint8_t pA[4], cA[4], pB[4], cB[4];
     for (int y = j->ys; y < j->ye; y++) {
-        float fby = (y / j->scaleY) * 0.125f;
-        int by = (int)fby; if (by >= gy) by = gy - 1;
+        int by = (int)((y / j->scaleY) * 0.125f);
+        if (by >= gy) by = gy - 1;
         for (int x = 0; x < w; x++) {
             int idx = (y * w + x) * 4;
-            if (j->sceneCut || a <= 0.02f) {
+            if (j->sceneCut || a <= 0.03f) {
                 j->out[idx] = j->prev[idx]; j->out[idx+1] = j->prev[idx+1];
                 j->out[idx+2] = j->prev[idx+2]; j->out[idx+3] = 255;
                 continue;
             }
-            if (a >= 0.98f) {
+            if (a >= 0.97f) {
                 j->out[idx] = j->curr[idx]; j->out[idx+1] = j->curr[idx+1];
                 j->out[idx+2] = j->curr[idx+2]; j->out[idx+3] = 255;
                 continue;
             }
-            float fbx = (x / j->scaleX) * 0.125f;
-            int bx = (int)fbx; if (bx >= gx) bx = gx - 1;
+            int bx = (int)((x / j->scaleX) * 0.125f);
+            if (bx >= gx) bx = gx - 1;
             int bi = by * gx + bx;
-            if (g_conf[bi] < 32) {
+            if (g_conf[bi] < 38) {
                 const uint8_t* s = (a < 0.5f) ? j->prev : j->curr;
                 j->out[idx] = s[idx]; j->out[idx+1] = s[idx+1];
                 j->out[idx+2] = s[idx+2]; j->out[idx+3] = 255;
                 continue;
             }
-            float sx = g_mvX[bi] * 4.0f, sy = g_mvY[bi] * 4.0f, ws = 4.0f;
+            float sx = g_mvX[bi] * 6.0f, sy = g_mvY[bi] * 6.0f, ws = 6.0f;
             for (int dy = -1; dy <= 1; dy++) {
                 int ny = by + dy; if (ny < 0 || ny >= gy) continue;
                 for (int dx = -1; dx <= 1; dx++) {
                     int nx = bx + dx; if (nx < 0 || nx >= gx || (dx == 0 && dy == 0)) continue;
                     int ni = ny * gx + nx;
-                    if (g_conf[ni] >= 32) { sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f; }
+                    if (g_conf[ni] >= 38) { sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f; }
                 }
             }
             float vx = (sx / ws) * j->scaleX;
             float vy = (sy / ws) * j->scaleY;
-            sampleBilinearRGBA(j->prev, w, h, (float)x + vx * a,  (float)y - vy * a,  cPrev);
-            sampleBilinearRGBA(j->curr, w, h, (float)x - vx * ia, (float)y + vy * ia, cCurr);
-            int diff = abs((int)cPrev[0] - (int)cCurr[0]) +
-                       abs((int)cPrev[1] - (int)cCurr[1]) +
-                       abs((int)cPrev[2] - (int)cCurr[2]);
-            if (diff > 65) {
-                const uint8_t* s = (a < 0.5f) ? cPrev : cCurr;
+            // Evaluar coherencia bidireccional exacta en el punto intermedio
+            sampleBilinearRGBA(j->prev, w, h, (float)x + vx * a,  (float)y + vy * a,  pA);
+            sampleBilinearRGBA(j->curr, w, h, (float)x - vx * ia, (float)y - vy * ia, cA);
+            int errA = abs((int)pA[0]-(int)cA[0]) + abs((int)pA[1]-(int)cA[1]) + abs((int)pA[2]-(int)cA[2]);
+
+            sampleBilinearRGBA(j->prev, w, h, (float)x - vx * a,  (float)y - vy * a,  pB);
+            sampleBilinearRGBA(j->curr, w, h, (float)x + vx * ia, (float)y + vy * ia, cB);
+            int errB = abs((int)pB[0]-(int)cB[0]) + abs((int)pB[1]-(int)cB[1]) + abs((int)pB[2]-(int)cB[2]);
+
+            const uint8_t* bestP = (errA <= errB) ? pA : pB;
+            const uint8_t* bestC = (errA <= errB) ? cA : cB;
+            int minErr = (errA <= errB) ? errA : errB;
+
+            if (minErr > 42) {
+                const uint8_t* s = (a < 0.5f) ? bestP : bestC;
                 j->out[idx] = s[0]; j->out[idx+1] = s[1];
                 j->out[idx+2] = s[2]; j->out[idx+3] = 255;
             } else {
-                j->out[idx]   = (uint8_t)(cPrev[0] * ia + cCurr[0] * a);
-                j->out[idx+1] = (uint8_t)(cPrev[1] * ia + cCurr[1] * a);
-                j->out[idx+2] = (uint8_t)(cPrev[2] * ia + cCurr[2] * a);
+                j->out[idx]   = (uint8_t)(bestP[0] * ia + bestC[0] * a);
+                j->out[idx+1] = (uint8_t)(bestP[1] * ia + bestC[1] * a);
+                j->out[idx+2] = (uint8_t)(bestP[2] * ia + bestC[2] * a);
                 j->out[idx+3] = 255;
             }
         }

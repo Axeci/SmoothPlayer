@@ -163,7 +163,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
             if (lastFrameNs > 0) { long dt = now - lastFrameNs; if (dt > 4000000L && dt < 100000000L) { frameIntervalNs = (frameIntervalNs * 3 + dt) / 4; srcFps = 1000000000f / frameIntervalNs; } }
             lastFrameNs = now;
             boolean runFlowNow = !NativeEngine.isTvProfile() || ((tvSkipCounter++ % 3) == 0);
-            if (fgMode > 0 && runFlowNow) {
+            if (fgMode > 0 && fgMode != 5 && runFlowNow) {
                 if (hasPrev) { prevSmall.position(0); currSmall.position(0); prevSmall.put(currSmall); }
                 GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
                 GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, capTexId, 0);
