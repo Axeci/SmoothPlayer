@@ -186,9 +186,9 @@ public class RealYtExtractor {
                 if (!hls.isEmpty()) { labels.add("Auto HD (HLS)"); vUrls.add(hls); vScores.add(2); }
                 if (!vUrls.isEmpty()) {
                         java.net.HttpURLConnection hc = (java.net.HttpURLConnection) new java.net.URL(vUrls.get(0)).openConnection();
-                        hc.setRequestProperty("Range", "bytes=0-1"); hc.setConnectTimeout(2500); hc.setReadTimeout(2500);
+                        hc.setRequestProperty("Range", "bytes=0-524287"); hc.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"); hc.setConnectTimeout(2500); hc.setReadTimeout(2500);
                         int rc = hc.getResponseCode(); hc.disconnect();
-                        if (rc == 403) throw new Exception("403");
+                        if (rc >= 400) throw new Exception("HTTP " + rc);
                     final String fa = bestAudio;
                     main.post(new Runnable() { public void run() { cb.onExtracted(title, labels, vUrls, fa); } });
                     return true;
