@@ -312,13 +312,13 @@ static void* svpMotionWorker(void* arg) {
             int x0 = bx * 8;
             int bi = by * gx + bx;
 
-            // Nivel 1: Busqueda gruesa en piramide 1/2 (radio +-12 px = +-24 px reales)
+            // Nivel 1: Busqueda jerarquica amplia en piramide 1/2 (+-22 px = +-44 px reales)
             int hx0 = x0 >> 1, hy0 = y0 >> 1;
             int bestHx = 0, bestHy = 0, bestHSad = 1 << 28;
-            for (int dy = -12; dy <= 12; dy += 2) {
+            for (int dy = -22; dy <= 22; dy += 2) {
                 int sy = hy0 + dy;
                 if (sy < 0 || sy + 4 > hh) continue;
-                for (int dx = -12; dx <= 12; dx += 2) {
+                for (int dx = -22; dx <= 22; dx += 2) {
                     int sx = hx0 + dx;
                     if (sx < 0 || sx + 4 > hw) continue;
                     int s = 0;
@@ -330,26 +330,25 @@ static void* svpMotionWorker(void* arg) {
                             s += (d < 0) ? -d : d;
                         }
                     }
-                    if (s < bestHSad) { bestHSad = s; bestHx = dx; bestHy = dy; }
+                    int pen = (abs(dx) + abs(dy)) * 2;
+                    if (s + pen < bestHSad) { bestHSad = s + pen; bestHx = dx; bestHy = dy; }
                 }
             }
 
-            // Nivel 2: Refinamiento fino en resolucion completa alrededor de (bestHx*2, bestHy*2)
+            // Nivel 2: Refinamiento fino en resolucion completa (+-4 px alrededor de bestH*2)
             int cx = bestHx * 2, cy = bestHy * 2;
-            int bestDx = cx, bestDy = cy;
             int zeroSad = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + y0 * w + x0, w);
             int bestSad = zeroSad;
-            bestDx = 0; bestDy = 0;
+            int bestDx = 0, bestDy = 0;
 
-            for (int dy = cy - 3; dy <= cy + 3; dy++) {
+            for (int dy = cy - 4; dy <= cy + 4; dy++) {
                 int sy = y0 + dy;
                 if (sy < 0 || sy + 8 > h) continue;
-                for (int dx = cx - 3; dx <= cx + 3; dx++) {
+                for (int dx = cx - 4; dx <= cx + 4; dx++) {
                     int sx = x0 + dx;
                     if (sx < 0 || sx + 8 > w) continue;
                     int s = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + sy * w + sx, w);
-                    // Penalizacion SVPFlow por longitud de vector para evitar falsos positivos en zonas planas
-                    int penalty = (abs(dx) + abs(dy)) * 5;
+                    int penalty = (abs(dx) + abs(dy)) * 2;
                     if (s + penalty < bestSad) {
                         bestSad = s + penalty;
                         bestDx = dx; bestDy = dy;
@@ -357,20 +356,20 @@ static void* svpMotionWorker(void* arg) {
                 }
             }
 
-            // Nivel 3: Refinamiento subpixel (0.5 px) comparando desplazamientos adyacentes
+            // Nivel 3: Refinamiento subpixel (0.25 px) parabolico estilo SVPFlow
             float subX = (float)bestDx, subY = (float)bestDy;
             if (x0 + bestDx - 1 >= 0 && x0 + bestDx + 9 <= w && y0 + bestDy - 1 >= 0 && y0 + bestDy + 9 <= h) {
                 int sL = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy) * w + (x0 + bestDx - 1), w);
                 int sR = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy) * w + (x0 + bestDx + 1), w);
                 int denomX = (sL + sR - 2 * bestSad);
-                if (denomX > 4) {
+                if (denomX > 2) {
                     float offX = 0.5f * (float)(sL - sR) / (float)denomX;
                     if (offX > -0.5f && offX < 0.5f) subX += offX;
                 }
                 int sU = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy - 1) * w + (x0 + bestDx), w);
                 int sD = sad8x8Fast(g_yCurr + y0 * w + x0, w, g_yPrev + (y0 + bestDy + 1) * w + (x0 + bestDx), w);
                 int denomY = (sU + sD - 2 * bestSad);
-                if (denomY > 4) {
+                if (denomY > 2) {
                     float offY = 0.5f * (float)(sU - sD) / (float)denomY;
                     if (offY > -0.5f && offY < 0.5f) subY += offY;
                 }
@@ -379,8 +378,8 @@ static void* svpMotionWorker(void* arg) {
             localSad += bestSad;
             g_mvX[bi] = subX;
             g_mvY[bi] = subY;
-            int conf = 255 - (bestSad >> 3);
-            g_conf[bi] = (uint8_t)(conf < 0 ? 0 : (conf > 255 ? 255 : conf));
+            int conf = 255 - (bestSad >> 4);
+            g_conf[bi] = (uint8_t)(conf < 16 ? 16 : (conf > 255 ? 255 : conf));
         }
     }
     j->sadSum = localSad;
@@ -415,46 +414,40 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
     long totalSad = 0;
     for (int t = 0; t < act; t++) { pthread_join(th[t], nullptr); totalSad += jobs[t].sadSum; }
 
-    bool sceneCut = (gx * gy > 0) && ((totalSad / (gx * gy)) > (64 * 32));
-    const float maxRange = 28.0f;
+    bool sceneCut = (gx * gy > 0) && ((totalSad / (gx * gy)) > (64 * 42));
+    const float maxRange = 48.0f;
 
-    // Filtro mediano / consenso espacial SVPFlow 3x3 para eliminar vectores aislados
+    // Suavizado espacial ponderado por confianza (propaga movimiento real a zonas planas sin anular)
     for (int by = 0; by < gy; by++) {
         for (int bx = 0; bx < gx; bx++) {
             int bi = by * gx + bx;
             int oi = bi * 4;
-            if (sceneCut || g_conf[bi] < 45) {
+            if (sceneCut) {
                 pOut[oi] = 128; pOut[oi+1] = 128; pOut[oi+2] = 0; pOut[oi+3] = 255;
                 continue;
             }
-            float vx = g_mvX[bi], vy = g_mvY[bi];
-            float sumX = vx * 2.0f, sumY = vy * 2.0f, wSum = 2.0f;
-            float diffSum = 0.0f;
-            int nCnt = 0;
-            for (int dy = -1; dy <= 1; dy++) {
+            float sumX = 0.0f, sumY = 0.0f, wSum = 0.0f;
+            for (int dy = -2; dy <= 2; dy++) {
                 int ny = by + dy; if (ny < 0 || ny >= gy) continue;
-                for (int dx = -1; dx <= 1; dx++) {
-                    int nx = bx + dx; if (nx < 0 || nx >= gx || (dx == 0 && dy == 0)) continue;
+                for (int dx = -2; dx <= 2; dx++) {
+                    int nx = bx + dx; if (nx < 0 || nx >= gx) continue;
                     int ni = ny * gx + nx;
-                    if (g_conf[ni] >= 45) {
-                        sumX += g_mvX[ni]; sumY += g_mvY[ni]; wSum += 1.0f;
-                        diffSum += fabsf(g_mvX[ni] - vx) + fabsf(g_mvY[ni] - vy);
-                        nCnt++;
-                    }
+                    float distW = (dx == 0 && dy == 0) ? 4.0f : ((abs(dx) + abs(dy) <= 1) ? 2.0f : 1.0f);
+                    float wgt = distW * (float)g_conf[ni];
+                    sumX += g_mvX[ni] * wgt;
+                    sumY += g_mvY[ni] * wgt;
+                    wSum += wgt;
                 }
             }
-            if (nCnt < 3 || (diffSum / nCnt) > 3.5f) {
-                pOut[oi] = 128; pOut[oi+1] = 128; pOut[oi+2] = 0; pOut[oi+3] = 255;
-                continue;
-            }
-            float fx = sumX / wSum, fy = sumY / wSum;
+            float fx = (wSum > 0.0f) ? (sumX / wSum) : g_mvX[bi];
+            float fy = (wSum > 0.0f) ? (sumY / wSum) : g_mvY[bi];
             float nx = (fx / maxRange) * 0.5f + 0.5f;
             float ny = (fy / maxRange) * 0.5f + 0.5f;
             nx = nx < 0.0f ? 0.0f : (nx > 1.0f ? 1.0f : nx);
             ny = ny < 0.0f ? 0.0f : (ny > 1.0f ? 1.0f : ny);
             pOut[oi]   = (uint8_t)(nx * 255.0f);
             pOut[oi+1] = (uint8_t)(ny * 255.0f);
-            pOut[oi+2] = g_conf[bi];
+            pOut[oi+2] = 240;
             pOut[oi+3] = 255;
         }
     }

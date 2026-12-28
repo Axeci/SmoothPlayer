@@ -172,7 +172,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glViewport(0, 0, viewW, viewH); GLES20.glClearColor(0f, 0f, 0f, 1f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT); if (decodedFramesCount <= 0) return;
         if (decodedFramesCount <= 0) return;
         float alpha = (fgMode > 0 && hasPrev && frameIntervalNs > 0) ? Math.min(1.0f, Math.max(0.0f, (float)(now - lastFrameNs) / (float)frameIntervalNs)) : 1.0f;
-        float shiftBase = (fgMode == 5) ? 28f : (NativeEngine.isTvProfile() ? 16f : 32f);
+        float shiftBase = (fgMode == 5) ? 48f : (NativeEngine.isTvProfile() ? 16f : 32f);
         float maxShiftX = shiftBase / (float)FLOW_W;
         float maxShiftY = shiftBase / (float)FLOW_H;
         GLES20.glUseProgram(mainProg);
@@ -185,7 +185,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform2f(GLES20.glGetUniformLocation(mainProg, "uTexel"), 1.0f / Math.max(640, vidW), 1.0f / Math.max(360, vidH));
         GLES20.glUniform2f(GLES20.glGetUniformLocation(mainProg, "uMaxShift"), maxShiftX, maxShiftY);
         GLES20.glUniform1f(GLES20.glGetUniformLocation(mainProg, "uAlpha"), alpha);
-        GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uFgMode"), (fgMode > 0 && hasPrev) ? fgMode : 0);
+        int shaderFg = (fgMode == 5) ? 2 : fgMode;
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uFgMode"), (shaderFg > 0 && hasPrev) ? shaderFg : 0);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uNediMode"), nediMode);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uIsTv"), NativeEngine.isTvProfile() ? 1 : 0);
         drawQuad(mainProg, "aPosition", "aTexCoord");
