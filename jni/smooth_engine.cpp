@@ -291,31 +291,11 @@ struct CpuGenJob {
     bool sceneCut;
 };
 
-static inline void sampleBilinear(const uint8_t* img, int w, int h, float fx, float fy, uint8_t* dst) {
-    if (fx < 0.0f) fx = 0.0f; else if (fx > w - 1.001f) fx = w - 1.001f;
-    if (fy < 0.0f) fy = 0.0f; else if (fy > h - 1.001f) fy = h - 1.001f;
-    int x0 = (int)fx, y0 = (int)fy;
-    int x1 = x0 + 1 < w ? x0 + 1 : x0;
-    int y1 = y0 + 1 < h ? y0 + 1 : y0;
-    float dx = fx - x0, dy = fy - y0;
-    float w00 = (1.0f - dx) * (1.0f - dy);
-    float w10 = dx * (1.0f - dy);
-    float w01 = (1.0f - dx) * dy;
-    float w11 = dx * dy;
-    const uint8_t* p00 = img + (y0 * w + x0) * 4;
-    const uint8_t* p10 = img + (y0 * w + x1) * 4;
-    const uint8_t* p01 = img + (y1 * w + x0) * 4;
-    const uint8_t* p11 = img + (y1 * w + x1) * 4;
-    dst[0] = (uint8_t)(p00[0]*w00 + p10[0]*w10 + p01[0]*w01 + p11[0]*w11);
-    dst[1] = (uint8_t)(p00[1]*w00 + p10[1]*w10 + p01[1]*w01 + p11[1]*w11);
-    dst[2] = (uint8_t)(p00[2]*w00 + p10[2]*w10 + p01[2]*w01 + p11[2]*w11);
-}
-
 static void* cpuGenWorker(void* arg) {
     CpuGenJob* j = (CpuGenJob*)arg;
     float a = j->alpha, ia = 1.0f - a;
     int w = j->w, h = j->h, gx = j->gx, gy = j->gy;
-    uint8_t cPrev[3], cCurr[3];
+    uint8_t cPrev[4], cCurr[4];
     for (int y = j->ys; y < j->ye; y++) {
         float fby = (y / j->scaleY) * 0.125f;
         int by = (int)fby; if (by >= gy) by = gy - 1;
@@ -336,17 +316,26 @@ static void* cpuGenWorker(void* arg) {
                 for (int dx = -1; dx <= 1; dx++) {
                     int nx = bx + dx; if (nx < 0 || nx >= gx || (dx == 0 && dy == 0)) continue;
                     int ni = ny * gx + nx;
-                    if (g_conf[ni] >= 20) { sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f; }
+                    if (g_conf[ni] >= 25) { sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f; }
                 }
             }
             float vx = (sx / ws) * j->scaleX;
             float vy = (sy / ws) * j->scaleY;
-            sampleBilinear(j->prev, w, h, x - vx * a,  y - vy * a,  cPrev);
-            sampleBilinear(j->curr, w, h, x + vx * ia, y + vy * ia, cCurr);
+            // Vector apunta de curr hacia prev: en t=alpha, prev esta en +vx*(1-a) y curr en -vx*a
+            sampleBilinearRGBA(j->prev, w, h, (float)x + vx * ia, (float)y + vy * ia, cPrev);
+            sampleBilinearRGBA(j->curr, w, h, (float)x - vx * a,  (float)y - vy * a,  cCurr);
             int diff = abs((int)cPrev[0] - (int)cCurr[0]) +
                        abs((int)cPrev[1] - (int)cCurr[1]) +
                        abs((int)cPrev[2] - (int)cCurr[2]);
-            float wBlend = (g_conf[bi] > 14 && diff < 190) ? a : (a < 0.5f ? 0.0f : 1.0f);
+            float wBlend;
+            if (g_conf[bi] < 22 || diff > 95) {
+                wBlend = (a < 0.5f) ? 0.0f : 1.0f;
+            } else {
+                float occ = 1.0f - (float)diff / 110.0f;
+                if (occ < 0.0f) occ = 0.0f;
+                float nearest = (a < 0.5f) ? 0.0f : 1.0f;
+                wBlend = nearest + (a - nearest) * occ;
+            }
             float iw = 1.0f - wBlend;
             j->out[idx]   = (uint8_t)(cPrev[0] * iw + cCurr[0] * wBlend);
             j->out[idx+1] = (uint8_t)(cPrev[1] * iw + cCurr[1] * wBlend);

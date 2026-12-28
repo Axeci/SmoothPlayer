@@ -196,7 +196,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         float maxShiftX = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_W;
         float maxShiftY = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_H;
         if (fgMode == 5 && !NativeEngine.isTvProfile() && plainProg != 0) {
-            boolean gotNew = (now - lastFrameNs) < 3000000L;
+            boolean gotNew = hasPending;
             if (gotNew) {
                 if (cpuVidFrameNs > 0) {
                     long dt = now - cpuVidFrameNs;
