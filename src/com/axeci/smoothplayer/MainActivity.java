@@ -675,10 +675,10 @@ public class MainActivity extends Activity {
             final boolean isTvDev = NativeEngine.isTvProfile();
         final String profTag = isTvDev ? " (Perfil TV 60Hz)" : " (Perfil Móvil 120Hz)";
         final String[] fgOpts = new String[]{"Off", "2× (60 FPS)", "Auto" + profTag};
-        card.addView(LiquidGlass.makeRow(this, "⚡", "Frame Generation", fgOpts[Math.min(curMode, 2)] + " ›", new View.OnClickListener(){
+        card.addView(LiquidGlass.makeRow(this, "⚡", "Frame Generation", ((curMode == 5) ? "Off" : fgOpts[Math.min(curMode, 2)]) + " ›", new View.OnClickListener(){
             public void onClick(View v){
                 d.dismiss();
-                showGlassSelect("Frame Generation" + profTag, fgOpts, Math.min(curMode, 2), new java.util.function.IntConsumer(){
+                showGlassSelect("Frame Generation" + profTag, fgOpts, (curMode == 5) ? 0 : Math.min(curMode, 2), new java.util.function.IntConsumer(){
                     public void accept(int i){ curMode = i; renderer.setMode(i); }
                 });
             }

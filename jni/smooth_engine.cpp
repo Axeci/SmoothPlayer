@@ -316,24 +316,31 @@ static void* cpuGenWorker(void* arg) {
             int bx = (int)((x / j->scaleX) * 0.125f);
             if (bx >= gx) bx = gx - 1;
             int bi = by * gx + bx;
-            if (g_conf[bi] < 38) {
-                const uint8_t* s = (a < 0.5f) ? j->prev : j->curr;
-                j->out[idx] = s[idx]; j->out[idx+1] = s[idx+1];
-                j->out[idx+2] = s[idx+2]; j->out[idx+3] = 255;
-                continue;
-            }
-            float sx = g_mvX[bi] * 6.0f, sy = g_mvY[bi] * 6.0f, ws = 6.0f;
+            float cx0 = g_mvX[bi], cy0 = g_mvY[bi];
+            float sx = cx0 * 4.0f, sy = cy0 * 4.0f, ws = 4.0f;
+            float varSum = 0.0f;
+            int validN = 0;
             for (int dy = -1; dy <= 1; dy++) {
                 int ny = by + dy; if (ny < 0 || ny >= gy) continue;
                 for (int dx = -1; dx <= 1; dx++) {
                     int nx = bx + dx; if (nx < 0 || nx >= gx || (dx == 0 && dy == 0)) continue;
                     int ni = ny * gx + nx;
-                    if (g_conf[ni] >= 38) { sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f; }
+                    if (g_conf[ni] >= 35) {
+                        sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f;
+                        varSum += fabsf(g_mvX[ni] - cx0) + fabsf(g_mvY[ni] - cy0);
+                        validN++;
+                    }
                 }
+            }
+            // Si el vector es inconsistente con sus vecinos (falso positivo en anime/bordes), no deformar
+            if (g_conf[bi] < 42 || validN < 4 || (varSum / validN) > 2.5f) {
+                const uint8_t* s = (a < 0.5f) ? j->prev : j->curr;
+                j->out[idx] = s[idx]; j->out[idx+1] = s[idx+1];
+                j->out[idx+2] = s[idx+2]; j->out[idx+3] = 255;
+                continue;
             }
             float vx = (sx / ws) * j->scaleX;
             float vy = (sy / ws) * j->scaleY;
-            // Evaluar coherencia bidireccional exacta en el punto intermedio
             sampleBilinearRGBA(j->prev, w, h, (float)x + vx * a,  (float)y + vy * a,  pA);
             sampleBilinearRGBA(j->curr, w, h, (float)x - vx * ia, (float)y - vy * ia, cA);
             int errA = abs((int)pA[0]-(int)cA[0]) + abs((int)pA[1]-(int)cA[1]) + abs((int)pA[2]-(int)cA[2]);
@@ -346,7 +353,7 @@ static void* cpuGenWorker(void* arg) {
             const uint8_t* bestC = (errA <= errB) ? cA : cB;
             int minErr = (errA <= errB) ? errA : errB;
 
-            if (minErr > 42) {
+            if (minErr > 20) {
                 const uint8_t* s = (a < 0.5f) ? bestP : bestC;
                 j->out[idx] = s[0]; j->out[idx+1] = s[1];
                 j->out[idx+2] = s[2]; j->out[idx+3] = 255;
