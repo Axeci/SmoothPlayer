@@ -295,8 +295,8 @@ static inline int sad4x4Fast(const uint8_t* a, int sa, const uint8_t* b, int sb)
     return sum;
 }
 
-static std::vector<float> g_svpX, g_svpY;
-static std::vector<uint8_t> g_svpConf;
+static float g_svpX[8192], g_svpY[8192];
+static uint8_t g_svpConf[8192];
 
 struct SvpJob4 {
     int w, h, gx, gy, ys, ye;
@@ -396,11 +396,7 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenSvp(
     extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
 
     int gx = w / 4, gy = h / 4;
-    if ((int)g_svpX.size() != gx * gy) {
-        g_svpX.resize(gx * gy, 0.0f);
-        g_svpY.resize(gx * gy, 0.0f);
-        g_svpConf.resize(gx * gy, 0);
-    }
+
 
     const int NUM_T = 8;
     pthread_t th[8];
