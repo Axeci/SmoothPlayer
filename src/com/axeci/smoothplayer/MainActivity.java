@@ -257,24 +257,13 @@ public class MainActivity extends Activity {
         root.addView(glView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
 
         hud = new RelativeLayout(this); hud.setBackgroundColor(0);
-        LinearLayout tl = new LinearLayout(this); tl.setId(View.generateViewId()); tl.setOrientation(LinearLayout.HORIZONTAL);
-        btnYt = pillBtn("YouTube"); tl.addView(btnYt, new LinearLayout.LayoutParams(-2, dp(32)));
-        btnMode = pillBtn(Lang.t("menu_btn")); LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(10),0,0,0); tl.addView(btnMode, mLp);
-        btnTracks = pillBtn("🔊 💬"); LinearLayout.LayoutParams tkLp = new LinearLayout.LayoutParams(-2, dp(32)); tkLp.setMargins(dp(8),0,0,0); tl.addView(btnTracks, tkLp);
-        RelativeLayout.LayoutParams tlLp = new RelativeLayout.LayoutParams(-2, -2); tlLp.addRule(10); tlLp.addRule(9); tlLp.setMargins(dp(20), dp(14), 0, 0);
-        hud.addView(tl, tlLp);
-
-        LinearLayout trBox = new LinearLayout(this);
-        trBox.setOrientation(LinearLayout.HORIZONTAL);
-        trBox.setGravity(Gravity.CENTER_VERTICAL);
-
+        btnYt = pillBtn("YouTube");
+        btnMode = pillBtn(Lang.t("menu_btn"));
+        btnTracks = pillBtn("🔊💬");
         btnQuality = pillBtn(Lang.t("auto_b4ccea3d"));
         btnQuality.setVisibility(View.GONE);
-        trBox.addView(btnQuality, new LinearLayout.LayoutParams(-2, dp(32)));
 
-        btnRotate = pillBtn("⟳");
-        LinearLayout.LayoutParams rotLp = new LinearLayout.LayoutParams(dp(36), dp(32));
-        rotLp.setMargins(dp(8), 0, 0, 0);
+        btnRotate = pillBtn("⛶");
         btnRotate.setPadding(0, 0, 0, 0);
         btnRotate.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -294,16 +283,10 @@ public class MainActivity extends Activity {
         });
         btnRotate.setVisibility(View.GONE);
 
-        RelativeLayout.LayoutParams trLp = new RelativeLayout.LayoutParams(-2, dp(32));
-        trLp.addRule(10);
-        trLp.addRule(11);
-        trLp.setMargins(0, dp(14), dp(20), 0);
-        hud.addView(trBox, trLp);
-
         txtFps = new TextView(this); txtFps.setTextColor(0xFFE2E8F0); txtFps.setTextSize(11f); txtFps.setVisibility(View.GONE);
         txtFps.setPadding(dp(12), dp(6), dp(12), dp(6)); txtFps.setBackground(LiquidGlass.panelBg(14, this));
         FrameLayout.LayoutParams fpLp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
-        fpLp.setMargins(dp(18), dp(52), 0, 0);
+        fpLp.setMargins(dp(18), dp(20), 0, 0);
         root.addView(txtFps, fpLp);
 
         LinearLayout cRow = new LinearLayout(this); cRow.setOrientation(LinearLayout.HORIZONTAL); cRow.setGravity(Gravity.CENTER);
@@ -316,12 +299,44 @@ public class MainActivity extends Activity {
         RelativeLayout.LayoutParams cLp = new RelativeLayout.LayoutParams(-2, -2); cLp.addRule(13); hud.addView(cRow, cLp);
 
         LinearLayout bot = new LinearLayout(this); bot.setOrientation(LinearLayout.VERTICAL);
-        bot.setPadding(dp(24), dp(8), dp(24), dp(38));
-        txtTime = new TextView(this); txtTime.setText("00:00 / 00:00"); txtTime.setTextColor(Color.WHITE); txtTime.setTextSize(11.5f);
-        txtTime.setTypeface(Typeface.DEFAULT_BOLD); txtTime.setPadding(dp(4), 0, 0, dp(4));
-        bot.addView(txtTime, new LinearLayout.LayoutParams(-2, -2));
+        bot.setPadding(dp(18), dp(8), dp(18), dp(18));
 
-        seekBar = new SeekBar(this); LiquidGlass.styleModernSlider(seekBar, this); seekBar.setMax(1000); LiquidGlass.styleModernSlider(seekBar, this); bot.addView(seekBar, new LinearLayout.LayoutParams(-1, dp(34)));
+        RelativeLayout timeRow = new RelativeLayout(this);
+        txtTime = new TextView(this); txtTime.setText("00:00 / 00:00"); txtTime.setTextColor(Color.WHITE); txtTime.setTextSize(12f);
+        txtTime.setTypeface(Typeface.DEFAULT_BOLD); txtTime.setPadding(dp(6), 0, 0, dp(2));
+        RelativeLayout.LayoutParams tmLp = new RelativeLayout.LayoutParams(-2, -2);
+        tmLp.addRule(RelativeLayout.ALIGN_PARENT_LEFT);
+        tmLp.addRule(RelativeLayout.CENTER_VERTICAL);
+        timeRow.addView(txtTime, tmLp);
+        bot.addView(timeRow, new LinearLayout.LayoutParams(-1, -2));
+
+        seekBar = new SeekBar(this); seekBar.setMax(1000);
+        LiquidGlass.styleYoutubeSlider(seekBar, this);
+        bot.addView(seekBar, new LinearLayout.LayoutParams(-1, dp(28)));
+
+        RelativeLayout bottomActions = new RelativeLayout(this);
+        LinearLayout leftBtns = new LinearLayout(this); leftBtns.setOrientation(LinearLayout.HORIZONTAL); leftBtns.setGravity(Gravity.CENTER_VERTICAL);
+        leftBtns.addView(btnYt, new LinearLayout.LayoutParams(-2, dp(32)));
+        LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-2, dp(32)); mLp.setMargins(dp(8), 0, 0, 0);
+        leftBtns.addView(btnMode, mLp);
+        LinearLayout.LayoutParams tkLp = new LinearLayout.LayoutParams(-2, dp(32)); tkLp.setMargins(dp(8), 0, 0, 0);
+        leftBtns.addView(btnTracks, tkLp);
+        LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(-2, dp(32)); qLp.setMargins(dp(8), 0, 0, 0);
+        leftBtns.addView(btnQuality, qLp);
+        RelativeLayout.LayoutParams lbLp = new RelativeLayout.LayoutParams(-2, -2);
+        lbLp.addRule(RelativeLayout.ALIGN_PARENT_LEFT);
+        lbLp.addRule(RelativeLayout.CENTER_VERTICAL);
+        bottomActions.addView(leftBtns, lbLp);
+
+        RelativeLayout.LayoutParams rotLp = new RelativeLayout.LayoutParams(dp(36), dp(32));
+        rotLp.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+        rotLp.addRule(RelativeLayout.CENTER_VERTICAL);
+        bottomActions.addView(btnRotate, rotLp);
+
+        LinearLayout.LayoutParams baLp = new LinearLayout.LayoutParams(-1, -2);
+        baLp.setMargins(0, dp(4), 0, 0);
+        bot.addView(bottomActions, baLp);
+
         RelativeLayout.LayoutParams bLp = new RelativeLayout.LayoutParams(-1, -2); bLp.addRule(12); hud.addView(bot, bLp);
         root.addView(hud, new FrameLayout.LayoutParams(-1, -1));
         txtGesture = new TextView(this); txtGesture.setTextColor(Color.WHITE); txtGesture.setTextSize(15f);

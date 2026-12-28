@@ -371,4 +371,34 @@ public class LiquidGlass {
         };
     }
 
+
+    public static void styleYoutubeSlider(android.widget.SeekBar sb, Context c) {
+        float d = c.getResources().getDisplayMetrics().density;
+        int h = Math.max(2, (int)(3 * d));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0x4DFFFFFF);
+        bg.setCornerRadius(h);
+        android.graphics.drawable.GradientDrawable sec = new android.graphics.drawable.GradientDrawable();
+        sec.setColor(0x77FFFFFF);
+        sec.setCornerRadius(h);
+        android.graphics.drawable.ClipDrawable secClip = new android.graphics.drawable.ClipDrawable(sec, android.view.Gravity.LEFT, android.graphics.drawable.ClipDrawable.HORIZONTAL);
+        android.graphics.drawable.GradientDrawable prog = new android.graphics.drawable.GradientDrawable();
+        prog.setColor(0xFFFF0033);
+        prog.setCornerRadius(h);
+        android.graphics.drawable.ClipDrawable progClip = new android.graphics.drawable.ClipDrawable(prog, android.view.Gravity.LEFT, android.graphics.drawable.ClipDrawable.HORIZONTAL);
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg, secClip, progClip});
+        ld.setId(0, android.R.id.background);
+        ld.setId(1, android.R.id.secondaryProgress);
+        ld.setId(2, android.R.id.progress);
+        sb.setProgressDrawable(ld);
+        int sz = (int)(13 * d);
+        android.graphics.drawable.GradientDrawable thumb = new android.graphics.drawable.GradientDrawable();
+        thumb.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        thumb.setColor(0xFFFF0033);
+        thumb.setSize(sz, sz);
+        sb.setThumb(thumb);
+        sb.setThumbOffset(sz / 2);
+        sb.setPadding((int)(6 * d), (int)(8 * d), (int)(6 * d), (int)(8 * d));
+        if (android.os.Build.VERSION.SDK_INT >= 21) sb.setSplitTrack(false);
+    }
 }
