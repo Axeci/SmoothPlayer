@@ -41,8 +41,11 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         prevSmall = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
         currSmall = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
         vecBuf = ByteBuffer.allocateDirect(VEC_W * VEC_H * 4).order(ByteOrder.nativeOrder());
-    private ByteBuffer genOutBuf = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
+        genOutBuf = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
+    }
+    private ByteBuffer genOutBuf;
     private int plainProg = 0, cpuGenTexId = 0;
+    {
     }
     public void attachView(GLSurfaceView v) {
         this.hostView = v;
