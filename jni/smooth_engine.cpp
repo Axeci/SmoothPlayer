@@ -280,3 +280,100 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_axeci_smoothplayer_NativeEngine_n
     }
     return sceneCut ? JNI_FALSE : JNI_TRUE;
 }
+
+
+struct CpuGenJob {
+    const uint8_t* prev;
+    const uint8_t* curr;
+    uint8_t* out;
+    int w, h, gx, gy, ys, ye;
+    float alpha;
+    bool sceneCut;
+};
+
+static void* cpuGenWorker(void* arg) {
+    CpuGenJob* j = (CpuGenJob*)arg;
+    float a = j->alpha;
+    float ia = 1.0f - a;
+    int w = j->w, h = j->h, gx = j->gx, gy = j->gy;
+    for (int y = j->ys; y < j->ye; y++) {
+        int by = y >> 3; if (by >= gy) by = gy - 1;
+        for (int x = 0; x < w; x++) {
+            int idx = (y * w + x) * 4;
+            if (j->sceneCut) {
+                const uint8_t* s = (a < 0.5f) ? j->prev : j->curr;
+                j->out[idx] = s[idx]; j->out[idx+1] = s[idx+1];
+                j->out[idx+2] = s[idx+2]; j->out[idx+3] = 255;
+                continue;
+            }
+            int bx = x >> 3; if (bx >= gx) bx = gx - 1;
+            int bi = by * gx + bx;
+            float sx = g_mvX[bi] * 4.0f, sy = g_mvY[bi] * 4.0f, ws = 4.0f;
+            for (int dy = -1; dy <= 1; dy++) {
+                int ny = by + dy; if (ny < 0 || ny >= gy) continue;
+                for (int dx = -1; dx <= 1; dx++) {
+                    int nx = bx + dx; if (nx < 0 || nx >= gx || (dx == 0 && dy == 0)) continue;
+                    int ni = ny * gx + nx;
+                    if (g_conf[ni] >= 24) { sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f; }
+                }
+            }
+            float vx = sx / ws, vy = sy / ws;
+            int px = (int)roundf(x - vx * a), py = (int)roundf(y - vy * a);
+            int cx = (int)roundf(x + vx * ia), cy = (int)roundf(y + vy * ia);
+            px = px < 0 ? 0 : (px >= w ? w - 1 : px);
+            py = py < 0 ? 0 : (py >= h ? h - 1 : py);
+            cx = cx < 0 ? 0 : (cx >= w ? w - 1 : cx);
+            cy = cy < 0 ? 0 : (cy >= h ? h - 1 : cy);
+            int pi = (py * w + px) * 4, ci = (cy * w + cx) * 4;
+            int diff = abs((int)j->prev[pi] - (int)j->curr[ci]) +
+                       abs((int)j->prev[pi+1] - (int)j->curr[ci+1]) +
+                       abs((int)j->prev[pi+2] - (int)j->curr[ci+2]);
+            float wBlend = (g_conf[bi] > 18 && diff < 160) ? a : (a < 0.5f ? 0.0f : 1.0f);
+            float iw = 1.0f - wBlend;
+            j->out[idx]   = (uint8_t)(j->prev[pi]   * iw + j->curr[ci]   * wBlend);
+            j->out[idx+1] = (uint8_t)(j->prev[pi+1] * iw + j->curr[ci+1] * wBlend);
+            j->out[idx+2] = (uint8_t)(j->prev[pi+2] * iw + j->curr[ci+2] * wBlend);
+            j->out[idx+3] = 255;
+        }
+    }
+    return nullptr;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenCpu(
+    JNIEnv* env, jclass clazz, jobject prevBuf, jobject currBuf, jobject outBuf, jint w, jint h, jfloat alpha) {
+    if (g_isTv || !prevBuf || !currBuf || !outBuf || w < 32 || h < 32) return JNI_FALSE;
+    const uint8_t* pPrev = (const uint8_t*)env->GetDirectBufferAddress(prevBuf);
+    const uint8_t* pCurr = (const uint8_t*)env->GetDirectBufferAddress(currBuf);
+    uint8_t* pOut = (uint8_t*)env->GetDirectBufferAddress(outBuf);
+    if (!pPrev || !pCurr || !pOut) return JNI_FALSE;
+    ensureBuffers(w, h);
+    extractLumaAndPyr(pCurr, g_yCurr, g_yHalfC, w, h);
+    extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
+    int gx = w / 8, gy = h / 8;
+    const int NUM_T = 8;
+    pthread_t th[8];
+    FlowJob fJobs[8];
+    int rpt = (gy + NUM_T - 1) / NUM_T, act = 0;
+    for (int t = 0; t < NUM_T; t++) {
+        int ys = t * rpt, ye = ys + rpt; if (ye > gy) ye = gy;
+        if (ys >= ye) break;
+        fJobs[t] = {w, h, gx, gy, ys, ye, false, 0};
+        pthread_create(&th[t], nullptr, flowWorker, &fJobs[t]);
+        act++;
+    }
+    long tSad = 0;
+    for (int t = 0; t < act; t++) { pthread_join(th[t], nullptr); tSad += fJobs[t].sadSum; }
+    bool sceneCut = (gx * gy > 0) && ((tSad / (gx * gy)) > (64 * 34));
+    CpuGenJob cJobs[8];
+    int ypt = (h + NUM_T - 1) / NUM_T, cAct = 0;
+    for (int t = 0; t < NUM_T; t++) {
+        int ys = t * ypt, ye = ys + ypt; if (ye > h) ye = h;
+        if (ys >= ye) break;
+        cJobs[t] = {pPrev, pCurr, pOut, w, h, gx, gy, ys, ye, alpha, sceneCut};
+        pthread_create(&th[t], nullptr, cpuGenWorker, &cJobs[t]);
+        cAct++;
+    }
+    for (int t = 0; t < cAct; t++) pthread_join(th[t], nullptr);
+    return JNI_TRUE;
+}

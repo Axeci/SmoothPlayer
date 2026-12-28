@@ -683,6 +683,16 @@ public class MainActivity extends Activity {
                 });
             }
         }));
+        if (!isTvDev) {
+            String fgCpuState = (curMode == 5) ? "Activo ›" : "Off ›";
+            card.addView(LiquidGlass.makeRow(this, "⚡", "frameGen (SVP CPU)", fgCpuState, new View.OnClickListener(){
+                public void onClick(View v){
+                    curMode = (curMode == 5) ? 0 : 5;
+                    renderer.setMode(curMode);
+                    d.dismiss();
+                }
+            }));
+        }
         final String[] nediOpts = new String[]{"Off", "NEDI Normal" + profTag, "NEDI Alto" + profTag};
         card.addView(LiquidGlass.makeRow(this, "✨", "Mejorar Imagen", nediOpts[Math.min(renderer.getReconMode(), 2)] + " ›", new View.OnClickListener(){
             public void onClick(View v){

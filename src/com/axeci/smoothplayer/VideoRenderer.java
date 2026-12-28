@@ -41,6 +41,8 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         prevSmall = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
         currSmall = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
         vecBuf = ByteBuffer.allocateDirect(VEC_W * VEC_H * 4).order(ByteOrder.nativeOrder());
+    private ByteBuffer genOutBuf = ByteBuffer.allocateDirect(FLOW_W * FLOW_H * 4).order(ByteOrder.nativeOrder());
+    private int plainProg = 0, cpuGenTexId = 0;
     }
     public void attachView(GLSurfaceView v) {
         this.hostView = v;
@@ -60,7 +62,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         if (hostView == null) return;
         try {
             if (android.os.Build.VERSION.SDK_INT >= 31 && hostView.getHolder() != null && hostView.getHolder().getSurface() != null && hostView.getHolder().getSurface().isValid()) {
-                float targetHz = (fgMode == 2 && !NativeEngine.isTvProfile()) ? 120f : ((fgMode > 0) ? 60f : 0f);
+                float targetHz = ((fgMode == 2 || fgMode == 5) && !NativeEngine.isTvProfile()) ? 120f : ((fgMode > 0) ? 60f : 0f);
                 hostView.getHolder().getSurface().setFrameRate(targetHz, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE, android.view.Surface.CHANGE_FRAME_RATE_ALWAYS);
                 LogHelper.log(hostView.getContext(), "Surface.setFrameRate -> " + targetHz + " Hz (fgMode=" + fgMode + ", nediMode=" + nediMode + ")");
             }
@@ -70,6 +72,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     }
 
     public void setMode(int m) {
+        if (m == 5 && NativeEngine.isTvProfile()) m = 0;
         fgMode = m; updateDisplayFrameRate();
         if (hostView != null) {
             hostView.setRenderMode((fgMode > 0) ? GLSurfaceView.RENDERMODE_CONTINUOUSLY : GLSurfaceView.RENDERMODE_WHEN_DIRTY);
@@ -115,6 +118,13 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, VEC_W, VEC_H, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
         int[] fbo = new int[1]; GLES20.glGenFramebuffers(1, fbo, 0); fboId = fbo[0];
         mainProg = NativeEngine.initShader();
+        plainProg = NativeEngine.initPlainShader();
+        int[] ct = new int[1]; GLES20.glGenTextures(1, ct, 0); cpuGenTexId = ct[0];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cpuGenTexId);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
         int vs = GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER); GLES20.glShaderSource(vs, OES_VS); GLES20.glCompileShader(vs);
         int fs = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(fs, OES_FS); GLES20.glCompileShader(fs);
         copyProg = GLES20.glCreateProgram(); GLES20.glAttachShader(copyProg, vs); GLES20.glAttachShader(copyProg, fs); GLES20.glLinkProgram(copyProg);
@@ -172,6 +182,23 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         float alpha = (fgMode > 0 && hasPrev && frameIntervalNs > 0) ? Math.min(1.0f, Math.max(0.0f, (float)(now - lastFrameNs) / (float)frameIntervalNs)) : 1.0f;
         float maxShiftX = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_W;
         float maxShiftY = (NativeEngine.isTvProfile() ? 16f : 32f) / (float)FLOW_H;
+        if (fgMode == 5 && hasPrev && !NativeEngine.isTvProfile() && plainProg != 0) {
+            prevSmall.position(0); currSmall.position(0); genOutBuf.position(0);
+            if (NativeEngine.frameGen(prevSmall, currSmall, genOutBuf, FLOW_W, FLOW_H, alpha)) {
+                genOutBuf.position(0);
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cpuGenTexId);
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, FLOW_W, FLOW_H, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, genOutBuf);
+                GLES20.glUseProgram(plainProg);
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cpuGenTexId);
+                GLES20.glUniform1i(GLES20.glGetUniformLocation(plainProg, "uTex"), 0);
+                drawQuad(plainProg, "aPosition", "aTexCoord");
+                long frameWorkNs = System.nanoTime() - now;
+                float instantGpu = Math.min(99f, Math.max(5f, (frameWorkNs / 8333333f) * 100f));
+                gpuLoadPct = (gpuLoadPct * 5f + instantGpu) / 6f;
+                return;
+            }
+        }
         GLES20.glUseProgram(mainProg);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0); GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(mainProg, "uCurrTex"), 0);
