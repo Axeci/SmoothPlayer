@@ -116,14 +116,7 @@ public class VideoRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, VEC_W, VEC_H, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
         int[] fbo = new int[1]; GLES20.glGenFramebuffers(1, fbo, 0); fboId = fbo[0];
         mainProg = NativeEngine.initShader();
-        int[] fbo = new int[1]; GLES20.glGenFramebuffers(1, fbo, 0); fboId = fbo[0];
-        mainProg = NativeEngine.initShader();
-        svpUltraProg = NativeEngine.initSvpUltraShader();
-        int[] svt = new int[1]; GLES20.glGenTextures(1, svt, 0); svpVecTexId = svt[0];
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, svpVecTexId);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, 80, 45, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+
         int vs = GLES20.glCreateShader(GLES20.GL_VERTEX_SHADER); GLES20.glShaderSource(vs, OES_VS); GLES20.glCompileShader(vs);
         int fs = GLES20.glCreateShader(GLES20.GL_FRAGMENT_SHADER); GLES20.glShaderSource(fs, OES_FS); GLES20.glCompileShader(fs);
         copyProg = GLES20.glCreateProgram(); GLES20.glAttachShader(copyProg, vs); GLES20.glAttachShader(copyProg, fs); GLES20.glLinkProgram(copyProg);
