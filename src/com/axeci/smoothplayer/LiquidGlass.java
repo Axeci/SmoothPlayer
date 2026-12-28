@@ -374,7 +374,7 @@ public class LiquidGlass {
 
     public static void styleYoutubeSlider(android.widget.SeekBar sb, Context c) {
         float d = c.getResources().getDisplayMetrics().density;
-        int h = Math.max(2, (int)(3 * d));
+        int h = Math.max(2, (int)(2.5f * d));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(0x4DFFFFFF);
         bg.setCornerRadius(h);
@@ -400,5 +400,7 @@ public class LiquidGlass {
         sb.setThumbOffset(sz / 2);
         sb.setPadding((int)(6 * d), (int)(8 * d), (int)(6 * d), (int)(8 * d));
         if (android.os.Build.VERSION.SDK_INT >= 21) sb.setSplitTrack(false);
+        sb.setMaxHeight(h);
+        if (android.os.Build.VERSION.SDK_INT >= 29) sb.setMinHeight(h);
     }
 }
