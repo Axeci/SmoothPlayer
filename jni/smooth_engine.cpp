@@ -303,12 +303,7 @@ static void* cpuGenWorker(void* arg) {
         if (by >= gy) by = gy - 1;
         for (int x = 0; x < w; x++) {
             int idx = (y * w + x) * 4;
-            if (j->sceneCut || a <= 0.03f) {
-                j->out[idx] = j->prev[idx]; j->out[idx+1] = j->prev[idx+1];
-                j->out[idx+2] = j->prev[idx+2]; j->out[idx+3] = 255;
-                continue;
-            }
-            if (a >= 0.97f) {
+            if (j->sceneCut || a >= 0.98f) {
                 j->out[idx] = j->curr[idx]; j->out[idx+1] = j->curr[idx+1];
                 j->out[idx+2] = j->curr[idx+2]; j->out[idx+3] = 255;
                 continue;
@@ -332,8 +327,7 @@ static void* cpuGenWorker(void* arg) {
                     }
                 }
             }
-            // Si el vector es inconsistente con sus vecinos (falso positivo en anime/bordes), no deformar
-            if (g_conf[bi] < 42 || validN < 4 || (varSum / validN) > 2.5f) {
+            if (g_conf[bi] < 45 || validN < 5 || (varSum / validN) > 1.8f) {
                 const uint8_t* s = (a < 0.5f) ? j->prev : j->curr;
                 j->out[idx] = s[idx]; j->out[idx+1] = s[idx+1];
                 j->out[idx+2] = s[idx+2]; j->out[idx+3] = 255;
@@ -353,7 +347,7 @@ static void* cpuGenWorker(void* arg) {
             const uint8_t* bestC = (errA <= errB) ? cA : cB;
             int minErr = (errA <= errB) ? errA : errB;
 
-            if (minErr > 20) {
+            if (minErr > 16) {
                 const uint8_t* s = (a < 0.5f) ? bestP : bestC;
                 j->out[idx] = s[0]; j->out[idx+1] = s[1];
                 j->out[idx+2] = s[2]; j->out[idx+3] = 255;
@@ -379,16 +373,24 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenAnalyze(
     ensureBuffers(fw, fh);
     int stepX = hiW / fw, stepY = hiH / fh;
     if (stepX < 1) stepX = 1; if (stepY < 1) stepY = 1;
+    // Promedio de vecindad 2x2 al reducir luma (anti-aliasing SVPFlow para anime)
     for (int y = 0; y < fh; y++) {
-        int sy = y * stepY; if (sy >= hiH) sy = hiH - 1;
-        const uint8_t* rC = pCurrHi + sy * hiW * 4;
-        const uint8_t* rP = pPrevHi + sy * hiW * 4;
+        int sy0 = y * stepY; if (sy0 >= hiH) sy0 = hiH - 1;
+        int sy1 = (sy0 + 1 < hiH) ? sy0 + 1 : sy0;
+        const uint8_t* rC0 = pCurrHi + sy0 * hiW * 4;
+        const uint8_t* rC1 = pCurrHi + sy1 * hiW * 4;
+        const uint8_t* rP0 = pPrevHi + sy0 * hiW * 4;
+        const uint8_t* rP1 = pPrevHi + sy1 * hiW * 4;
         uint8_t* dC = g_yCurr + y * fw;
         uint8_t* dP = g_yPrev + y * fw;
         for (int x = 0; x < fw; x++) {
-            int sx = (x * stepX) * 4;
-            dC[x] = (uint8_t)((rC[sx]*77 + rC[sx+1]*150 + rC[sx+2]*29) >> 8);
-            dP[x] = (uint8_t)((rP[sx]*77 + rP[sx+1]*150 + rP[sx+2]*29) >> 8);
+            int sx0 = (x * stepX); if (sx0 >= hiW) sx0 = hiW - 1;
+            int sx1 = (sx0 + 1 < hiW) ? sx0 + 1 : sx0;
+            int i0 = sx0 * 4, i1 = sx1 * 4;
+            int lC = ((rC0[i0]+rC0[i1]+rC1[i0]+rC1[i1])*77 + (rC0[i0+1]+rC0[i1+1]+rC1[i0+1]+rC1[i1+1])*150 + (rC0[i0+2]+rC0[i1+2]+rC1[i0+2]+rC1[i1+2])*29) >> 10;
+            int lP = ((rP0[i0]+rP0[i1]+rP1[i0]+rP1[i1])*77 + (rP0[i0+1]+rP0[i1+1]+rP1[i0+1]+rP1[i1+1])*150 + (rP0[i0+2]+rP0[i1+2]+rP1[i0+2]+rP1[i1+2])*29) >> 10;
+            dC[x] = (uint8_t)lC;
+            dP[x] = (uint8_t)lP;
         }
     }
     for (int y = 0; y < fh/2; y++) {
