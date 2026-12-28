@@ -17,7 +17,7 @@ public class LiquidGlass {
         0xFFA78BFA, // Violeta
         0xFF94A3B8  // Neutro
     };
-    public static final String[] ACCENT_NAMES = new String[]{"Rosa Pixel", "Azul Cielo", "Verde Esmeralda", "Naranja Solar", "Morado Neón", "Blanco Cristal"};
+    public static final String[] ACCENT_NAMES = new String[]{Lang.t("acc_0"), Lang.t("acc_1"), Lang.t("acc_2"), Lang.t("acc_3"), Lang.t("acc_4"), Lang.t("acc_5")};
     public static String accentName(int idx) { String n = ACCENT_NAMES[Math.max(0, Math.min(idx, ACCENT_NAMES.length - 1))]; return Lang.t("acc_" + Math.max(0, Math.min(idx, ACCENT_NAMES.length - 1))); }
 
     public static SharedPreferences prefs(Context c) {

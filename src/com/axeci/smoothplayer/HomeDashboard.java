@@ -193,7 +193,7 @@ public class HomeDashboard extends FrameLayout {
         contentCol.addView(row2, r2Lp);
         if (sp.getBoolean("dev_unlocked", false)) {
             int devBg = light ? 0xCCFFFFFF : 0xCC241F24;
-            devCard = makeTile(ctx, "🛠️", "Dev", "Logs, perfiles y diagnósticos", devBg, txt, sub, false, new OnClickListener() {
+            devCard = makeTile(ctx, "🛠️", "Dev", Lang.t("dev_desc"), devBg, txt, sub, false, new OnClickListener() {
                 public void onClick(View v) { showDevSettingsDialog(); }
             });
             LinearLayout.LayoutParams devLp = new LinearLayout.LayoutParams(-1, dp(ctx, 86));
@@ -363,12 +363,12 @@ public class HomeDashboard extends FrameLayout {
             }
         }));
 
-        final String[] fgDefs = {"Off", "2× (60 FPS)", "Auto (120Hz / 60Hz TV)"};
+        final String[] fgDefs = {"Off", "2× (60 FPS)", Lang.t("fg_auto_tv")};
         final int cFg = Math.min(2, sp.getInt("def_fg", 0));
         card.addView(LiquidGlass.makeRow(ctx, "⚡", "Frame Generation por defecto", fgDefs[cFg] + " ›", new View.OnClickListener() {
             public void onClick(View v) { sp.edit().putInt("def_fg", (cFg + 1) % 3).apply(); d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog(); }
         }));
-        final String[] ndDefs = {"Off", "NEDI Normal", "NEDI Alto"};
+        final String[] ndDefs = {"Off", Lang.t("nedi_norm"), Lang.t("nedi_high")};
         final int cNd = Math.min(2, sp.getInt("def_nedi", 0));
         card.addView(LiquidGlass.makeRow(ctx, "✨", "Mejorar Imagen por defecto", ndDefs[cNd] + " ›", new View.OnClickListener() {
             public void onClick(View v) { sp.edit().putInt("def_nedi", (cNd + 1) % 3).apply(); d.dismiss(); if (actions != null) actions.onThemeOrDefaultsChanged(); showSettingsDialog(); }
@@ -609,14 +609,14 @@ public class HomeDashboard extends FrameLayout {
         card.setPadding(dp(ctx, 20), dp(ctx, 20), dp(ctx, 20), dp(ctx, 20));
         card.setBackground(new android.graphics.drawable.GradientDrawable(){{ setColor(0xEE181B24); setCornerRadius(dp(ctx, 22)); setStroke(1, 0x33FFFFFF); }});
         android.widget.TextView t = new android.widget.TextView(ctx);
-        t.setText("Acceso Desarrollador"); t.setTextColor(0xFFFFFFFF); t.setTextSize(17); t.setTypeface(null, android.graphics.Typeface.BOLD);
+        t.setText(Lang.t("dev_access")); t.setTextColor(0xFFFFFFFF); t.setTextSize(17); t.setTypeface(null, android.graphics.Typeface.BOLD);
         card.addView(t);
         final android.widget.EditText et = new android.widget.EditText(ctx);
-        et.setHint("Código"); et.setTextColor(0xFFFFFFFF); et.setHintTextColor(0x88FFFFFF);
+        et.setHint(Lang.t("dev_code")); et.setTextColor(0xFFFFFFFF); et.setHintTextColor(0x88FFFFFF);
         et.setSingleLine(true); et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         card.addView(et);
         android.widget.Button btn = new android.widget.Button(ctx);
-        btn.setText("Confirmar");
+        btn.setText(Lang.t("confirm_btn"));
         btn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if ("axeci".equals(et.getText().toString().trim())) {
@@ -651,7 +651,7 @@ public class HomeDashboard extends FrameLayout {
                 d.dismiss(); showDevSettingsDialog();
             }
         }));
-        card.addView(LiquidGlass.makeRow(ctx, "🗑️", "Borrar archivo de Log", "Limpiar ›", new View.OnClickListener() {
+        card.addView(LiquidGlass.makeRow(ctx, "🗑️", Lang.t("del_log"), Lang.t("clear_btn"), new View.OnClickListener() {
             public void onClick(View v) {
                 try { new java.io.File("/sdcard/Download/SmoothPlayer_log.txt").delete(); } catch (Throwable ignored) {}
                 try { java.io.File dir = ctx.getExternalFilesDir(null); if (dir != null) new java.io.File(dir, "SmoothPlayer_log.txt").delete(); } catch (Throwable ignored) {}

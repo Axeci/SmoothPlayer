@@ -260,7 +260,7 @@ public class YouTubeBrowser extends FrameLayout {
 
         loginContainer = new LinearLayout(ctx); loginContainer.setOrientation(LinearLayout.VERTICAL);
         LiquidGlass.applyBackdrop(loginContainer); loginContainer.setVisibility(8);
-        Button btnDone = makePill(ctx, "Listo • Volver a YouTube", true, false);
+        Button btnDone = makePill(ctx, Lang.t("yt_back"), true, false);
         btnDone.setOnClickListener(new OnClickListener() { public void onClick(View v) { loginContainer.setVisibility(8); loadSection(""); } });
         LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(-1, dp(ctx, 38)); dlLp.setMargins(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
         loginContainer.addView(btnDone, dlLp);

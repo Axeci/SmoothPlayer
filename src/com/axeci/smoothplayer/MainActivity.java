@@ -673,7 +673,7 @@ public class MainActivity extends Activity {
         final String[] mNames = {Lang.t("auto_a77cdd57"), Lang.t("interp"), Lang.t("interp120"), Lang.t("auto_3571a788"), "MEMC"};
         final String[] sNames = {Lang.t("fit_orig"), Lang.t("fit_zoom"), Lang.t("auto_9dfa2304")};
             final boolean isTvDev = NativeEngine.isTvProfile();
-        final String profTag = isTvDev ? " (Perfil TV 60Hz)" : " (Perfil Móvil 120Hz)";
+        final String profTag = isTvDev ? Lang.t("prof_tv") : Lang.t("prof_mob");
         final String[] fgOpts = new String[]{"Off", "2× (60 FPS)", "Auto" + profTag};
         card.addView(LiquidGlass.makeRow(this, "⚡", "Frame Generation", ((curMode == 5) ? "Off" : fgOpts[Math.min(curMode, 2)]) + " ›", new View.OnClickListener(){
             public void onClick(View v){
@@ -684,7 +684,7 @@ public class MainActivity extends Activity {
             }
         }));
         if (!isTvDev) {
-            String fgCpuState = (curMode == 5) ? "Activo ›" : "Off ›";
+            String fgCpuState = (curMode == 5) ? Lang.t("active_row") : "Off ›";
             card.addView(LiquidGlass.makeRow(this, "⚡", "frameGen (SVP CPU)", fgCpuState, new View.OnClickListener(){
                 public void onClick(View v){
                     curMode = (curMode == 5) ? 0 : 5;
@@ -693,11 +693,11 @@ public class MainActivity extends Activity {
                 }
             }));
         }
-        final String[] nediOpts = new String[]{"Off", "NEDI Normal" + profTag, "NEDI Alto" + profTag};
-        card.addView(LiquidGlass.makeRow(this, "✨", "Mejorar Imagen", nediOpts[Math.min(renderer.getReconMode(), 2)] + " ›", new View.OnClickListener(){
+        final String[] nediOpts = new String[]{"Off", Lang.t("nedi_norm") + profTag, Lang.t("nedi_high") + profTag};
+        card.addView(LiquidGlass.makeRow(this, "✨", Lang.t("enhance_img"), nediOpts[Math.min(renderer.getReconMode(), 2)] + " ›", new View.OnClickListener(){
             public void onClick(View v){
                 d.dismiss();
-                showGlassSelect("Mejorar Imagen" + profTag, nediOpts, Math.min(renderer.getReconMode(), 2), new java.util.function.IntConsumer(){
+                showGlassSelect(Lang.t("enhance_img") + profTag, nediOpts, Math.min(renderer.getReconMode(), 2), new java.util.function.IntConsumer(){
                     public void accept(int i){ renderer.setReconMode(i); }
                 });
             }

@@ -181,7 +181,7 @@ public class WebSnifferBrowser extends FrameLayout {
                 String low = u.toLowerCase();
                 if (!low.startsWith("http://") && !low.startsWith("https://")) return true;
                 if (isAdUrl(low)) {
-                    Toast.makeText(getContext(), "🛡️ Anuncio bloqueado", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), Lang.t("ad_blocked"), Toast.LENGTH_SHORT).show();
                     return true;
                 }
                 if (req.isForMainFrame() && !currentPageUrl.isEmpty() && !isYtUrl(low) && !isSameBaseDomain(currentPageUrl, u)) {

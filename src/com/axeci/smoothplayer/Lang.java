@@ -180,6 +180,21 @@ public class Lang {
         D.put("grad_end", new String[]{"Color final", "End color", "结束颜色", "Cor final"});
         D.put("grad_angle", new String[]{"Ángulo del degradado", "Gradient angle", "渐变角度", "Ângulo do gradiente"});
         D.put("solid_alpha", new String[]{"Transparencia del color", "Color transparency", "颜色透明度", "Transparência da cor"});
+        D.put("dev_desc", new String[]{"Logs, perfiles y diagnósticos", "Logs, profiles & diagnostics", "日志、配置与诊断", "Logs, perfis e diagnósticos"});
+        D.put("fg_auto_tv", new String[]{"Auto (120Hz / 60Hz TV)", "Auto (120Hz / 60Hz TV)", "自动 (120Hz / 60Hz TV)", "Auto (120Hz / 60Hz TV)"});
+        D.put("nedi_norm", new String[]{"NEDI Normal", "NEDI Normal", "NEDI 标准", "NEDI Normal"});
+        D.put("nedi_high", new String[]{"NEDI Alto", "NEDI High", "NEDI 高清", "NEDI Alto"});
+        D.put("dev_access", new String[]{"Acceso Desarrollador", "Developer Access", "开发者访问", "Acesso de Desenvolvedor"});
+        D.put("dev_code", new String[]{"Código", "Code", "密码", "Código"});
+        D.put("confirm_btn", new String[]{"Confirmar", "Confirm", "确认", "Confirmar"});
+        D.put("del_log", new String[]{"Borrar archivo de Log", "Delete Log File", "删除日志文件", "Apagar arquivo de Log"});
+        D.put("clear_btn", new String[]{"Limpiar ›", "Clear ›", "清除 ›", "Limpar ›"});
+        D.put("prof_tv", new String[]{" (Perfil TV 60Hz)", " (60Hz TV Profile)", " (TV 60Hz 模式)", " (Perfil TV 60Hz)"});
+        D.put("prof_mob", new String[]{" (Perfil Móvil 120Hz)", " (120Hz Mobile Profile)", " (手机 120Hz 模式)", " (Perfil Móvel 120Hz)"});
+        D.put("active_row", new String[]{"Activo ›", "Active ›", "已开启 ›", "Ativo ›"});
+        D.put("enhance_img", new String[]{"Mejorar Imagen", "Enhance Image", "画质增强", "Melhorar Imagem"});
+        D.put("ad_blocked", new String[]{"🛡️ Anuncio bloqueado", "🛡️ Ad blocked", "🛡️ 已拦截广告", "🛡️ Anúncio bloqueado"});
+        D.put("yt_back", new String[]{"Listo • Volver a YouTube", "Done • Back to YouTube", "完成 • 返回 YouTube", "Pronto • Voltar ao YouTube"});
         D.put("no_tracks", new String[]{"Sin pistas disponibles", "No tracks available", "无可用轨道", "Nenhuma faixa disponível"});
     }
 
