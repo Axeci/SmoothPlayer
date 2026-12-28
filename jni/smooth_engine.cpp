@@ -287,17 +287,38 @@ struct CpuGenJob {
     const uint8_t* curr;
     uint8_t* out;
     int w, h, gx, gy, ys, ye;
-    float alpha;
+    float alpha, scaleX, scaleY;
     bool sceneCut;
 };
 
+static inline void sampleBilinear(const uint8_t* img, int w, int h, float fx, float fy, uint8_t* dst) {
+    if (fx < 0.0f) fx = 0.0f; else if (fx > w - 1.001f) fx = w - 1.001f;
+    if (fy < 0.0f) fy = 0.0f; else if (fy > h - 1.001f) fy = h - 1.001f;
+    int x0 = (int)fx, y0 = (int)fy;
+    int x1 = x0 + 1 < w ? x0 + 1 : x0;
+    int y1 = y0 + 1 < h ? y0 + 1 : y0;
+    float dx = fx - x0, dy = fy - y0;
+    float w00 = (1.0f - dx) * (1.0f - dy);
+    float w10 = dx * (1.0f - dy);
+    float w01 = (1.0f - dx) * dy;
+    float w11 = dx * dy;
+    const uint8_t* p00 = img + (y0 * w + x0) * 4;
+    const uint8_t* p10 = img + (y0 * w + x1) * 4;
+    const uint8_t* p01 = img + (y1 * w + x0) * 4;
+    const uint8_t* p11 = img + (y1 * w + x1) * 4;
+    dst[0] = (uint8_t)(p00[0]*w00 + p10[0]*w10 + p01[0]*w01 + p11[0]*w11);
+    dst[1] = (uint8_t)(p00[1]*w00 + p10[1]*w10 + p01[1]*w01 + p11[1]*w11);
+    dst[2] = (uint8_t)(p00[2]*w00 + p10[2]*w10 + p01[2]*w01 + p11[2]*w11);
+}
+
 static void* cpuGenWorker(void* arg) {
     CpuGenJob* j = (CpuGenJob*)arg;
-    float a = j->alpha;
-    float ia = 1.0f - a;
+    float a = j->alpha, ia = 1.0f - a;
     int w = j->w, h = j->h, gx = j->gx, gy = j->gy;
+    uint8_t cPrev[3], cCurr[3];
     for (int y = j->ys; y < j->ye; y++) {
-        int by = y >> 3; if (by >= gy) by = gy - 1;
+        float fby = (y / j->scaleY) * 0.125f;
+        int by = (int)fby; if (by >= gy) by = gy - 1;
         for (int x = 0; x < w; x++) {
             int idx = (y * w + x) * 4;
             if (j->sceneCut) {
@@ -306,7 +327,8 @@ static void* cpuGenWorker(void* arg) {
                 j->out[idx+2] = s[idx+2]; j->out[idx+3] = 255;
                 continue;
             }
-            int bx = x >> 3; if (bx >= gx) bx = gx - 1;
+            float fbx = (x / j->scaleX) * 0.125f;
+            int bx = (int)fbx; if (bx >= gx) bx = gx - 1;
             int bi = by * gx + bx;
             float sx = g_mvX[bi] * 4.0f, sy = g_mvY[bi] * 4.0f, ws = 4.0f;
             for (int dy = -1; dy <= 1; dy++) {
@@ -314,25 +336,21 @@ static void* cpuGenWorker(void* arg) {
                 for (int dx = -1; dx <= 1; dx++) {
                     int nx = bx + dx; if (nx < 0 || nx >= gx || (dx == 0 && dy == 0)) continue;
                     int ni = ny * gx + nx;
-                    if (g_conf[ni] >= 24) { sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f; }
+                    if (g_conf[ni] >= 20) { sx += g_mvX[ni]; sy += g_mvY[ni]; ws += 1.0f; }
                 }
             }
-            float vx = sx / ws, vy = sy / ws;
-            int px = (int)roundf(x - vx * a), py = (int)roundf(y - vy * a);
-            int cx = (int)roundf(x + vx * ia), cy = (int)roundf(y + vy * ia);
-            px = px < 0 ? 0 : (px >= w ? w - 1 : px);
-            py = py < 0 ? 0 : (py >= h ? h - 1 : py);
-            cx = cx < 0 ? 0 : (cx >= w ? w - 1 : cx);
-            cy = cy < 0 ? 0 : (cy >= h ? h - 1 : cy);
-            int pi = (py * w + px) * 4, ci = (cy * w + cx) * 4;
-            int diff = abs((int)j->prev[pi] - (int)j->curr[ci]) +
-                       abs((int)j->prev[pi+1] - (int)j->curr[ci+1]) +
-                       abs((int)j->prev[pi+2] - (int)j->curr[ci+2]);
-            float wBlend = (g_conf[bi] > 18 && diff < 160) ? a : (a < 0.5f ? 0.0f : 1.0f);
+            float vx = (sx / ws) * j->scaleX;
+            float vy = (sy / ws) * j->scaleY;
+            sampleBilinear(j->prev, w, h, x - vx * a,  y - vy * a,  cPrev);
+            sampleBilinear(j->curr, w, h, x + vx * ia, y + vy * ia, cCurr);
+            int diff = abs((int)cPrev[0] - (int)cCurr[0]) +
+                       abs((int)cPrev[1] - (int)cCurr[1]) +
+                       abs((int)cPrev[2] - (int)cCurr[2]);
+            float wBlend = (g_conf[bi] > 14 && diff < 190) ? a : (a < 0.5f ? 0.0f : 1.0f);
             float iw = 1.0f - wBlend;
-            j->out[idx]   = (uint8_t)(j->prev[pi]   * iw + j->curr[ci]   * wBlend);
-            j->out[idx+1] = (uint8_t)(j->prev[pi+1] * iw + j->curr[ci+1] * wBlend);
-            j->out[idx+2] = (uint8_t)(j->prev[pi+2] * iw + j->curr[ci+2] * wBlend);
+            j->out[idx]   = (uint8_t)(cPrev[0] * iw + cCurr[0] * wBlend);
+            j->out[idx+1] = (uint8_t)(cPrev[1] * iw + cCurr[1] * wBlend);
+            j->out[idx+2] = (uint8_t)(cPrev[2] * iw + cCurr[2] * wBlend);
             j->out[idx+3] = 255;
         }
     }
@@ -341,16 +359,36 @@ static void* cpuGenWorker(void* arg) {
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenCpu(
-    JNIEnv* env, jclass clazz, jobject prevBuf, jobject currBuf, jobject outBuf, jint w, jint h, jfloat alpha) {
-    if (g_isTv || !prevBuf || !currBuf || !outBuf || w < 32 || h < 32) return JNI_FALSE;
-    const uint8_t* pPrev = (const uint8_t*)env->GetDirectBufferAddress(prevBuf);
-    const uint8_t* pCurr = (const uint8_t*)env->GetDirectBufferAddress(currBuf);
-    uint8_t* pOut = (uint8_t*)env->GetDirectBufferAddress(outBuf);
-    if (!pPrev || !pCurr || !pOut) return JNI_FALSE;
-    ensureBuffers(w, h);
-    extractLumaAndPyr(pCurr, g_yCurr, g_yHalfC, w, h);
-    extractLumaAndPyr(pPrev, g_yPrev, g_yHalfP, w, h);
-    int gx = w / 8, gy = h / 8;
+    JNIEnv* env, jclass clazz, jobject prevHiBuf, jobject currHiBuf, jobject outHiBuf, jint hiW, jint hiH, jfloat alpha) {
+    if (g_isTv || !prevHiBuf || !currHiBuf || !outHiBuf || hiW < 64 || hiH < 64) return JNI_FALSE;
+    const uint8_t* pPrevHi = (const uint8_t*)env->GetDirectBufferAddress(prevHiBuf);
+    const uint8_t* pCurrHi = (const uint8_t*)env->GetDirectBufferAddress(currHiBuf);
+    uint8_t* pOutHi = (uint8_t*)env->GetDirectBufferAddress(outHiBuf);
+    if (!pPrevHi || !pCurrHi || !pOutHi) return JNI_FALSE;
+    int fw = 320, fh = 180;
+    ensureBuffers(fw, fh);
+    int stepX = hiW / fw, stepY = hiH / fh;
+    if (stepX < 1) stepX = 1; if (stepY < 1) stepY = 1;
+    for (int y = 0; y < fh; y++) {
+        int sy = y * stepY; if (sy >= hiH) sy = hiH - 1;
+        const uint8_t* rC = pCurrHi + sy * hiW * 4;
+        const uint8_t* rP = pPrevHi + sy * hiW * 4;
+        uint8_t* dC = g_yCurr + y * fw;
+        uint8_t* dP = g_yPrev + y * fw;
+        for (int x = 0; x < fw; x++) {
+            int sx = (x * stepX) * 4;
+            dC[x] = (uint8_t)((rC[sx]*77 + rC[sx+1]*150 + rC[sx+2]*29) >> 8);
+            dP[x] = (uint8_t)((rP[sx]*77 + rP[sx+1]*150 + rP[sx+2]*29) >> 8);
+        }
+    }
+    for (int y = 0; y < fh/2; y++) {
+        for (int x = 0; x < fw/2; x++) {
+            int i = (y*2)*fw + (x*2);
+            g_yHalfC[y*(fw/2)+x] = (uint8_t)((g_yCurr[i]+g_yCurr[i+1]+g_yCurr[i+fw]+g_yCurr[i+fw+1])>>2);
+            g_yHalfP[y*(fw/2)+x] = (uint8_t)((g_yPrev[i]+g_yPrev[i+1]+g_yPrev[i+fw]+g_yPrev[i+fw+1])>>2);
+        }
+    }
+    int gx = fw / 8, gy = fh / 8;
     const int NUM_T = 8;
     pthread_t th[8];
     FlowJob fJobs[8];
@@ -358,19 +396,19 @@ Java_com_axeci_smoothplayer_NativeEngine_nativeFrameGenCpu(
     for (int t = 0; t < NUM_T; t++) {
         int ys = t * rpt, ye = ys + rpt; if (ye > gy) ye = gy;
         if (ys >= ye) break;
-        fJobs[t] = {w, h, gx, gy, ys, ye, false, 0};
+        fJobs[t] = {fw, fh, gx, gy, ys, ye, false, 0};
         pthread_create(&th[t], nullptr, flowWorker, &fJobs[t]);
         act++;
     }
     long tSad = 0;
     for (int t = 0; t < act; t++) { pthread_join(th[t], nullptr); tSad += fJobs[t].sadSum; }
-    bool sceneCut = (gx * gy > 0) && ((tSad / (gx * gy)) > (64 * 34));
+    bool sceneCut = (gx * gy > 0) && ((tSad / (gx * gy)) > (64 * 36));
     CpuGenJob cJobs[8];
-    int ypt = (h + NUM_T - 1) / NUM_T, cAct = 0;
+    int ypt = (hiH + NUM_T - 1) / NUM_T, cAct = 0;
     for (int t = 0; t < NUM_T; t++) {
-        int ys = t * ypt, ye = ys + ypt; if (ye > h) ye = h;
+        int ys = t * ypt, ye = ys + ypt; if (ye > hiH) ye = hiH;
         if (ys >= ye) break;
-        cJobs[t] = {pPrev, pCurr, pOut, w, h, gx, gy, ys, ye, alpha, sceneCut};
+        cJobs[t] = {pPrevHi, pCurrHi, pOutHi, hiW, hiH, gx, gy, ys, ye, alpha, (float)hiW / fw, (float)hiH / fh, sceneCut};
         pthread_create(&th[t], nullptr, cpuGenWorker, &cJobs[t]);
         cAct++;
     }
