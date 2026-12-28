@@ -668,59 +668,63 @@ public class MainActivity extends Activity {
     }
     private void showMainMenu() {
         final android.app.Dialog d = new android.app.Dialog(this); d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(LiquidGlass.panelBg(22, this)); card.setPadding(dp(18), dp(14), dp(18), dp(14));
-        final String[] mNames = {Lang.t("auto_a77cdd57"), Lang.t("interp"), Lang.t("interp120"), Lang.t("auto_3571a788"), "MEMC"};
-        final String[] sNames = {Lang.t("fit_orig"), Lang.t("fit_zoom"), Lang.t("auto_9dfa2304")};
-            final boolean isTvDev = NativeEngine.isTvProfile();
-        final String profTag = isTvDev ? Lang.t("prof_tv") : Lang.t("prof_mob");
-        final String[] fgOpts = new String[]{"Off", "2× (60 FPS)", "Auto" + profTag};
-        card.addView(LiquidGlass.makeRow(this, "⚡", "Frame Generation", ((curMode == 5) ? "Off" : fgOpts[Math.min(curMode, 2)]) + " ›", new View.OnClickListener(){
-            public void onClick(View v){
-                d.dismiss();
-                showGlassSelect("Frame Generation" + profTag, fgOpts, (curMode == 5) ? 0 : Math.min(curMode, 2), new java.util.function.IntConsumer(){
-                    public void accept(int i){ curMode = i; renderer.setMode(i); }
-                });
-            }
-        }));
-        if (!isTvDev) {
-            String fgCpuState = (curMode == 5) ? Lang.t("active_row") : "Off ›";
-            card.addView(LiquidGlass.makeRow(this, "⚡", "frameGen (SVP CPU)", fgCpuState, new View.OnClickListener(){
-                public void onClick(View v){
-                    curMode = (curMode == 5) ? 0 : 5;
-                    renderer.setMode(curMode);
-                    d.dismiss();
+        final Runnable[] rebuild = new Runnable[1];
+        rebuild[0] = new Runnable() {
+            public void run() {
+                card.removeAllViews();
+                final String[] sNames = {Lang.t("fit_orig"), Lang.t("fit_zoom"), Lang.t("auto_9dfa2304")};
+                final boolean isTvDev = NativeEngine.isTvProfile();
+                final String profTag = isTvDev ? Lang.t("prof_tv") : Lang.t("prof_mob");
+                final String[] fgOpts = new String[]{"Off", "2× (60 FPS)", "Auto" + profTag};
+                card.addView(LiquidGlass.makeRow(MainActivity.this, "⚡", "Frame Generation", ((curMode == 5) ? "Off" : fgOpts[Math.min(curMode, 2)]) + " ›", new View.OnClickListener(){
+                    public void onClick(View v){
+                        showGlassSelect("Frame Generation" + profTag, fgOpts, (curMode == 5) ? 0 : Math.min(curMode, 2), new java.util.function.IntConsumer(){
+                            public void accept(int i){ curMode = i; renderer.setMode(i); rebuild[0].run(); }
+                        });
+                    }
+                }));
+                if (!isTvDev) {
+                    String fgCpuState = (curMode == 5) ? Lang.t("active_row") : "Off ›";
+                    card.addView(LiquidGlass.makeRow(MainActivity.this, "⚡", "frameGen (SVP CPU)", fgCpuState, new View.OnClickListener(){
+                        public void onClick(View v){
+                            curMode = (curMode == 5) ? 0 : 5;
+                            renderer.setMode(curMode);
+                            rebuild[0].run();
+                        }
+                    }));
                 }
-            }));
-        }
-        final String[] nediOpts = new String[]{"Off", Lang.t("nedi_norm") + profTag, Lang.t("nedi_high") + profTag};
-        card.addView(LiquidGlass.makeRow(this, "✨", Lang.t("enhance_img"), nediOpts[Math.min(renderer.getReconMode(), 2)] + " ›", new View.OnClickListener(){
-            public void onClick(View v){
-                d.dismiss();
-                showGlassSelect(Lang.t("enhance_img") + profTag, nediOpts, Math.min(renderer.getReconMode(), 2), new java.util.function.IntConsumer(){
-                    public void accept(int i){ renderer.setReconMode(i); }
-                });
-            }
-        }));
+                final String[] nediOpts = new String[]{"Off", Lang.t("nedi_norm") + profTag, Lang.t("nedi_high") + profTag};
+                card.addView(LiquidGlass.makeRow(MainActivity.this, "✨", Lang.t("enhance_img"), nediOpts[Math.min(renderer.getReconMode(), 2)] + " ›", new View.OnClickListener(){
+                    public void onClick(View v){
+                        showGlassSelect(Lang.t("enhance_img") + profTag, nediOpts, Math.min(renderer.getReconMode(), 2), new java.util.function.IntConsumer(){
+                            public void accept(int i){ renderer.setReconMode(i); rebuild[0].run(); }
+                        });
+                    }
+                }));
                 if (!qLabels.isEmpty()) {
-        card.addView(LiquidGlass.makeRow(this, "🎞", Lang.t("quality"), shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
-                d.dismiss(); showQualityMenu();
-            }}));
-        }
-        card.addView(LiquidGlass.makeRow(this, "⛶", Lang.t("screen_fit"), sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
-            d.dismiss(); showGlassSelect(Lang.t("screen_fit"), sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i);}});
-        }}));
-        LinearLayout statsRow = LiquidGlass.makeRow(this, "📊", Lang.t("stats_fps"), (showStats ? Lang.t("on") : Lang.t("off")) + " " + Lang.t("hold"), new View.OnClickListener(){public void onClick(View v){
-            showStats = !showStats; txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE); d.dismiss();
-        }});
-        statsRow.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){
-            d.dismiss(); showStatsConfigMenu(); return true;
-        }});
-        card.addView(statsRow);
-        card.addView(LiquidGlass.makeRow(this, "▣", Lang.t("local_vids"), "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openGal();}}));
-        card.addView(LiquidGlass.makeRow(this, "▶", "YouTube", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
-        ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}}));
-        card.addView(LiquidGlass.makeRow(this, "🔗", Lang.t("link"), "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openLinkDialog();}}));
+                    card.addView(LiquidGlass.makeRow(MainActivity.this, "🎞", Lang.t("quality"), shortQuality(qLabels.get(curQuality)) + " ›", new View.OnClickListener(){public void onClick(View v){
+                        d.dismiss(); showQualityMenu();
+                    }}));
+                }
+                card.addView(LiquidGlass.makeRow(MainActivity.this, "⛶", Lang.t("screen_fit"), sNames[scaleMode] + " ›", new View.OnClickListener(){public void onClick(View v){
+                    showGlassSelect(Lang.t("screen_fit"), sNames, scaleMode, new java.util.function.IntConsumer(){public void accept(int i){applyScreenScale(i); rebuild[0].run();}});
+                }}));
+                LinearLayout statsRow = LiquidGlass.makeRow(MainActivity.this, "📊", Lang.t("stats_fps"), (showStats ? Lang.t("on") : Lang.t("off")) + " " + Lang.t("hold"), new View.OnClickListener(){public void onClick(View v){
+                    showStats = !showStats; txtFps.setVisibility(showStats ? View.VISIBLE : View.GONE); rebuild[0].run();
+                }});
+                statsRow.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){
+                    d.dismiss(); showStatsConfigMenu(); return true;
+                }});
+                card.addView(statsRow);
+                card.addView(LiquidGlass.makeRow(MainActivity.this, "📁", Lang.t("local_vids"), "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openGal();}}));
+                card.addView(LiquidGlass.makeRow(MainActivity.this, "▶", "YouTube", "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();boolean isTv = getPackageManager().hasSystemFeature("android.software.leanback");
+                    ytBrowser.setVisibility(View.VISIBLE);ytBrowser.openHome();}}));
+                card.addView(LiquidGlass.makeRow(MainActivity.this, "🔗", Lang.t("link"), "›", new View.OnClickListener(){public void onClick(View v){d.dismiss();openLinkDialog();}}));
+            }
+        };
+        rebuild[0].run();
         d.setContentView(card, new ViewGroup.LayoutParams(dp(340), -2));
         if (d.getWindow()!=null) d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.show();
