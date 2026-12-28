@@ -58,5 +58,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" SmoothPlayer.apk --clobber
           else
-            gh release create "$TAG" SmoothPlayer.apk --title "SmoothPlayer ${TAG}" --notes "Lanzamiento independiente SmoothPlayer ${TAG} para Android y Google TV (ARM64 y ARMv7). Las versiones anteriores siguen disponibles."
+            gh release create "$TAG" SmoothPlayer.apk --title "SmoothPlayer ${TAG}" --notes-file RELEASE_NOTES.md
           fi
